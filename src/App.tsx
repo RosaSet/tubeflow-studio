@@ -1,0 +1,849 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  CalendarClock,
+  ChevronRight,
+  Clapperboard,
+  ExternalLink,
+  Facebook,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  ListTree,
+  MessageCircleReply,
+  PenSquare,
+  PlayCircle,
+  Radio,
+  Smartphone,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Video,
+  Zap,
+} from 'lucide-react';
+import type {
+  AccentColor,
+  AuthUser,
+  AutoReplyRule,
+  FacebookConnection,
+  ModalState,
+  PageToolItem,
+  ScheduledPost,
+  TabId,
+} from './types';
+import {
+  INITIAL_AUTO_REPLY_RULES,
+  INITIAL_SCHEDULED_POSTS,
+  PAGE_TOOLS,
+  SOCIAL_PLATFORMS,
+} from './data/studioData';
+import { AuthScreen } from './components/AuthScreen';
+import { FacebookConnectModal } from './components/FacebookConnectModal';
+import { StudioShell } from './components/StudioSidebar';
+import { AffiliateChart } from './components/AffiliateChart';
+import { CommandPalette, StudioModals } from './components/StudioModals';
+import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
+import { AffiliateHubView, ContactView, PricingView, SchedulerView } from './components/SecondaryViews';
+import { fetchRealFacebookConnection, parseFacebookOAuthHash } from './lib/facebookApi';
+
+const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
+  blue: 'bg-blue-500/15 text-blue-600 border-blue-500/25 dark:text-blue-400',
+  cyan: 'bg-cyan-500/15 text-cyan-600 border-cyan-500/25 dark:text-cyan-400',
+  indigo: 'bg-indigo-500/15 text-indigo-600 border-indigo-500/25 dark:text-indigo-400',
+  rose: 'bg-rose-500/15 text-rose-600 border-rose-500/25 dark:text-rose-400',
+  violet: 'bg-violet-500/15 text-violet-600 border-violet-500/25 dark:text-violet-400',
+  sky: 'bg-sky-500/15 text-sky-600 border-sky-500/25 dark:text-sky-400',
+  fuchsia: 'bg-fuchsia-500/15 text-fuchsia-600 border-fuchsia-500/25 dark:text-fuchsia-400',
+  amber: 'bg-amber-500/15 text-amber-600 border-amber-500/25 dark:text-amber-400',
+  emerald: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25 dark:text-emerald-400',
+};
+
+type ToolCategory = 'all' | 'video' | 'photo' | 'live';
+
+function renderPageToolIcon(key: PageToolItem['iconKey']) {
+  const cls = 'h-4.5 w-4.5';
+  switch (key) {
+    case 'text':
+      return <PenSquare className={cls} />;
+    case 'photos':
+      return <ImageIcon className={cls} />;
+    case 'videos':
+      return <Video className={cls} />;
+    case 'live':
+      return <Radio className={cls} />;
+    case 'carousel':
+      return <Layers className={cls} />;
+    case 'videoCta':
+      return <PlayCircle className={cls} />;
+    case 'photoCta':
+      return <ExternalLink className={cls} />;
+    case 'reels':
+      return <Clapperboard className={cls} />;
+    case 'instant':
+      return <Zap className={cls} />;
+    case 'stories':
+      return <Sparkles className={cls} />;
+  }
+}
+
+function renderSocialActionIcon(icon: 'video' | 'short' | 'photo' | 'reel' | 'post' | 'thread') {
+  const cls = 'h-3.5 w-3.5 text-slate-400';
+  switch (icon) {
+    case 'video':
+      return <Video className={cls} />;
+    case 'short':
+      return <Smartphone className={cls} />;
+    case 'photo':
+      return <ImageIcon className={cls} />;
+    case 'reel':
+      return <Film className={cls} />;
+    case 'post':
+      return <PenSquare className={cls} />;
+    case 'thread':
+      return <ListTree className={cls} />;
+  }
+}
+
+function renderBrandLogo(id: 'youtube' | 'tiktok' | 'instagram' | 'x') {
+  if (id === 'youtube') {
+    return (
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/15 text-red-500">
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+        </svg>
+      </div>
+    );
+  }
+  if (id === 'tiktok') {
+    return (
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-slate-900 dark:text-white">
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07Z" />
+        </svg>
+      </div>
+    );
+  }
+  if (id === 'instagram') {
+    return (
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-pink-500/30 bg-gradient-to-br from-orange-500/20 via-pink-500/20 to-violet-500/20 text-pink-500 dark:text-pink-400">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+          <rect x="2" y="2" width="20" height="20" rx="5" />
+          <circle cx="12" cy="12" r="4.5" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-400/30 bg-slate-500/15 text-slate-900 dark:text-white">
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    </div>
+  );
+}
+
+const SESSION_KEY = 'pulsepost-session';
+const FB_CONN_KEY = 'pulsepost-fb-connection';
+
+function loadSession(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadFbConnection(email?: string): FacebookConnection | null {
+  if (!email) return null;
+  try {
+    const raw = localStorage.getItem(`${FB_CONN_KEY}-${email.toLowerCase()}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as FacebookConnection;
+    if (!parsed.userAccessToken || (parsed.mode as string) === 'demo') {
+      localStorage.removeItem(`${FB_CONN_KEY}-${email.toLowerCase()}`);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(loadSession);
+  const [fbConnection, setFbConnection] = useState<FacebookConnection | null>(() => {
+    const s = loadSession();
+    return s ? loadFbConnection(s.email) : null;
+  });
+  const [fbModalOpen, setFbModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [peStudioOpen, setPeStudioOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const [toolFilter, setToolFilter] = useState<ToolCategory>('all');
+  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') !== 'light');
+  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>(INITIAL_SCHEDULED_POSTS);
+  const [autoReplyRules, setAutoReplyRules] = useState<AutoReplyRule[]>(INITIAL_AUTO_REPLY_RULES);
+  const [modal, setModal] = useState<ModalState>({ kind: 'none' });
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
+
+  const notify = useCallback((text: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, text }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+      localStorage.setItem('pulsepost-theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('pulsepost-theme', 'light');
+    }
+  }, [isDark]);
+
+  // Handle real Facebook OAuth redirect callback
+  useEffect(() => {
+    const { accessToken, errorMessage } = parseFacebookOAuthHash();
+    if (errorMessage) {
+      notify(`Facebook Login canceled or failed: ${errorMessage}`);
+      setFbModalOpen(true);
+      return;
+    }
+    if (!accessToken) return;
+
+    notify('Facebook authorized! Fetching your real Pages...');
+    fetchRealFacebookConnection(accessToken, 'oauth')
+      .then((conn) => {
+        setFbConnection(conn);
+        const activeUser = loadSession();
+        if (activeUser) {
+          localStorage.setItem(`${FB_CONN_KEY}-${activeUser.email.toLowerCase()}`, JSON.stringify(conn));
+        }
+        setFbModalOpen(true);
+        notify(`Connected as ${conn.profileName}! Select your Pages to post.`);
+      })
+      .catch((err) => {
+        notify(err instanceof Error ? err.message : 'Failed to load Facebook Pages.');
+        setFbModalOpen(true);
+      });
+  }, [notify]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setAuthModalOpen(false);
+        setFbModalOpen(false);
+        setPeStudioOpen(false);
+        setModal({ kind: 'none' });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const openComposer = (toolName: string, platform: string) => {
+    if (toolName.toLowerCase().includes('video carousel')) {
+      setPeStudioOpen(true);
+      return;
+    }
+    setModal({ kind: 'composer', toolName, platform });
+  };
+
+  const handleAuthSuccess = (nextUser: AuthUser, msg: string) => {
+    setUser(nextUser);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser));
+    setFbConnection(loadFbConnection(nextUser.email));
+    setAuthModalOpen(false);
+    notify(msg);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setFbConnection(null);
+    localStorage.removeItem(SESSION_KEY);
+    setModal({ kind: 'none' });
+    setFbModalOpen(false);
+    setCmdOpen(false);
+    notify('You have been signed out.');
+  };
+
+  const handleRequestConnectFb = () => {
+    if (!user) {
+      notify('Please Login or Create Account first to connect Facebook!');
+      setAuthModalOpen(true);
+      return;
+    }
+    setFbModalOpen(true);
+  };
+
+  const selectedFbPageCount = fbConnection
+    ? fbConnection.selectedPageIds?.length ?? fbConnection.pages.length
+    : 0;
+
+  const activeRuleCount = autoReplyRules.filter((r) => r.active).length;
+
+  const filteredPageTools = useMemo(() => {
+    if (toolFilter === 'all') return PAGE_TOOLS;
+    if (toolFilter === 'video') {
+      return PAGE_TOOLS.filter((t) =>
+        ['videos', 'carousel', 'videoCta', 'reels'].includes(t.iconKey)
+      );
+    }
+    if (toolFilter === 'photo') {
+      return PAGE_TOOLS.filter((t) => ['text', 'photos', 'photoCta'].includes(t.iconKey));
+    }
+    return PAGE_TOOLS.filter((t) => ['live', 'instant', 'stories'].includes(t.iconKey));
+  }, [toolFilter]);
+
+  return (
+    <div className="relative min-h-screen bg-[#f5f7fc] text-slate-900 transition-colors duration-300 dark:bg-[#050914] dark:text-slate-100">
+      {/* Subtle TubeFlow Royal Blue & Crimson Ambient Glow */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute -top-40 left-56 h-[520px] w-[520px] rounded-full bg-[#062592]/20 blur-[130px] dark:bg-[#062592]/35" />
+        <div className="absolute top-1/3 -right-32 h-[460px] w-[460px] rounded-full bg-[#dc0e28]/12 blur-[130px] dark:bg-[#dc0e28]/18" />
+        <div className="bg-dot-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent_85%)]" />
+      </div>
+
+      {/* NEW UNIQUE SIDEBAR + COMMAND BAR STUDIO SHELL */}
+      <StudioShell
+        user={user}
+        fbConnection={fbConnection}
+        selectedFbPageCount={selectedFbPageCount}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        scheduleCount={scheduledPosts.length}
+        isDark={isDark}
+        onToggleTheme={() => {
+          setIsDark((prev) => !prev);
+          notify(`Switched to ${isDark ? 'Light' : 'Dark'} mode`);
+        }}
+        onOpenCmd={() => setCmdOpen(true)}
+        onOpenPostPE={() => setPeStudioOpen(true)}
+        onQuickCreate={() => openComposer('Text, Link', 'Facebook Pages')}
+        onOpenModal={setModal}
+        onOpenConnectFb={handleRequestConnectFb}
+        onOpenLogin={() => setAuthModalOpen(true)}
+        onLogout={handleLogout}
+      >
+        <main className="mx-auto max-w-[1260px] px-4 py-7 sm:px-7">
+          {activeTab === 'dashboard' && (
+            <div className="animate-fade-up space-y-8">
+              {/* ROW 1: SIGNATURE TUBEFLOW BRAND SPOTLIGHT HERO */}
+              <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+                {/* Featured Post PE Hero Banner matching TubeFlow Royal Blue & Crimson Banner */}
+                <div className="relative overflow-hidden rounded-[26px] border border-[#062592]/30 bg-gradient-to-br from-[#062592] via-[#0c1f6e] to-[#4a0b24] p-6 text-white shadow-2xl shadow-blue-950/30 sm:p-7 xl:col-span-8">
+                  {/* Top-right Crimson Ribbon Accent */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#dc0e28]/45 blur-3xl"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-blue-500/35 blur-3xl"
+                  />
+
+                  <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 md:grid-cols-[1.35fr_1fr]">
+                    <div className="flex flex-col justify-between gap-5">
+                      <div>
+                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11.5px] font-semibold text-blue-100 backdrop-blur-md">
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-[#ff3b53]" />
+                          <span>TubeFlow Studio • Official Graph API v21.0</span>
+                        </div>
+                        <h1 className="font-display text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">
+                          Publish Video Carousels (Post PE) in One Click
+                        </h1>
+                        <p className="mt-2 text-sm text-blue-100/85">
+                          Paste any public video link to auto-extract HD streams &amp; captions, build swipeable Follow-CTA cards, and publish directly to your Facebook Pages.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setPeStudioOpen(true)}
+                          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#dc0e28] to-[#f43f5e] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-rose-900/40 transition hover:-translate-y-0.5 hover:brightness-110"
+                        >
+                          <Layers className="h-4 w-4" />
+                          <span>Open Post PE Studio</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleRequestConnectFb}
+                          className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20"
+                        >
+                          <Facebook className="h-4 w-4 text-sky-300" />
+                          <span>
+                            {fbConnection
+                              ? `${fbConnection.profileName} (${selectedFbPageCount} Pages)`
+                              : 'Connect Facebook Pages'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* TubeFlow Official Brand Banner Card */}
+                    <div className="hidden overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl shadow-black/40 md:block">
+                      <img
+                        src="/tubeflow-banner.jpg"
+                        alt="TubeFlow Official Brand Banner"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Live Pulse Stack */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:col-span-4 xl:grid-cols-1">
+                  <button
+                    type="button"
+                    onClick={handleRequestConnectFb}
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                  >
+                    <div>
+                      <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                        Facebook Pages
+                      </span>
+                      <div className="font-display mt-1 text-2xl font-extrabold">{selectedFbPageCount}</div>
+                    </div>
+                    <span
+                      className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                        fbConnection
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-[#1877F2] text-white'
+                      }`}
+                    >
+                      {fbConnection ? 'Live' : user ? 'Connect' : 'Login'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('scheduler')}
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-indigo-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                  >
+                    <div>
+                      <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                        Scheduled Queue
+                      </span>
+                      <div className="font-display mt-1 text-2xl font-extrabold">{scheduledPosts.length}</div>
+                    </div>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-500">
+                      <CalendarClock className="h-5 w-5" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('affiliate')}
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                  >
+                    <div>
+                      <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                        Partner Commission
+                      </span>
+                      <div className="font-display mt-1 text-2xl font-extrabold text-emerald-500">20%</div>
+                    </div>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                      <TrendingUp className="h-5 w-5" />
+                    </span>
+                  </button>
+                </div>
+              </section>
+
+              {/* ROW 2: FACEBOOK PAGE PUBLISHING DECK WITH CATEGORY FILTERS */}
+              <section className="rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-extrabold tracking-tight">
+                      Facebook Page Studio
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Choose a publishing format to post directly to your connected Pages
+                    </p>
+                  </div>
+
+                  {/* Unique Category Filter Pills */}
+                  <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-900/10 bg-slate-100 p-1 dark:border-slate-400/15 dark:bg-[#080c17]">
+                    {(
+                      [
+                        { id: 'all', label: 'All (10)' },
+                        { id: 'video', label: 'Video & Reels' },
+                        { id: 'photo', label: 'Photo & Text' },
+                        { id: 'live', label: 'Live & Stories' },
+                      ] as const
+                    ).map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setToolFilter(cat.id)}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          toolFilter === cat.id
+                            ? 'bg-gradient-to-r from-[#0a2a9c] to-[#dc0e28] text-white shadow-sm'
+                            : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Horizontal Compact Bento Cards (Distinct from Tube2Post Square Grid) */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                  {filteredPageTools.map((tool) => {
+                    const isPE = tool.id === 'video-carousel';
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        onClick={() => openComposer(tool.name, 'Facebook Pages')}
+                        className={`group relative flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+                          isPE
+                            ? 'border-indigo-500/45 bg-gradient-to-br from-indigo-500/12 to-rose-500/10 shadow-md shadow-indigo-500/10 hover:border-indigo-400'
+                            : 'border-slate-900/10 bg-white/85 hover:border-indigo-500/45 hover:shadow-md dark:border-slate-400/15 dark:bg-[#11192d]/85 dark:hover:bg-[#16203a]'
+                        }`}
+                      >
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 ${ACCENT_ICON_STYLES[tool.accent]}`}
+                        >
+                          {renderPageToolIcon(tool.iconKey)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13.5px] font-bold text-slate-900 dark:text-white">
+                            {tool.name}
+                          </div>
+                          <div className="truncate text-[11.5px] text-slate-500 dark:text-slate-400">
+                            {tool.subtitle}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* ROW 3: ASYMMETRIC BENTO — CROSS-PLATFORM SOCIALS (LEFT) + AUTOMATION DOCK (RIGHT) */}
+              <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                {/* Left: Other Socials 2x2 */}
+                <div className="rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 xl:col-span-8 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
+                  <div className="mb-4 flex items-center justify-between">
+                    <div>
+                      <h2 className="font-display text-lg font-extrabold tracking-tight">
+                        Cross-Platform Channels
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Distribute Shorts, Reels, Carousels &amp; Threads across your networks
+                      </p>
+                    </div>
+                    <span className="rounded-full border border-slate-900/10 bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500 dark:border-slate-400/15 dark:bg-white/[0.04]">
+                      4 Networks
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    {SOCIAL_PLATFORMS.map((platform) => (
+                      <div
+                        key={platform.id}
+                        className="rounded-2xl border border-slate-900/10 bg-white/85 p-4 transition hover:border-indigo-500/35 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                      >
+                        <div className="mb-3 flex items-center gap-3">
+                          {renderBrandLogo(platform.id)}
+                          <div>
+                            <h3 className="text-sm font-bold">{platform.name}</h3>
+                            <span className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                              {platform.subtitle}
+                            </span>
+                          </div>
+                          <span className="ml-auto h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          {platform.actions.map((act) => (
+                            <button
+                              key={act.toolName}
+                              type="button"
+                              onClick={() => openComposer(act.toolName, platform.name)}
+                              className="flex items-center justify-between rounded-xl border border-slate-900/10 bg-slate-50 px-3 py-2 text-xs font-semibold transition hover:border-indigo-500/45 hover:bg-indigo-500/10 dark:border-slate-400/15 dark:bg-white/[0.04]"
+                            >
+                              <span className="flex items-center gap-1.5 truncate">
+                                {renderSocialActionIcon(act.icon)}
+                                <span className="truncate">{act.label}</span>
+                              </span>
+                              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right: Automation & Utilities Stack */}
+                <div className="flex flex-col justify-between rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 xl:col-span-4 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
+                  <div className="mb-4">
+                    <h2 className="font-display text-lg font-extrabold tracking-tight">
+                      Automation &amp; Cleanup
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Save hours with smart scheduling &amp; auto-replies
+                    </p>
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('scheduler')}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
+                        <CalendarClock className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">Scheduled Posts</span>
+                          <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10.5px] font-bold text-blue-500">
+                            {scheduledPosts.length}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          Manage publishing timeline
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setModal({ kind: 'delete-posts' })}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-rose-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
+                        <Trash2 className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">Delete Posts</span>
+                          <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-bold text-rose-500">
+                            Bulk
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          Remove expired promos fast
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-rose-500" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setModal({ kind: 'auto-reply' })}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                        <MessageCircleReply className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">Auto Reply Comments</span>
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold text-emerald-500">
+                            {activeRuleCount} On
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          Keyword comment &amp; DM bot
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              {/* ROW 4: AFFILIATE GROWTH & ANALYTICS */}
+              <AffiliateChart
+                isDark={isDark}
+                onOpenHub={() => setActiveTab('affiliate')}
+                onNotify={notify}
+              />
+            </div>
+          )}
+
+          {activeTab === 'scheduler' && (
+            <SchedulerView
+              posts={scheduledPosts}
+              onRemove={(id) => {
+                setScheduledPosts((prev) => prev.filter((p) => p.id !== id));
+                notify('Removed post from schedule queue');
+              }}
+              onNewPost={() => setPeStudioOpen(true)}
+            />
+          )}
+
+          {activeTab === 'affiliate' && <AffiliateHubView onNotify={notify} />}
+          {activeTab === 'pricing' && <PricingView onNotify={notify} />}
+          {activeTab === 'contact' && <ContactView onNotify={notify} />}
+        </main>
+
+        {/* Compact Studio Footer */}
+        <footer className="mt-auto border-t border-slate-900/10 py-6 dark:border-slate-400/15">
+          <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-4 px-4 sm:px-7">
+            <div className="flex items-center gap-2.5 text-xs text-slate-500">
+              <img
+                src="/tubeflow-icon.png"
+                alt="TubeFlow"
+                className="h-6 w-6 rounded-md bg-white p-0.5 ring-1 ring-slate-900/10"
+              />
+              <span>
+                <strong className="text-slate-700 dark:text-slate-200">TubeFlow Studio</strong> • © 2026 All rights reserved.
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-md border border-sky-500/25 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-600 dark:text-sky-300">
+                  ABA PAY
+                </span>
+                <span className="rounded-md border border-rose-500/25 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-600 dark:text-rose-300">
+                  KHQR
+                </span>
+                <span className="rounded-md border border-blue-500/25 bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-300">
+                  VISA
+                </span>
+              </div>
+              <button type="button" onClick={() => setActiveTab('pricing')} className="hover:text-indigo-500">
+                Pricing
+              </button>
+              <button type="button" onClick={() => setActiveTab('contact')} className="hover:text-indigo-500">
+                Contact
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setModal({
+                    kind: 'legal',
+                    title: 'Terms of Service',
+                    content:
+                      'TubeFlow Studio provides multi-channel social scheduling and publishing tools in compliance with Meta and platform APIs.',
+                  })
+                }
+                className="hover:text-indigo-500"
+              >
+                Terms
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setModal({
+                    kind: 'legal',
+                    title: 'Privacy Policy',
+                    content:
+                      'Your Facebook OAuth tokens and connected Page credentials stay encrypted and are never shared with third parties.',
+                  })
+                }
+                className="hover:text-indigo-500"
+              >
+                Privacy
+              </button>
+            </div>
+          </div>
+        </footer>
+      </StudioShell>
+
+      {/* Modals & Command Palette */}
+      <StudioModals
+        user={user}
+        modal={modal}
+        onClose={() => setModal({ kind: 'none' })}
+        fbConnection={fbConnection}
+        onOpenConnectFb={handleRequestConnectFb}
+        autoReplyRules={autoReplyRules}
+        onAddAutoReply={(rule) =>
+          setAutoReplyRules((prev) => [...prev, { ...rule, id: Date.now() }])
+        }
+        onToggleAutoReply={(id) =>
+          setAutoReplyRules((prev) =>
+            prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r))
+          )
+        }
+        onAddScheduled={(post) =>
+          setScheduledPosts((prev) => [{ ...post, id: Date.now() }, ...prev])
+        }
+        onNotify={notify}
+      />
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onSelectTool={openComposer}
+        onSelectTab={setActiveTab}
+        onOpenModal={setModal}
+      />
+
+      {authModalOpen && (
+        <AuthScreen
+          onClose={() => setAuthModalOpen(false)}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      )}
+
+      <FacebookConnectModal
+        open={fbModalOpen}
+        onClose={() => setFbModalOpen(false)}
+        connection={fbConnection}
+        onConnected={(conn) => {
+          setFbConnection(conn);
+          if (user) {
+            localStorage.setItem(`${FB_CONN_KEY}-${user.email.toLowerCase()}`, JSON.stringify(conn));
+          }
+        }}
+        onDisconnect={() => {
+          setFbConnection(null);
+          if (user) {
+            localStorage.removeItem(`${FB_CONN_KEY}-${user.email.toLowerCase()}`);
+          }
+        }}
+        onNotify={notify}
+      />
+
+      <VideoCarouselPEStudio
+        open={peStudioOpen}
+        onClose={() => setPeStudioOpen(false)}
+        fbConnection={fbConnection}
+        onOpenConnectFb={handleRequestConnectFb}
+        onAddScheduled={(post) =>
+          setScheduledPosts((prev) => [{ ...post, id: Date.now() }, ...prev])
+        }
+        onNotify={notify}
+      />
+
+      {/* Toast Stack */}
+      <div className="fixed right-5 bottom-5 z-50 flex flex-col gap-2">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className="animate-fade-up flex items-center gap-2.5 rounded-xl border border-slate-900/15 bg-white/95 px-4 py-2.5 text-xs font-semibold text-slate-800 shadow-xl backdrop-blur-xl dark:border-slate-400/20 dark:bg-[#111829]/95 dark:text-slate-100"
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+            <span>{t.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

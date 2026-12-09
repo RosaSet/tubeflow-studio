@@ -1,0 +1,1158 @@
+import { defineConfig, type Connect, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+const execFileAsync = promisify(execFile);
+
+interface YtDlpFormat {
+  url?: string;
+  ext?: string;
+  vcodec?: string;
+  acodec?: string;
+  height?: number;
+  protocol?: string;
+}
+
+interface YtDlpInfo {
+  title?: string;
+  description?: string;
+  thumbnail?: string;
+  duration?: number;
+  extractor_key?: string;
+  url?: string;
+  formats?: YtDlpFormat[];
+}
+
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > 50 * 1024 * 1024) {
+        reject(new Error('Payload too large (max 50MB)'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve(raw ? (JSON.parse(raw) as Record<string, unknown>) : {});
+      } catch (e) {
+        reject(e);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res: ServerResponse, status: number, data: unknown) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(data));
+}
+
+function pickBestMp4Url(info: YtDlpInfo): string | null {
+  const formats = info.formats || [];
+  const isHttp = (f: YtDlpFormat) =>
+    Boolean(f.url && /^https?:\/\//i.test(f.url) && f.protocol !== 'm3u8_native' && f.protocol !== 'm3u8');
+
+  const combinedMp4 = formats
+    .filter(
+      (f) =>
+        isHttp(f) &&
+        f.ext === 'mp4' &&
+        f.vcodec &&
+        f.vcodec !== 'none' &&
+        f.acodec &&
+        f.acodec !== 'none'
+    )
+    .sort((a, b) => (b.height || 0) - (a.height || 0));
+
+  if (combinedMp4[0]?.url) return combinedMp4[0].url;
+
+  const combinedAny = formats
+    .filter((f) => isHttp(f) && f.vcodec && f.vcodec !== 'none' && f.acodec && f.acodec !== 'none')
+    .sort((a, b) => (b.height || 0) - (a.height || 0));
+
+  if (combinedAny[0]?.url) return combinedAny[0].url;
+
+  const videoMp4 = formats
+    .filter((f) => isHttp(f) && f.ext === 'mp4' && f.vcodec && f.vcodec !== 'none')
+    .sort((a, b) => (b.height || 0) - (a.height || 0));
+
+  if (videoMp4[0]?.url) return videoMp4[0].url;
+
+  if (info.url && /^https?:\/\//i.test(info.url)) return info.url;
+  return null;
+}
+
+interface OgMetadata {
+  finalUrl: string;
+  title: string;
+  description: string;
+  image: string;
+  video: string;
+}
+
+async function resolveShareLinkMetadata(rawUrl: string): Promise<OgMetadata | null> {
+  try {
+    const resp = await fetch(rawUrl, {
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+    });
+    const html = await resp.text();
+    const matchMeta = (prop: string) => {
+      const m =
+        html.match(new RegExp(`property=["']${prop}["'][^>]*content=["']([^"']+)["']`, 'i')) ||
+        html.match(new RegExp(`content=["']([^"']+)["'][^>]*property=["']${prop}["']`, 'i'));
+      return m ? decodeHtmlEntities(m[1]) : '';
+    };
+
+    return {
+      finalUrl: resp.url || rawUrl,
+      title: matchMeta('og:title'),
+      description: matchMeta('og:description'),
+      image: matchMeta('og:image'),
+      video: matchMeta('og:video:secure_url') || matchMeta('og:video:url') || matchMeta('og:video'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function runYtDlp(targetUrl: string): Promise<YtDlpInfo> {
+  const { stdout } = await execFileAsync(
+    'yt-dlp',
+    ['-J', '--no-playlist', '--no-warnings', '--socket-timeout', '15', targetUrl],
+    { maxBuffer: 25 * 1024 * 1024, timeout: 28_000 }
+  );
+  return JSON.parse(stdout) as YtDlpInfo;
+}
+
+function unescapeFbJsonUrl(raw: string): string {
+  return raw
+    .replace(/\\\//g, '/')
+    .replace(/\\u0025/gi, '%')
+    .replace(/\\u0026/gi, '&')
+    .replace(/&amp;/g, '&');
+}
+
+async function extractFacebookDirectVideoFromHtml(targetUrl: string): Promise<{ videoUrl: string; thumbUrl: string } | null> {
+  try {
+    const resp = await fetch(targetUrl, {
+      redirect: 'follow',
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Upgrade-Insecure-Requests': '1',
+      },
+    });
+    const html = await resp.text();
+    const patterns = [
+      /"browser_native_hd_url":"(https?:[^"]+)"/i,
+      /"browser_native_sd_url":"(https?:[^"]+)"/i,
+      /"playable_url_quality_hd":"(https?:[^"]+)"/i,
+      /"playable_url":"(https?:[^"]+)"/i,
+      /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
+    ];
+    let foundVideo = '';
+    for (const pat of patterns) {
+      const m = html.match(pat);
+      if (m?.[1]) {
+        foundVideo = unescapeFbJsonUrl(m[1]);
+        break;
+      }
+    }
+    if (!foundVideo) return null;
+    const thumbMatch =
+      html.match(/"preferred_thumbnail":\{"image":\{"uri":"(https?:[^"]+)"/i) ||
+      html.match(/property="og:image"\s+content="(https?:[^"]+)"/i);
+    const thumbUrl = thumbMatch?.[1] ? unescapeFbJsonUrl(thumbMatch[1]) : '';
+    return { videoUrl: foundVideo, thumbUrl };
+  } catch {
+    return null;
+  }
+}
+
+function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
+      // POST /api/resolve-video
+      middlewares.use('/api/resolve-video', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        let url = '';
+        try {
+          const body = await readJsonBody(req);
+          url = typeof body.url === 'string' ? body.url.trim() : '';
+          if (!url || !/^https?:\/\//i.test(url)) {
+            return sendJson(res, 400, { ok: false, error: 'Invalid video URL.' });
+          }
+
+          // Direct video or image URL
+          if (/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url)) {
+            return sendJson(res, 200, {
+              ok: true,
+              mediaKind: 'video',
+              title: 'Direct Video',
+              platform: 'Direct',
+              streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(url)}`,
+              thumbProxyUrl: '',
+            });
+          }
+          if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) {
+            return sendJson(res, 200, {
+              ok: true,
+              mediaKind: 'image',
+              title: 'Direct Image',
+              platform: 'Direct',
+              streamProxyUrl: '',
+              thumbProxyUrl: `/api/proxy-media?url=${encodeURIComponent(url)}`,
+            });
+          }
+
+          // Stage 1: Resolve Share links (e.g. facebook.com/share/r/..., /share/v/..., /share/p/..., fb.watch/...)
+          const og = await resolveShareLinkMetadata(url);
+          const candidateUrl = og?.finalUrl && /^https?:\/\//i.test(og.finalUrl) ? og.finalUrl : url;
+
+          // Stage 2: Try yt-dlp on original URL, then on resolved canonical URL if different
+          const urlsToTry = candidateUrl !== url ? [url, candidateUrl] : [url];
+          let ytDlpError = '';
+          for (const target of urlsToTry) {
+            try {
+              const info = await runYtDlp(target);
+              const mp4Url = pickBestMp4Url(info);
+              const thumb = info.thumbnail || og?.image || '';
+
+              if (mp4Url) {
+                const autoCaption = (
+                  info.description ||
+                  og?.description ||
+                  info.title ||
+                  og?.title ||
+                  ''
+                ).trim();
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: info.title || og?.title || 'Resolved Video',
+                  description: autoCaption,
+                  caption: autoCaption,
+                  platform: info.extractor_key || 'Facebook',
+                  duration: info.duration || 0,
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(mp4Url)}`,
+                  thumbProxyUrl: thumb ? `/api/proxy-media?url=${encodeURIComponent(thumb)}` : '',
+                });
+              }
+            } catch (e) {
+              ytDlpError =
+                (e as { stderr?: string; message?: string })?.stderr ||
+                (e as { message?: string })?.message ||
+                '';
+            }
+          }
+
+          // Stage 2.5: Direct Facebook HTML stream fallback (for public /share/r/, /share/v/, /reel/ links)
+          if (url.toLowerCase().includes('facebook.com') || url.toLowerCase().includes('fb.watch')) {
+            for (const target of urlsToTry) {
+              const directFb = await extractFacebookDirectVideoFromHtml(target);
+              if (directFb?.videoUrl) {
+                const autoCaption = (og?.description || og?.title || '').trim();
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: og?.title || 'Facebook Video',
+                  description: autoCaption,
+                  caption: autoCaption,
+                  platform: 'Facebook',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(directFb.videoUrl)}`,
+                  thumbProxyUrl: directFb.thumbUrl
+                    ? `/api/proxy-media?url=${encodeURIComponent(directFb.thumbUrl)}`
+                    : og?.image
+                    ? `/api/proxy-media?url=${encodeURIComponent(og.image)}`
+                    : '',
+                });
+              }
+            }
+          }
+
+          // If Facebook explicitly requires login to read this link, tell the user clearly
+          if (ytDlpError.includes('only available for registered users')) {
+            return sendJson(res, 422, {
+              ok: false,
+              error:
+                'Facebook ទាមទារ Login ដើម្បីទាញវីដេអូពីលីងនេះ។ សូមសាកលីង Reel/Video Public ផ្សេង ឬចុច Upload MP4 ផ្ទាល់!',
+            });
+          }
+
+          // Stage 3: Fallback to OpenGraph video/image (only if not just a page avatar)
+          const isPageAvatarOnly =
+            og?.image &&
+            og.image.includes('lookaside.fbsbx.com') &&
+            candidateUrl.includes('permalink.php');
+
+          if (og && (og.video || (og.image && !isPageAvatarOnly))) {
+            const hasVideo = Boolean(og.video);
+            const autoCaption = (og.description || og.title || '').trim();
+            return sendJson(res, 200, {
+              ok: true,
+              mediaKind: hasVideo ? 'video' : 'image',
+              title: og.title || 'Shared Post',
+              description: autoCaption,
+              caption: autoCaption,
+              platform: url.toLowerCase().includes('facebook') || url.toLowerCase().includes('fb.') ? 'Facebook' : 'Social',
+              streamProxyUrl: og.video ? `/api/proxy-media?url=${encodeURIComponent(og.video)}` : '',
+              thumbProxyUrl: og.image ? `/api/proxy-media?url=${encodeURIComponent(og.image)}` : '',
+            });
+          }
+
+          const shortReason = ytDlpError.split('\n').filter(Boolean).pop() || '';
+          return sendJson(res, 422, {
+            ok: false,
+            error: `មិនអាចទាញវីដេអូពីលីងនេះបានទេ។ ${shortReason ? `(${shortReason.slice(0, 140)})` : 'សូមសាកលីង Reel/Video ឬចុច Upload MP4។'}`,
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Could not process this link.';
+          return sendJson(res, 422, { ok: false, error: msg });
+        }
+      });
+
+      // POST /api/publish-fb-page — Real Facebook Graph API v21.0 publishing
+      middlewares.use('/api/publish-fb-page', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const pageId = typeof body.pageId === 'string' ? body.pageId.trim() : '';
+          const pageAccessToken =
+            typeof body.pageAccessToken === 'string' ? body.pageAccessToken.trim() : '';
+          const userAccessToken =
+            typeof body.userAccessToken === 'string' ? body.userAccessToken.trim() : '';
+          const adAccountId =
+            typeof body.adAccountId === 'string' ? body.adAccountId.trim() : '';
+          const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
+          const mode = typeof body.mode === 'string' ? body.mode : 'text';
+          const mediaUrl = typeof body.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
+          const scheduledTime =
+            typeof body.scheduledUnix === 'number' && body.scheduledUnix > 0
+              ? Math.floor(body.scheduledUnix)
+              : null;
+
+          if (!pageId || !pageAccessToken) {
+            return sendJson(res, 400, {
+              ok: false,
+              error: 'Missing Facebook Page ID or Page Access Token. Please reconnect Facebook.',
+            });
+          }
+
+          const graphBase = `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}`;
+
+          // Helper to extract raw URL if wrapped in /api/proxy-media?url=...
+          const unwrapProxyUrl = (u: string): string => {
+            if (!u) return '';
+            if (u.startsWith('/api/proxy-media?url=')) {
+              try {
+                return decodeURIComponent(u.slice('/api/proxy-media?url='.length));
+              } catch {
+                return '';
+              }
+            }
+            return /^https?:\/\//i.test(u) ? u : '';
+          };
+
+          const ctaMap: Record<string, string> = {
+            Follow: 'LIKE_PAGE',
+            'Learn More': 'LEARN_MORE',
+            'Shop Now': 'SHOP_NOW',
+            'Watch More': 'WATCH_MORE',
+            'Send Message': 'MESSAGE_PAGE',
+            'Sign Up': 'SIGN_UP',
+          };
+
+          // Helper: upload a video (from remote URL or base64 dataUrl) as an unpublished FB Page video -> returns video_id
+          const uploadUnpublishedFbVideo = async (
+            srcUrl: string,
+            dataUrl?: string,
+            title?: string
+          ): Promise<string | null> => {
+            try {
+              let videoBuffer: Buffer | null = null;
+              let mimeType = 'video/mp4';
+
+              if (dataUrl && dataUrl.startsWith('data:')) {
+                const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+                if (match) {
+                  mimeType = match[1];
+                  videoBuffer = Buffer.from(match[2], 'base64');
+                }
+              } else if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
+                const dl = await fetch(srcUrl, {
+                  headers: {
+                    'User-Agent':
+                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+                  },
+                  redirect: 'follow',
+                });
+                if (dl.ok) {
+                  mimeType = dl.headers.get('content-type') || 'video/mp4';
+                  videoBuffer = Buffer.from(await dl.arrayBuffer());
+                }
+              }
+
+              if (!videoBuffer || videoBuffer.length < 1000) return null;
+
+              const form = new FormData();
+              form.append('access_token', pageAccessToken);
+              form.append('published', 'false');
+              form.append('no_story', 'true');
+              form.append('unpublished_content_type', 'ADS_POST');
+              if (title) form.append('title', title);
+              form.append('source', new Blob([new Uint8Array(videoBuffer)], { type: mimeType }), 'video.mp4');
+
+              const upRes = await fetch(`https://graph-video.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos`, {
+                method: 'POST',
+                body: form,
+              });
+              const upData = (await upRes.json()) as { id?: string; error?: { message: string } };
+              console.log('[TubeFlow FB] Unpublished video upload:', upRes.status, upData.id || upData.error?.message);
+              if (!upRes.ok || !upData.id) {
+                return null;
+              }
+
+              // Wait for Facebook to finish processing the uploaded video (up to ~18s)
+              const videoId = upData.id;
+              for (let attempt = 0; attempt < 12; attempt++) {
+                await new Promise((r) => setTimeout(r, 1500));
+                try {
+                  const stRes = await fetch(
+                    `https://graph.facebook.com/v21.0/${videoId}?fields=status&access_token=${encodeURIComponent(pageAccessToken)}`
+                  );
+                  const stData = (await stRes.json()) as {
+                    status?: { video_status?: string };
+                  };
+                  const vs = stData.status?.video_status;
+                  if (vs === 'ready') break;
+                  if (vs === 'error') break;
+                } catch {
+                  break;
+                }
+              }
+
+              return videoId;
+            } catch {
+              return null;
+            }
+          };
+
+          // Helper: upload a photo (from remote URL or base64 dataUrl) as unpublished FB photo -> returns FB CDN picture URL
+          const uploadUnpublishedFbPhoto = async (
+            srcUrl: string,
+            dataUrl?: string
+          ): Promise<string | null> => {
+            try {
+              let imgBuffer: Buffer | null = null;
+              let mimeType = 'image/jpeg';
+
+              if (dataUrl && dataUrl.startsWith('data:')) {
+                const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+                if (match) {
+                  mimeType = match[1];
+                  imgBuffer = Buffer.from(match[2], 'base64');
+                }
+              } else if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
+                const dl = await fetch(srcUrl, {
+                  headers: {
+                    'User-Agent': srcUrl.includes('lookaside.fbsbx.com')
+                      ? 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
+                      : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+                  },
+                  redirect: 'follow',
+                });
+                if (dl.ok) {
+                  mimeType = dl.headers.get('content-type') || 'image/jpeg';
+                  imgBuffer = Buffer.from(await dl.arrayBuffer());
+                }
+              }
+
+              if (!imgBuffer || imgBuffer.length < 200) return null;
+
+              const form = new FormData();
+              form.append('access_token', pageAccessToken);
+              form.append('published', 'false');
+              form.append('source', new Blob([new Uint8Array(imgBuffer)], { type: mimeType }), 'card.jpg');
+
+              const upRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: form });
+              const upData = (await upRes.json()) as { id?: string };
+              if (!upRes.ok || !upData.id) return null;
+
+              // Fetch Facebook CDN URL of uploaded photo
+              const infoRes = await fetch(
+                `https://graph.facebook.com/v21.0/${upData.id}?fields=images&access_token=${encodeURIComponent(pageAccessToken)}`
+              );
+              const infoData = (await infoRes.json()) as { images?: { source?: string }[] };
+              return infoData.images?.[0]?.source || null;
+            } catch {
+              return null;
+            }
+          };
+
+          // 1. Video Carousel (Post PE) publishing — Upload real videos & photos first, then build child_attachments
+          if (mode === 'pe-carousel' && Array.isArray(body.cards)) {
+            const rawCards = body.cards as {
+              headline?: string;
+              ctaType?: string;
+              linkUrl?: string;
+              previewSrc?: string;
+              posterSrc?: string;
+              mediaDataUrl?: string;
+              mediaKind?: string;
+            }[];
+
+            const defaultPageLink = `https://www.facebook.com/${pageId}`;
+
+            // =========================================================================
+            // MARKETING API ENGINE (True Video Carousel Post PE with video_id + Follow CTA)
+            // =========================================================================
+            if (adAccountId && userAccessToken) {
+              const fetchBinary = async (srcUrl: string, dataUrl?: string): Promise<{ buf: Buffer; mime: string } | null> => {
+                if (dataUrl && dataUrl.startsWith('data:')) {
+                  const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+                  if (m) return { buf: Buffer.from(m[2], 'base64'), mime: m[1] };
+                }
+                if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
+                  const dl = await fetch(srcUrl, {
+                    headers: {
+                      'User-Agent': srcUrl.includes('lookaside.fbsbx.com')
+                        ? 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
+                        : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+                    },
+                    redirect: 'follow',
+                  });
+                  if (dl.ok) {
+                    return {
+                      buf: Buffer.from(await dl.arrayBuffer()),
+                      mime: dl.headers.get('content-type') || 'application/octet-stream',
+                    };
+                  }
+                }
+                return null;
+              };
+
+              const uploadAdImage = async (srcUrl: string, dataUrl?: string): Promise<string | null> => {
+                try {
+                  const bin = await fetchBinary(srcUrl, dataUrl);
+                  if (!bin || bin.buf.length < 200) return null;
+                  const params = new URLSearchParams();
+                  params.set('access_token', userAccessToken);
+                  params.set('bytes', bin.buf.toString('base64'));
+                  const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(adAccountId)}/adimages`, {
+                    method: 'POST',
+                    body: params,
+                  });
+                  const d = (await r.json()) as {
+                    images?: Record<string, { hash?: string }>;
+                    error?: { message: string };
+                  };
+                  if (!r.ok || !d.images) {
+                    console.log('[TubeFlow Marketing] adimages error:', d.error?.message);
+                    return null;
+                  }
+                  const firstKey = Object.keys(d.images)[0];
+                  return firstKey ? d.images[firstKey]?.hash || null : null;
+                } catch {
+                  return null;
+                }
+              };
+
+              const uploadAdVideo = async (
+                srcUrl: string,
+                dataUrl?: string,
+                title?: string
+              ): Promise<{ videoId: string; thumbUrl: string } | null> => {
+                try {
+                  const bin = await fetchBinary(srcUrl, dataUrl);
+                  if (!bin || bin.buf.length < 1000) return null;
+                  const form = new FormData();
+                  form.append('access_token', userAccessToken);
+                  if (title) form.append('title', title);
+                  form.append(
+                    'source',
+                    new Blob([new Uint8Array(bin.buf)], { type: bin.mime || 'video/mp4' }),
+                    'video.mp4'
+                  );
+                  const r = await fetch(
+                    `https://graph-video.facebook.com/v21.0/${encodeURIComponent(adAccountId)}/advideos`,
+                    { method: 'POST', body: form }
+                  );
+                  const d = (await r.json()) as { id?: string; error?: { message: string } };
+                  console.log('[TubeFlow Marketing] advideos upload:', r.status, d.id || d.error?.message);
+                  if (!r.ok || !d.id) return null;
+
+                  const videoId = d.id;
+                  let thumbUrl = '';
+                  for (let attempt = 0; attempt < 15; attempt++) {
+                    await new Promise((resWait) => setTimeout(resWait, 1500));
+                    try {
+                      const stRes = await fetch(
+                        `https://graph.facebook.com/v21.0/${videoId}?fields=status,picture&access_token=${encodeURIComponent(userAccessToken)}`
+                      );
+                      const stData = (await stRes.json()) as {
+                        status?: { video_status?: string };
+                        picture?: string;
+                      };
+                      if (stData.picture) thumbUrl = stData.picture;
+                      if (stData.status?.video_status === 'ready' || stData.status?.video_status === 'error') {
+                        break;
+                      }
+                    } catch {
+                      break;
+                    }
+                  }
+                  return { videoId, thumbUrl };
+                } catch {
+                  return null;
+                }
+              };
+
+              const mktAttachments: Record<string, unknown>[] = [];
+              for (const c of rawCards.slice(0, 10)) {
+                const rawLink = (c.linkUrl || '').trim();
+                const isGenericOrShare =
+                  /^https?:\/\/(www\.)?facebook\.com\/?$/i.test(rawLink) ||
+                  rawLink.includes('/share/');
+                const ctaType = ctaMap[c.ctaType || 'Follow'] || 'LIKE_PAGE';
+                const link =
+                  ctaType === 'LIKE_PAGE' || !rawLink || !/^https?:\/\//i.test(rawLink) || isGenericOrShare
+                    ? defaultPageLink
+                    : rawLink;
+                const ctaObj =
+                  ctaType === 'LIKE_PAGE'
+                    ? { type: 'LIKE_PAGE', value: { page: pageId, link } }
+                    : { type: ctaType, value: { link } };
+
+                const cardSpec: Record<string, unknown> = {
+                  link,
+                  name: c.headline || 'Follow our Page',
+                  call_to_action: ctaObj,
+                };
+
+                if (c.mediaKind === 'video') {
+                  const unwrapped = unwrapProxyUrl(c.previewSrc || '');
+                  const up = await uploadAdVideo(unwrapped, c.mediaDataUrl, c.headline);
+                  if (up?.videoId) {
+                    cardSpec.video_id = up.videoId;
+                    const posterUrl = unwrapProxyUrl(c.posterSrc || '') || up.thumbUrl;
+                    const hash = posterUrl ? await uploadAdImage(posterUrl) : null;
+                    if (hash) cardSpec.image_hash = hash;
+                    else if (posterUrl) cardSpec.picture = posterUrl;
+                  }
+                } else if (c.mediaKind === 'image') {
+                  const unwrappedImg = unwrapProxyUrl(c.previewSrc || '');
+                  const hash = await uploadAdImage(
+                    unwrappedImg,
+                    c.mediaDataUrl || (c.previewSrc?.startsWith('data:') ? c.previewSrc : undefined)
+                  );
+                  if (hash) cardSpec.image_hash = hash;
+                }
+
+                mktAttachments.push(cardSpec);
+              }
+
+              const createAdCreativeAndPublish = async (
+                attachments: Record<string, unknown>[],
+                parentCta?: Record<string, unknown>
+              ) => {
+                const linkData: Record<string, unknown> = {
+                  message: caption || 'New Post PE',
+                  link: (attachments[0]?.link as string) || defaultPageLink,
+                  multi_share_end_card: false,
+                  child_attachments: attachments,
+                };
+                if (parentCta) {
+                  linkData.call_to_action = parentCta;
+                }
+                const creativeParams = new URLSearchParams();
+                creativeParams.set('access_token', userAccessToken);
+                creativeParams.set('name', `TubeFlow Post PE ${Date.now()}`);
+                creativeParams.set(
+                  'object_story_spec',
+                  JSON.stringify({
+                    page_id: pageId,
+                    link_data: linkData,
+                  })
+                );
+
+                const crRes = await fetch(
+                  `https://graph.facebook.com/v21.0/${encodeURIComponent(adAccountId)}/adcreatives`,
+                  { method: 'POST', body: creativeParams }
+                );
+                const crData = (await crRes.json()) as {
+                  id?: string;
+                  error?: { message: string; error_user_msg?: string };
+                };
+                if (!crRes.ok || !crData.id) {
+                  return {
+                    ok: false,
+                    error: crData.error?.error_user_msg || crData.error?.message || 'adcreatives failed',
+                  };
+                }
+
+                // Poll creative until status leaves IN_PROCESS and effective_object_story_id is populated (up to ~40s)
+                let storyId = '';
+                for (let waitTry = 0; waitTry < 20; waitTry++) {
+                  if (waitTry > 0) await new Promise((r) => setTimeout(r, 2000));
+                  const storyRes = await fetch(
+                    `https://graph.facebook.com/v21.0/${crData.id}?fields=id,effective_object_story_id,object_story_id,status&access_token=${encodeURIComponent(userAccessToken)}`
+                  );
+                  const storyData = (await storyRes.json()) as {
+                    effective_object_story_id?: string;
+                    object_story_id?: string;
+                    status?: string;
+                    error?: { message: string };
+                  };
+                  if (waitTry === 0 || storyData.status !== 'IN_PROCESS' || storyData.effective_object_story_id) {
+                    console.log(`[TubeFlow Marketing] creative lookup #${waitTry + 1}:`, JSON.stringify(storyData));
+                  }
+                  storyId = storyData.effective_object_story_id || storyData.object_story_id || '';
+                  if (storyId) break;
+                  if (storyData.status && storyData.status !== 'IN_PROCESS') break;
+                }
+
+                if (!storyId) {
+                  // Check /{pageId}/ads_posts (official endpoint for dark posts created by adcreatives)
+                  const adsPostsRes = await fetch(
+                    `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/ads_posts?fields=id,created_time,message,is_published&limit=5&access_token=${encodeURIComponent(pageAccessToken)}`
+                  );
+                  const adsPostsData = (await adsPostsRes.json()) as {
+                    data?: { id: string; is_published?: boolean; created_time?: string }[];
+                    error?: { message: string };
+                  };
+                  console.log('[TubeFlow Marketing] ads_posts lookup:', JSON.stringify(adsPostsData));
+                  const unpublishedAdPost = adsPostsData.data?.find((p) => p.is_published === false) || adsPostsData.data?.[0];
+                  if (unpublishedAdPost?.id) {
+                    storyId = unpublishedAdPost.id;
+                  }
+                }
+
+                if (!storyId) {
+                  return { ok: false, error: `Created creative ${crData.id} but could not locate dark post storyId` };
+                }
+
+                // Publish the dark Video Carousel Post LIVE to the Facebook Page timeline!
+                const pubParams = new URLSearchParams();
+                pubParams.set('access_token', pageAccessToken);
+                if (scheduledTime) {
+                  pubParams.set('is_published', 'false');
+                  pubParams.set('scheduled_publish_time', String(scheduledTime));
+                } else {
+                  pubParams.set('is_published', 'true');
+                }
+                const pubRes = await fetch(`https://graph.facebook.com/v21.0/${storyId}`, {
+                  method: 'POST',
+                  body: pubParams,
+                });
+                const pubData = (await pubRes.json()) as {
+                  success?: boolean;
+                  error?: { message: string };
+                };
+                console.log('[TubeFlow Marketing] Publish dark post:', pubRes.status, JSON.stringify(pubData));
+                return {
+                  ok: true,
+                  postId: storyId,
+                  postUrl: `https://www.facebook.com/${storyId}`,
+                };
+              };
+
+              const hasFollowCta = rawCards.some((c) => (c.ctaType || 'Follow') === 'Follow');
+              const parentLikeCta = hasFollowCta
+                ? { type: 'LIKE_PAGE', value: { page: pageId, link: defaultPageLink } }
+                : undefined;
+
+              const mktRes1 = await createAdCreativeAndPublish(mktAttachments, parentLikeCta);
+              if (mktRes1.ok && mktRes1.postUrl) {
+                console.log('[TubeFlow Marketing] SUCCESS Video Carousel PE:', mktRes1.postId);
+                return sendJson(res, 200, {
+                  ok: true,
+                  postId: mktRes1.postId,
+                  postUrl: mktRes1.postUrl,
+                  method: 'marketing-api-video-carousel-pe',
+                });
+              }
+              console.log('[TubeFlow Marketing] Attempt 1 (with parent LIKE_PAGE) failed:', mktRes1.error);
+
+              // Retry without parent CTA (card-level LIKE_PAGE only)
+              const mktRes1b = await createAdCreativeAndPublish(mktAttachments);
+              if (mktRes1b.ok && mktRes1b.postUrl) {
+                console.log('[TubeFlow Marketing] SUCCESS Video Carousel PE (card CTA):', mktRes1b.postId);
+                return sendJson(res, 200, {
+                  ok: true,
+                  postId: mktRes1b.postId,
+                  postUrl: mktRes1b.postUrl,
+                  method: 'marketing-api-video-carousel-pe',
+                });
+              }
+              console.log('[TubeFlow Marketing] Attempt 1b failed:', mktRes1b.error);
+
+              // Retry Marketing API with LEARN_MORE if LIKE_PAGE isn't permitted for this creative
+              const mktFallbackCards = mktAttachments.map((item) => ({
+                ...item,
+                call_to_action: {
+                  type: 'LEARN_MORE',
+                  value: { link: (item.link as string) || defaultPageLink },
+                },
+              }));
+              const mktRes2 = await createAdCreativeAndPublish(mktFallbackCards);
+              if (mktRes2.ok && mktRes2.postUrl) {
+                console.log('[TubeFlow Marketing] SUCCESS Video Carousel PE (fallback CTA):', mktRes2.postId);
+                return sendJson(res, 200, {
+                  ok: true,
+                  postId: mktRes2.postId,
+                  postUrl: mktRes2.postUrl,
+                  method: 'marketing-api-video-carousel-pe',
+                });
+              }
+              console.log('[TubeFlow Marketing] Attempt 2 failed:', mktRes2.error);
+            }
+
+            const childAttachments: Record<string, unknown>[] = [];
+            const photoFallbackAttachments: Record<string, unknown>[] = [];
+            let firstUploadedVideoId: string | null = null;
+
+            for (const c of rawCards.slice(0, 10)) {
+              const rawLink = (c.linkUrl || '').trim();
+              const isGenericFbHome = /^https?:\/\/(www\.)?facebook\.com\/?$/i.test(rawLink);
+              const link =
+                rawLink && /^https?:\/\//i.test(rawLink) && !isGenericFbHome
+                  ? rawLink
+                  : defaultPageLink;
+
+              const ctaType = ctaMap[c.ctaType || 'Follow'] || 'LIKE_PAGE';
+              const ctaObj =
+                ctaType === 'LIKE_PAGE'
+                  ? { type: 'LIKE_PAGE', value: { page: pageId } }
+                  : { type: ctaType, value: { link } };
+
+              const item: Record<string, unknown> = {
+                link,
+                name: c.headline || 'Follow our Page',
+                call_to_action: ctaObj,
+              };
+
+              const photoItem: Record<string, unknown> = {
+                link,
+                name: c.headline || 'Follow our Page',
+                call_to_action: ctaObj,
+              };
+
+              if (c.mediaKind === 'video') {
+                const unwrapped = unwrapProxyUrl(c.previewSrc || '');
+                const videoId = await uploadUnpublishedFbVideo(unwrapped, c.mediaDataUrl, c.headline);
+                if (videoId) {
+                  item.video_id = videoId;
+                  if (!firstUploadedVideoId) firstUploadedVideoId = videoId;
+                }
+                const posterUnwrapped = unwrapProxyUrl(c.posterSrc || '');
+                if (posterUnwrapped) {
+                  const fbPic = await uploadUnpublishedFbPhoto(posterUnwrapped);
+                  if (fbPic) {
+                    item.picture = fbPic;
+                    photoItem.picture = fbPic;
+                  }
+                }
+              } else if (c.mediaKind === 'image') {
+                const unwrappedImg = unwrapProxyUrl(c.previewSrc || '');
+                const fbPic = await uploadUnpublishedFbPhoto(
+                  unwrappedImg,
+                  c.mediaDataUrl || (c.previewSrc?.startsWith('data:') ? c.previewSrc : undefined)
+                );
+                if (fbPic) {
+                  item.picture = fbPic;
+                  photoItem.picture = fbPic;
+                }
+              }
+
+              childAttachments.push(item);
+              photoFallbackAttachments.push(photoItem);
+            }
+
+            const postCarouselAttempt = async (attachments: Record<string, unknown>[]) => {
+              const params = new URLSearchParams();
+              params.set('access_token', pageAccessToken);
+              if (caption) params.set('message', caption);
+              params.set('link', (attachments[0]?.link as string) || defaultPageLink);
+              params.set('child_attachments', JSON.stringify(attachments));
+              params.set('multi_share_end_card', 'false');
+              if (scheduledTime) {
+                params.set('published', 'false');
+                params.set('scheduled_publish_time', String(scheduledTime));
+              }
+              const r = await fetch(`${graphBase}/feed`, { method: 'POST', body: params });
+              const d = (await r.json()) as { id?: string; error?: { message: string } };
+              return { ok: r.ok && Boolean(d.id), id: d.id, error: d.error?.message || '' };
+            };
+
+            // Attempt 1: Video Carousel Post PE with video_id + LIKE_PAGE (Follow) CTA
+            const att1 = await postCarouselAttempt(childAttachments);
+            if (att1.ok && att1.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: att1.id,
+                postUrl: `https://www.facebook.com/${att1.id}`,
+                method: 'video-carousel-pe',
+              });
+            }
+            console.log('[TubeFlow FB] Attempt 1 (video_id + LIKE_PAGE) failed:', att1.error);
+
+            // Attempt 2: Video Carousel with video_id + LEARN_MORE CTA (no picture conflict)
+            const att2Cards = childAttachments.map((item) => {
+              const copy = { ...item };
+              if (copy.video_id) delete copy.picture;
+              copy.call_to_action = {
+                type: 'LEARN_MORE',
+                value: { link: (item.link as string) || defaultPageLink },
+              };
+              return copy;
+            });
+            const att2 = await postCarouselAttempt(att2Cards);
+            if (att2.ok && att2.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: att2.id,
+                postUrl: `https://www.facebook.com/${att2.id}`,
+                method: 'video-carousel-pe',
+              });
+            }
+            console.log('[TubeFlow FB] Attempt 2 (video_id + LEARN_MORE) failed:', att2.error);
+
+            // Attempt 3: Keep true 2-card Carousel using uploaded Facebook CDN photos + Follow/Learn More CTA
+            const att3 = await postCarouselAttempt(photoFallbackAttachments);
+            if (att3.ok && att3.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: att3.id,
+                postUrl: `https://www.facebook.com/${att3.id}`,
+                method: 'photo-carousel-pe',
+                note: att1.error || att2.error,
+              });
+            }
+            console.log('[TubeFlow FB] Attempt 3 (photo carousel + LIKE_PAGE) failed:', att3.error);
+
+            // Attempt 4: Photo Carousel with LEARN_MORE CTA
+            const att4Cards = photoFallbackAttachments.map((item) => ({
+              ...item,
+              call_to_action: {
+                type: 'LEARN_MORE',
+                value: { link: (item.link as string) || defaultPageLink },
+              },
+            }));
+            const att4 = await postCarouselAttempt(att4Cards);
+            if (att4.ok && att4.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: att4.id,
+                postUrl: `https://www.facebook.com/${att4.id}`,
+                method: 'photo-carousel-pe',
+                note: att1.error || att2.error,
+              });
+            }
+            console.log('[TubeFlow FB] Attempt 4 (photo carousel + LEARN_MORE) failed:', att4.error);
+
+            return sendJson(res, 422, {
+              ok: false,
+              error: `Facebook Carousel API error: ${att1.error || att2.error || att3.error || att4.error || 'Unknown error'}${firstUploadedVideoId ? ` (video_id ${firstUploadedVideoId} uploaded)` : ''}`,
+            });
+          }
+
+          // 2. Direct Video / Reel publishing
+          const directUrl = unwrapProxyUrl(mediaUrl);
+          if ((mode === 'video' || mode === 'reels') && directUrl) {
+            const vidParams = new URLSearchParams();
+            vidParams.set('access_token', pageAccessToken);
+            vidParams.set('file_url', directUrl);
+            if (caption) vidParams.set('description', caption);
+            if (scheduledTime) {
+              vidParams.set('published', 'false');
+              vidParams.set('scheduled_publish_time', String(scheduledTime));
+            }
+            const vidRes = await fetch(`${graphBase}/videos`, { method: 'POST', body: vidParams });
+            const vidData = (await vidRes.json()) as { id?: string; error?: { message: string } };
+            if (vidRes.ok && vidData.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: vidData.id,
+                postUrl: `https://www.facebook.com/${pageId}/videos/${vidData.id}`,
+                method: 'video',
+              });
+            }
+            return sendJson(res, 422, {
+              ok: false,
+              error: vidData.error?.message || 'Could not publish video to Facebook Page.',
+            });
+          }
+
+          // 3. Photo publishing
+          if (mode === 'photo' && directUrl) {
+            const photoParams = new URLSearchParams();
+            photoParams.set('access_token', pageAccessToken);
+            photoParams.set('url', directUrl);
+            if (caption) photoParams.set('caption', caption);
+            if (scheduledTime) {
+              photoParams.set('published', 'false');
+              photoParams.set('scheduled_publish_time', String(scheduledTime));
+            }
+            const pRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: photoParams });
+            const pData = (await pRes.json()) as {
+              id?: string;
+              post_id?: string;
+              error?: { message: string };
+            };
+            if (pRes.ok && (pData.post_id || pData.id)) {
+              const pid = pData.post_id || pData.id || '';
+              return sendJson(res, 200, {
+                ok: true,
+                postId: pid,
+                postUrl: `https://www.facebook.com/${pid}`,
+                method: 'photo',
+              });
+            }
+            return sendJson(res, 422, {
+              ok: false,
+              error: pData.error?.message || 'Could not publish photo to Facebook Page.',
+            });
+          }
+
+          // 4. Text & Link publishing
+          const textParams = new URLSearchParams();
+          textParams.set('access_token', pageAccessToken);
+          textParams.set('message', caption || 'Published via TubeFlow Studio');
+          if (directUrl) textParams.set('link', directUrl);
+          if (scheduledTime) {
+            textParams.set('published', 'false');
+            textParams.set('scheduled_publish_time', String(scheduledTime));
+          }
+          const tRes = await fetch(`${graphBase}/feed`, { method: 'POST', body: textParams });
+          const tData = (await tRes.json()) as { id?: string; error?: { message: string } };
+          if (tRes.ok && tData.id) {
+            return sendJson(res, 200, {
+              ok: true,
+              postId: tData.id,
+              postUrl: `https://www.facebook.com/${tData.id}`,
+              method: 'feed',
+            });
+          }
+
+          return sendJson(res, 422, {
+            ok: false,
+            error: tData.error?.message || 'Facebook Graph API rejected the post.',
+          });
+        } catch (err) {
+          return sendJson(res, 500, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Publishing error.',
+          });
+        }
+      });
+
+      // GET /api/proxy-media?url=...
+      middlewares.use('/api/proxy-media', async (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        try {
+          const parsed = new URL(req.url || '', 'http://localhost');
+          const target = parsed.searchParams.get('url');
+          if (!target || !/^https?:\/\//i.test(target)) {
+            res.statusCode = 400;
+            res.end('Missing url');
+            return;
+          }
+
+          const isLookaside = target.includes('lookaside.fbsbx.com');
+          const headers: Record<string, string> = {
+            'User-Agent': isLookaside
+              ? 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
+              : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+          };
+          if (req.headers.range) {
+            headers['Range'] = req.headers.range;
+          }
+
+          const upstream = await fetch(target, { headers, redirect: 'follow' });
+          res.statusCode = upstream.status;
+
+          const passthroughHeaders = [
+            'content-type',
+            'content-length',
+            'content-range',
+            'accept-ranges',
+            'cache-control',
+          ];
+          passthroughHeaders.forEach((h) => {
+            const val = upstream.headers.get(h);
+            if (val) res.setHeader(h, val);
+          });
+          res.setHeader('Access-Control-Allow-Origin', '*');
+
+          if (!upstream.body) {
+            res.end();
+            return;
+          }
+
+          const reader = upstream.body.getReader();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (!res.writableEnded) res.write(Buffer.from(value));
+          }
+          if (!res.writableEnded) res.end();
+        } catch {
+          if (!res.headersSent) {
+            res.statusCode = 502;
+            res.end('Media proxy failed');
+          }
+        }
+      });
+}
+
+function videoResolverPlugin(): Plugin {
+  return {
+    name: 'tubeflow-video-resolver',
+    configureServer(server) {
+      registerTubeFlowMiddlewares(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      registerTubeFlowMiddlewares(server.middlewares);
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), videoResolverPlugin()],
+  server: {
+    port: 5173,
+    open: false,
+    allowedHosts: true,
+  },
+  preview: {
+    port: Number(process.env.PORT) || 5173,
+    host: true,
+    open: false,
+    allowedHosts: true,
+  },
+});

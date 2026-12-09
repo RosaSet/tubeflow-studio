@@ -1,0 +1,725 @@
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Facebook, Loader2, Search, X } from 'lucide-react';
+import type { AuthUser, AutoReplyRule, FacebookConnection, ModalState, ScheduledPost, TabId } from '../types';
+import { PAGE_TOOLS, SOCIAL_PLATFORMS } from '../data/studioData';
+
+interface StudioModalsProps {
+  user: AuthUser | null;
+  modal: ModalState;
+  onClose: () => void;
+  fbConnection: FacebookConnection | null;
+  onOpenConnectFb: () => void;
+  autoReplyRules: AutoReplyRule[];
+  onAddAutoReply: (rule: Omit<AutoReplyRule, 'id'>) => void;
+  onToggleAutoReply: (id: number) => void;
+  onAddScheduled: (post: Omit<ScheduledPost, 'id'>) => void;
+  onNotify: (msg: string) => void;
+}
+
+export const StudioModals: React.FC<StudioModalsProps> = ({
+  user,
+  modal,
+  onClose,
+  fbConnection,
+  onOpenConnectFb,
+  autoReplyRules,
+  onAddAutoReply,
+  onToggleAutoReply,
+  onAddScheduled,
+  onNotify,
+}) => {
+  const fbPages = fbConnection
+    ? fbConnection.pages.filter((p) =>
+        fbConnection.selectedPageIds?.length ? fbConnection.selectedPageIds.includes(p.id) : true
+      )
+    : [];
+  const [caption, setCaption] = useState('');
+  const [mediaUrl, setMediaUrl] = useState('');
+  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
+  const [scheduleDt, setScheduleDt] = useState('2026-12-10T20:00');
+  const [selectedPages, setSelectedPages] = useState<string[]>([]);
+  const [publishing, setPublishing] = useState(false);
+  const [publishDoneLinks, setPublishDoneLinks] = useState<{ pageName: string; postUrl: string }[]>([]);
+  const [publishErr, setPublishErr] = useState('');
+  const [newKeyword, setNewKeyword] = useState('');
+  const [newReply, setNewReply] = useState('');
+
+  useEffect(() => {
+    if (fbConnection) {
+      const enabledPages = fbConnection.pages.filter((p) =>
+        fbConnection.selectedPageIds?.length ? fbConnection.selectedPageIds.includes(p.id) : true
+      );
+      setSelectedPages(enabledPages.map((p) => p.name));
+    } else {
+      setSelectedPages([]);
+    }
+  }, [fbConnection]);
+
+  useEffect(() => {
+    if (modal.kind === 'composer') {
+      setCaption('');
+      setMediaUrl('');
+      setPublishMode('now');
+      setPublishErr('');
+      setPublishDoneLinks([]);
+      setPublishing(false);
+    }
+  }, [modal]);
+
+  if (modal.kind === 'none') return null;
+
+  const togglePage = (name: string) => {
+    setSelectedPages((prev) => (prev.includes(name) ? prev.filter((p) => p !== name) : [...prev, name]));
+  };
+
+  let eyebrow = 'STUDIO';
+  let title = '';
+  let content: React.ReactNode = null;
+
+  if (modal.kind === 'composer') {
+    eyebrow = `${modal.platform.toUpperCase()} • COMPOSER`;
+    title = `Publish ${modal.toolName}`;
+    content = (
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setPublishErr('');
+          if (modal.platform === 'Facebook Pages' && !fbConnection) {
+            onNotify('Please connect your Facebook account first!');
+            onOpenConnectFb();
+            return;
+          }
+          const targetPages = fbPages.filter((p) => selectedPages.includes(p.name));
+          if (modal.platform === 'Facebook Pages' && targetPages.length === 0) {
+            onNotify('Please select at least 1 Facebook Page to publish.');
+            return;
+          }
+
+          if (modal.platform === 'Facebook Pages') {
+            setPublishing(true);
+            const toolLower = modal.toolName.toLowerCase();
+            const publishKind = toolLower.includes('photo')
+              ? 'photo'
+              : toolLower.includes('video') || toolLower.includes('reel')
+              ? 'video'
+              : 'text';
+            const scheduledUnix =
+              publishMode === 'schedule'
+                ? Math.floor(new Date(scheduleDt).getTime() / 1000)
+                : null;
+
+            const okPages: { pageName: string; postUrl: string }[] = [];
+            const errs: string[] = [];
+            for (const page of targetPages) {
+              if (!page.accessToken) {
+                errs.push(`${page.name}: missing Page Access Token`);
+                continue;
+              }
+              try {
+                const res = await fetch('/api/publish-fb-page', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    pageId: page.id,
+                    pageAccessToken: page.accessToken,
+                    mode: publishKind,
+                    caption: caption.trim(),
+                    mediaUrl: mediaUrl.trim(),
+                    scheduledUnix,
+                  }),
+                });
+                const data = (await res.json()) as { ok?: boolean; postUrl?: string; error?: string };
+                if (res.ok && data.ok) {
+                  okPages.push({
+                    pageName: page.name,
+                    postUrl: data.postUrl || `https://www.facebook.com/${page.id}`,
+                  });
+                } else {
+                  errs.push(`${page.name}: ${data.error || 'Failed'}`);
+                }
+              } catch (err) {
+                errs.push(`${page.name}: ${err instanceof Error ? err.message : 'Network error'}`);
+              }
+            }
+            setPublishing(false);
+            if (okPages.length > 0) {
+              setPublishDoneLinks(okPages);
+              const names = okPages.map((p) => p.pageName).join(', ');
+              if (publishMode === 'schedule') {
+                onAddScheduled({
+                  title: caption.trim().slice(0, 68) || `${modal.toolName} Campaign`,
+                  platform: modal.platform,
+                  tool: modal.toolName,
+                  target: names,
+                  time: scheduleDt.replace('T', ' '),
+                });
+                onNotify(`Already Scheduled on Facebook: ${names}`);
+              } else {
+                onNotify(`Already Posted LIVE to Facebook: ${names}!`);
+              }
+            }
+            if (errs.length > 0) {
+              setPublishErr(errs.join(' | '));
+            }
+            return;
+          }
+
+          const targets = selectedPages.length ? selectedPages.join(', ') : modal.platform;
+          if (publishMode === 'schedule') {
+            onAddScheduled({
+              title: caption.trim().slice(0, 68) || `${modal.toolName} Campaign`,
+              platform: modal.platform,
+              tool: modal.toolName,
+              target: targets,
+              time: scheduleDt.replace('T', ' '),
+            });
+            onNotify(`Scheduled "${modal.toolName}" for ${scheduleDt.replace('T', ' ')}`);
+          } else {
+            onNotify(`Published "${modal.toolName}" to ${targets}!`);
+          }
+          onClose();
+        }}
+        className="space-y-4"
+      >
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Post Title / Caption
+          </label>
+          <textarea
+            rows={3}
+            required
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder="Write your caption, hashtags, or CTA copy..."
+            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Media URL or Video Clone Link (Optional)
+          </label>
+          <input
+            type="text"
+            value={mediaUrl}
+            onChange={(e) => setMediaUrl(e.target.value)}
+            placeholder="https://youtube.com/watch?v=... or media link"
+            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Select Target Destinations
+          </label>
+          {!fbConnection ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-blue-500/45 bg-blue-500/[0.07] p-3.5">
+              <div className="text-xs text-slate-600 dark:text-slate-300">
+                <strong className="block text-slate-900 dark:text-white">Connect Facebook First</strong>
+                Link your Facebook account to load and select Pages.
+              </div>
+              <button
+                type="button"
+                onClick={onOpenConnectFb}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1877F2] px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 hover:bg-[#166fe5]"
+              >
+                <Facebook className="h-3.5 w-3.5" />
+                <span>Connect Facebook</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {fbPages.map((p) => (
+                <label
+                  key={p.id}
+                  className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3 py-2.5 text-sm dark:border-slate-400/15 dark:bg-white/[0.03]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={selectedPages.includes(p.name)}
+                      onChange={() => togglePage(p.name)}
+                      className="accent-indigo-500"
+                    />
+                    <strong className="font-semibold">{p.name}</strong>
+                  </span>
+                  <span className="text-xs text-slate-500">{p.followers}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Publish Mode
+            </label>
+            <select
+              value={publishMode}
+              onChange={(e) => setPublishMode(e.target.value as 'now' | 'schedule')}
+              className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
+            >
+              <option value="now">Publish Immediately</option>
+              <option value="schedule">Add to Schedule Queue</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Schedule Date & Time
+            </label>
+            <input
+              type="datetime-local"
+              value={scheduleDt}
+              onChange={(e) => setScheduleDt(e.target.value)}
+              className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
+            />
+          </div>
+        </div>
+
+        {publishing && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Processing &amp; publishing to Facebook Page...</span>
+          </div>
+        )}
+
+        {publishDoneLinks.length > 0 && !publishing && (
+          <div className="space-y-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs">
+            <div className="flex items-center gap-2 font-bold text-emerald-600 dark:text-emerald-300">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>Already Posted to Facebook!</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {publishDoneLinks.map((item) => (
+                <a
+                  key={item.postUrl}
+                  href={item.postUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 font-semibold text-white hover:bg-emerald-500"
+                >
+                  View on {item.pageName} →
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {publishErr && (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+            {publishErr}
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold hover:bg-slate-500/10"
+          >
+            {publishDoneLinks.length > 0 ? 'Done' : 'Cancel'}
+          </button>
+          <button
+            type="submit"
+            disabled={publishing}
+            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold text-white shadow-lg transition disabled:opacity-60 ${
+              publishDoneLinks.length > 0
+                ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
+                : 'bg-gradient-to-r from-[#0a2a9c] via-indigo-600 to-[#dc0e28] shadow-indigo-500/30 hover:brightness-110'
+            }`}
+          >
+            {publishing ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Processing...</span>
+              </>
+            ) : publishDoneLinks.length > 0 ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>Already Posted ✓</span>
+              </>
+            ) : (
+              <span>Launch {modal.toolName}</span>
+            )}
+          </button>
+        </div>
+      </form>
+    );
+  } else if (modal.kind === 'delete-posts') {
+    eyebrow = 'BULK CLEANUP UTILITY';
+    title = 'Delete Posts Across Pages';
+    content = (
+      <div className="space-y-4">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Select a connected page and filter criteria to safely batch-remove expired promo posts.
+        </p>
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Target Page</label>
+          <select className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]">
+            {fbPages.map((p) => (
+              <option key={p.id}>
+                {p.name} ({p.followers})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Older Than</label>
+            <select className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]">
+              <option>30 days</option>
+              <option>90 days</option>
+              <option>6 months</option>
+              <option>1 year</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Post Type</label>
+            <select className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]">
+              <option>All Post Types</option>
+              <option>Links & Text Only</option>
+              <option>Photos Only</option>
+              <option>Videos & Reels</option>
+            </select>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onNotify('Cleanup scan queued — 12 expired posts matched.');
+              onClose();
+            }}
+            className="rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-rose-500/30"
+          >
+            Scan & Clean Posts
+          </button>
+        </div>
+      </div>
+    );
+  } else if (modal.kind === 'auto-reply') {
+    eyebrow = 'ENGAGEMENT AUTOMATION';
+    title = 'Auto Reply Comments';
+    content = (
+      <div className="space-y-4">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Automatically reply to comments and trigger inbox messages when viewers type specific keywords.
+        </p>
+        <div className="space-y-2">
+          {autoReplyRules.map((r) => (
+            <label
+              key={r.id}
+              className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3.5 py-2.5 dark:border-slate-400/15 dark:bg-white/[0.03]"
+            >
+              <div>
+                <div className="text-sm font-semibold">Keywords: {r.keyword}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{r.reply}</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={r.active}
+                onChange={() => onToggleAutoReply(r.id)}
+                className="accent-emerald-500"
+              />
+            </label>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-3">
+          <input
+            type="text"
+            value={newKeyword}
+            onChange={(e) => setNewKeyword(e.target.value)}
+            placeholder="New trigger keywords (e.g. promo, discount, order)"
+            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
+          />
+          <input
+            type="text"
+            value={newReply}
+            onChange={(e) => setNewReply(e.target.value)}
+            placeholder="Auto reply message..."
+            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
+          />
+        </div>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (newKeyword.trim() && newReply.trim()) {
+                onAddAutoReply({ keyword: newKeyword.trim(), reply: newReply.trim(), active: true });
+                setNewKeyword('');
+                setNewReply('');
+                onNotify(`Auto-reply rule added for "${newKeyword.trim()}"`);
+              } else {
+                onNotify('Auto-reply settings saved');
+              }
+              onClose();
+            }}
+            className="rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 px-5 py-2 text-xs font-semibold text-white"
+          >
+            Save Rule
+          </button>
+        </div>
+      </div>
+    );
+  } else if (modal.kind === 'fb-accounts') {
+    eyebrow = 'CONNECTED CHANNELS';
+    title = 'Facebook Accounts & Pages';
+    content = (
+      <div className="space-y-4">
+        <div className="space-y-2">
+          {fbPages.map((p) => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3.5 py-3 dark:border-slate-400/15 dark:bg-white/[0.03]"
+            >
+              <div>
+                <div className="text-sm font-semibold">{p.name}</div>
+                <div className="text-xs text-slate-500">{p.followers} followers</div>
+              </div>
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-500">
+                {p.status}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button type="button" onClick={onClose} className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold">
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onNotify('Facebook OAuth dialog ready (demo mode)');
+              onClose();
+            }}
+            className="rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-5 py-2 text-xs font-semibold text-white"
+          >
+            + Connect Another Page
+          </button>
+        </div>
+      </div>
+    );
+  } else if (modal.kind === 'account') {
+    eyebrow = 'WORKSPACE PROFILE';
+    title = 'My Account';
+    content = (
+      <div className="space-y-4">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name</label>
+          <input
+            type="text"
+            defaultValue={user?.name ?? 'Guest User'}
+            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Email</label>
+          <input
+            type="email"
+            defaultValue={user?.email ?? 'guest@pulsepost.io'}
+            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Timezone</label>
+          <select className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]">
+            <option>Asia/Phnom_Penh (GMT+7)</option>
+            <option>Asia/Bangkok (GMT+7)</option>
+            <option>UTC (GMT+0)</option>
+          </select>
+        </div>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button type="button" onClick={onClose} className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onNotify('Account profile saved!');
+              onClose();
+            }}
+            className="rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 px-5 py-2 text-xs font-semibold text-white"
+          >
+            Save Changes
+          </button>
+        </div>
+      </div>
+    );
+  } else if (modal.kind === 'configurations') {
+    eyebrow = 'STUDIO PREFERENCES';
+    title = 'Configurations';
+    content = (
+      <div className="space-y-4">
+        <div className="space-y-2">
+          {[
+            'Auto-watermark cloned videos',
+            'Smart anti-duplicate hash encoding',
+            'Send Telegram alerts on publish failure',
+          ].map((label) => (
+            <label
+              key={label}
+              className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3.5 py-3 text-sm dark:border-slate-400/15 dark:bg-white/[0.03]"
+            >
+              <span>{label}</span>
+              <input type="checkbox" defaultChecked className="accent-indigo-500" />
+            </label>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <button type="button" onClick={onClose} className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold">
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onNotify('Studio configurations saved!');
+              onClose();
+            }}
+            className="rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-5 py-2 text-xs font-semibold text-white"
+          >
+            Save Preferences
+          </button>
+        </div>
+      </div>
+    );
+  } else if (modal.kind === 'legal') {
+    eyebrow = 'LEGAL';
+    title = modal.title;
+    content = <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{modal.content}</p>;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="animate-fade-up max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-900/15 bg-white p-6 shadow-2xl dark:border-slate-400/20 dark:bg-[#101728]">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-bold tracking-widest text-indigo-500">{eyebrow}</span>
+            <h3 className="font-display mt-0.5 text-xl font-bold text-slate-900 dark:text-white">{title}</h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-400/20 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {content}
+      </div>
+    </div>
+  );
+};
+
+interface CommandPaletteProps {
+  open: boolean;
+  onClose: () => void;
+  onSelectTool: (toolName: string, platform: string) => void;
+  onSelectTab: (tab: TabId) => void;
+  onOpenModal: (modal: ModalState) => void;
+}
+
+export const CommandPalette: React.FC<CommandPaletteProps> = ({
+  open,
+  onClose,
+  onSelectTool,
+  onSelectTab,
+  onOpenModal,
+}) => {
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (open) setQuery('');
+  }, [open]);
+
+  if (!open) return null;
+
+  const entries: { label: string; group: string; action: () => void }[] = [
+    ...PAGE_TOOLS.map((t) => ({
+      label: t.name,
+      group: 'Facebook Pages',
+      action: () => onSelectTool(t.name, 'Facebook Pages'),
+    })),
+    ...SOCIAL_PLATFORMS.flatMap((p) =>
+      p.actions.map((a) => ({
+        label: a.toolName,
+        group: p.name,
+        action: () => onSelectTool(a.toolName, p.name),
+      }))
+    ),
+    { label: 'Scheduled Posts', group: 'More Tools', action: () => onSelectTab('scheduler') },
+    { label: 'Delete Posts', group: 'More Tools', action: () => onOpenModal({ kind: 'delete-posts' }) },
+    { label: 'Auto Reply Comments', group: 'More Tools', action: () => onOpenModal({ kind: 'auto-reply' }) },
+    { label: 'Affiliate Hub (Earn Money)', group: 'Navigation', action: () => onSelectTab('affiliate') },
+  ];
+
+  const q = query.trim().toLowerCase();
+  const filtered = entries.filter(
+    (e) => e.label.toLowerCase().includes(q) || e.group.toLowerCase().includes(q)
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="animate-fade-up w-full max-w-lg overflow-hidden rounded-2xl border border-slate-900/15 bg-white shadow-2xl dark:border-slate-400/20 dark:bg-[#101728]">
+        <div className="flex items-center gap-3 border-b border-slate-900/10 px-4 py-3.5 dark:border-slate-400/15">
+          <Search className="h-4 w-4 text-slate-400" />
+          <input
+            autoFocus
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search any publishing tool, platform, or page..."
+            className="flex-1 bg-transparent text-sm outline-none"
+          />
+          <kbd className="rounded border border-slate-400/25 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+            ESC
+          </kbd>
+        </div>
+        <div className="max-h-80 overflow-y-auto p-2">
+          {filtered.map((item) => (
+            <button
+              key={`${item.group}-${item.label}`}
+              type="button"
+              onClick={() => {
+                onClose();
+                item.action();
+              }}
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-indigo-500/15"
+            >
+              <span className="font-medium">{item.label}</span>
+              <span className="text-xs text-slate-500">{item.group}</span>
+            </button>
+          ))}
+          {filtered.length === 0 && (
+            <div className="py-8 text-center text-sm text-slate-500">No matching tools found.</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,399 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Facebook,
+  LogOut,
+  RefreshCw,
+  Settings,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import type { FacebookConnection } from '../types';
+import {
+  buildFacebookOAuthUrl,
+  fetchRealFacebookConnection,
+  getFacebookRedirectUri,
+  getSavedMetaAppId,
+  saveMetaAppId,
+} from '../lib/facebookApi';
+
+interface FacebookConnectModalProps {
+  open: boolean;
+  onClose: () => void;
+  connection: FacebookConnection | null;
+  onConnected: (conn: FacebookConnection) => void;
+  onDisconnect: () => void;
+  onNotify: (msg: string) => void;
+}
+
+export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
+  open,
+  onClose,
+  connection,
+  onConnected,
+  onDisconnect,
+  onNotify,
+}) => {
+  const envAppId = (import.meta.env.VITE_FACEBOOK_APP_ID as string | undefined)?.trim() || '';
+  const [metaAppId, setMetaAppId] = useState<string>(getSavedMetaAppId);
+  const [showAppConfig, setShowAppConfig] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [draftSelectedIds, setDraftSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (connection) {
+      setDraftSelectedIds(connection.selectedPageIds ?? connection.pages.map((p) => p.id));
+    } else {
+      setDraftSelectedIds([]);
+    }
+    setError('');
+  }, [connection, open]);
+
+  if (!open) return null;
+
+  const redirectUri = getFacebookRedirectUri();
+
+  const toggleDraftPage = (pageId: string) => {
+    setDraftSelectedIds((prev) =>
+      prev.includes(pageId) ? prev.filter((id) => id !== pageId) : [...prev, pageId]
+    );
+  };
+
+  const handleSaveSelectedPages = () => {
+    if (!connection) return;
+    if (draftSelectedIds.length === 0) {
+      setError('Please select at least 1 Facebook Page to use for posting.');
+      return;
+    }
+    setError('');
+    onConnected({
+      ...connection,
+      selectedPageIds: draftSelectedIds,
+    });
+    onNotify(`Saved ${draftSelectedIds.length} selected Facebook Page(s) for posting!`);
+    onClose();
+  };
+
+  const handleContinueWithFacebook = () => {
+    setError('');
+    const cleanId = metaAppId.trim();
+    if (!cleanId || !/^\d{6,25}$/.test(cleanId)) {
+      setShowAppConfig(true);
+      setError('Please enter your Meta App ID once (or set VITE_FACEBOOK_APP_ID in .env) to open Facebook Login.');
+      return;
+    }
+    saveMetaAppId(cleanId);
+    window.location.href = buildFacebookOAuthUrl(cleanId);
+  };
+
+  const handleRealSync = async () => {
+    if (!connection?.userAccessToken) {
+      setError('No active Facebook Access Token found. Please reconnect Facebook.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const refreshed = await fetchRealFacebookConnection(
+        connection.userAccessToken,
+        connection.mode
+      );
+      const preservedSelected = refreshed.pages
+        .filter((p) => draftSelectedIds.includes(p.id))
+        .map((p) => p.id);
+      const nextConn: FacebookConnection = {
+        ...refreshed,
+        selectedPageIds:
+          preservedSelected.length > 0 ? preservedSelected : refreshed.pages.map((p) => p.id),
+      };
+      onConnected(nextConn);
+      onNotify(`Synced ${refreshed.pages.length} live Facebook Page(s).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to sync Facebook Pages.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="animate-fade-up relative w-full max-w-[440px] overflow-hidden rounded-[26px] border border-slate-900/15 bg-white p-6 shadow-2xl sm:p-7 dark:border-slate-400/20 dark:bg-[#0e1526]">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-900/10 bg-slate-100 text-slate-500 hover:text-slate-900 dark:border-slate-400/20 dark:bg-white/10 dark:text-slate-300 dark:hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        {/* CONNECTED VIEW: SELECT PAGES */}
+        {connection ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1877F2] text-white shadow-lg shadow-blue-500/35">
+                <Facebook className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                  Facebook Accounts
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Select which Pages to use for publishing
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
+              <div className="flex items-center gap-3">
+                {connection.profilePicture ? (
+                  <img
+                    src={connection.profilePicture}
+                    alt={connection.profileName}
+                    className="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500/50"
+                  />
+                ) : (
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+                )}
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-white">
+                    {connection.profileName}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-300">
+                    {connection.pages.length} Pages synced at {connection.connectedAt}
+                  </div>
+                </div>
+              </div>
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
+                Live
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Select Pages ({draftSelectedIds.length}/{connection.pages.length})
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraftSelectedIds(
+                    draftSelectedIds.length === connection.pages.length
+                      ? []
+                      : connection.pages.map((p) => p.id)
+                  )
+                }
+                className="text-xs font-semibold text-indigo-500 hover:underline"
+              >
+                {draftSelectedIds.length === connection.pages.length ? 'Clear All' : 'Select All'}
+              </button>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+              {connection.pages.map((p) => {
+                const isSelected = draftSelectedIds.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => toggleDraftPage(p.id)}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                      isSelected
+                        ? 'border-indigo-500 bg-indigo-500/12 dark:bg-indigo-500/15'
+                        : 'border-slate-900/10 bg-slate-50 hover:border-slate-400/40 dark:border-slate-400/15 dark:bg-white/[0.04]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                          isSelected
+                            ? 'border-indigo-500 bg-indigo-500 text-white'
+                            : 'border-slate-400/40 bg-white dark:bg-transparent'
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white">{p.name}</div>
+                        <div className="text-xs text-slate-500">{p.followers} followers</div>
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        isSelected
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-slate-500/15 text-slate-500'
+                      }`}
+                    >
+                      {isSelected ? 'Selected' : 'Inactive'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onDisconnect();
+                  onNotify('Disconnected Facebook account.');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 px-3.5 py-2 text-xs font-semibold text-rose-500 transition hover:bg-rose-500/10"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Disconnect</span>
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleRealSync}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-400/30 px-3.5 py-2 text-xs font-semibold hover:bg-slate-500/10 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <span>Sync</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSelectedPages}
+                  className="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/30 hover:brightness-110"
+                >
+                  Save Pages ({draftSelectedIds.length})
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* CLEAN SINGLE-CTA CONTINUE WITH FACEBOOK POPUP */
+          <div className="space-y-5 text-center">
+            {/* TubeFlow <-> Facebook Visual */}
+            <div className="flex items-center justify-center gap-4 pt-2">
+              <div className="h-14 w-14 overflow-hidden rounded-2xl bg-white p-1 shadow-lg ring-1 ring-slate-900/10 dark:ring-white/15">
+                <img
+                  src="/tubeflow-icon.png"
+                  alt="TubeFlow"
+                  className="h-full w-full rounded-xl object-contain"
+                />
+              </div>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-900/10 bg-slate-100 text-slate-500 dark:border-slate-400/20 dark:bg-white/[0.06] dark:text-slate-300">
+                <ArrowLeftRight className="h-4 w-4" />
+              </div>
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1877F2] text-white shadow-lg shadow-blue-600/35">
+                <Facebook className="h-7 w-7" />
+              </div>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
+                Connect with Facebook
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+                Sign in with Facebook to link your Pages and start publishing Video Carousels (Post PE) directly.
+              </p>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-left text-xs font-medium text-rose-600 dark:text-rose-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Primary Real Facebook OAuth Button */}
+            <button
+              type="button"
+              onClick={handleContinueWithFacebook}
+              className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1877F2] py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/35 transition hover:-translate-y-0.5 hover:bg-[#166fe5]"
+            >
+              <Facebook className="h-5 w-5" />
+              <span>Continue with Facebook</span>
+            </button>
+
+            <div className="flex items-center justify-center gap-1.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+              <span>Official Meta OAuth 2.0 • Redirects directly back to TubeFlow</span>
+            </div>
+
+            {/* Collapsible Meta App ID Configuration (Auto-hidden when VITE_FACEBOOK_APP_ID is set in .env) */}
+            {!envAppId && (
+            <div className="border-t border-slate-900/10 pt-3 text-left dark:border-slate-400/15">
+              <button
+                type="button"
+                onClick={() => setShowAppConfig((p) => !p)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-indigo-500 dark:text-slate-400"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                <span>{metaAppId ? `Meta App ID: ${metaAppId}` : 'Configure Meta App ID'}</span>
+              </button>
+
+              {showAppConfig && (
+                <div className="animate-fade-up mt-3 space-y-2.5 rounded-xl border border-slate-900/10 bg-slate-50 p-3.5 dark:border-slate-400/15 dark:bg-[#090d19]">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="meta-app-id-input" className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      Meta App ID
+                    </label>
+                    <a
+                      href="https://developers.facebook.com/apps/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-500 hover:underline"
+                    >
+                      <span>Meta Developers</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                  <input
+                    id="meta-app-id-input"
+                    type="text"
+                    value={metaAppId}
+                    onChange={(e) => {
+                      setMetaAppId(e.target.value);
+                      saveMetaAppId(e.target.value);
+                    }}
+                    placeholder="Paste your numeric Meta App ID..."
+                    className="w-full rounded-lg border border-slate-900/10 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                  />
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <code className="truncate font-mono text-[10.5px] text-slate-500">
+                      Redirect URI: {redirectUri}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(redirectUri).catch(() => {});
+                        onNotify('Redirect URI copied!');
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-indigo-500 hover:underline"
+                    >
+                      <Copy className="h-3 w-3" />
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
