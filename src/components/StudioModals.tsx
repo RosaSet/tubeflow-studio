@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Facebook, Loader2, Search, X } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Facebook, Loader2, Search, X } from 'lucide-react';
 import type { AuthUser, AutoReplyRule, FacebookConnection, ModalState, TabId } from '../types';
 import { PAGE_TOOLS, SOCIAL_PLATFORMS } from '../data/studioData';
 
@@ -37,6 +37,12 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
   const [publishing, setPublishing] = useState(false);
   const [publishDoneLinks, setPublishDoneLinks] = useState<{ pageName: string; postUrl: string }[]>([]);
   const [publishErr, setPublishErr] = useState('');
+  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
+  const [scheduleAt, setScheduleAt] = useState(() => {
+    const d = new Date(Date.now() + 30 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
   const [newKeyword, setNewKeyword] = useState('');
   const [newReply, setNewReply] = useState('');
 
@@ -91,6 +97,20 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
           }
 
           if (modal.platform === 'Facebook Pages') {
+            let scheduledUnix: number | undefined;
+            if (publishMode === 'schedule') {
+              const ts = new Date(scheduleAt).getTime();
+              const minTs = Date.now() + 10 * 60 * 1000;
+              const maxTs = Date.now() + 75 * 24 * 60 * 60 * 1000;
+              if (!scheduleAt || Number.isNaN(ts) || ts < minTs || ts > maxTs) {
+                const msg = 'Scheduled time must be at least 10 minutes from now (within 75 days).';
+                setPublishErr(msg);
+                onNotify(msg);
+                return;
+              }
+              scheduledUnix = Math.floor(ts / 1000);
+            }
+
             setPublishing(true);
             const toolLower = modal.toolName.toLowerCase();
             const publishKind = toolLower.includes('photo')
@@ -116,6 +136,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                     mode: publishKind,
                     caption: caption.trim(),
                     mediaUrl: mediaUrl.trim(),
+                    ...(scheduledUnix ? { scheduledUnix } : {}),
                   }),
                 });
                 const data = (await res.json()) as { ok?: boolean; postUrl?: string; error?: string };
@@ -217,6 +238,49 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
             </div>
           )}
         </div>
+
+        {modal.platform === 'Facebook Pages' && (
+          <div className="space-y-2 rounded-xl border border-slate-900/10 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <CalendarClock className="h-3.5 w-3.5 text-blue-500" />
+                Publishing Time
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-900/10 bg-white p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-[#0d1221]">
+                <button
+                  type="button"
+                  onClick={() => setPublishMode('now')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    publishMode === 'now'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPublishMode('schedule')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    publishMode === 'schedule'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  Schedule
+                </button>
+              </div>
+            </div>
+            {publishMode === 'schedule' && (
+              <input
+                type="datetime-local"
+                value={scheduleAt}
+                onChange={(e) => setScheduleAt(e.target.value)}
+                className="w-full rounded-lg border border-slate-900/15 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 dark:border-white/15 dark:bg-[#0d1221]"
+              />
+            )}
+          </div>
+        )}
 
         {publishing && (
           <div className="flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300">

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  CalendarClock,
   Camera,
   Check,
   CheckCircle2,
@@ -83,6 +84,11 @@ function detectPlatform(url: string): CarouselCardItem['embedPlatform'] {
   return 'Direct';
 }
 
+function toLocalDateTimeInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   open,
   onClose,
@@ -110,6 +116,10 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [publishedLinks, setPublishedLinks] = useState<{ pageName: string; postUrl: string; method: string }[]>([]);
   const [activeCardIdx, setActiveCardIdx] = useState(0);
   const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
+  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
+  const [scheduleAt, setScheduleAt] = useState(() =>
+    toLocalDateTimeInput(new Date(Date.now() + 30 * 60 * 1000))
+  );
   const [cards, setCards] = useState<CarouselCardItem[]>([
     {
       id: 1,
@@ -475,10 +485,29 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       return;
     }
 
+    let scheduledUnix: number | undefined;
+    if (publishMode === 'schedule') {
+      const ts = new Date(scheduleAt).getTime();
+      const minTs = Date.now() + 10 * 60 * 1000;
+      const maxTs = Date.now() + 75 * 24 * 60 * 60 * 1000;
+      if (!scheduleAt || Number.isNaN(ts) || ts < minTs || ts > maxTs) {
+        const errMsg =
+          'Facebook requires scheduled time to be at least 10 minutes from now (and within 75 days).';
+        setPublishError(errMsg);
+        onNotify(errMsg);
+        return;
+      }
+      scheduledUnix = Math.floor(ts / 1000);
+    }
+
     setPublishing(true);
     setPublishStage('processing');
     setPublishProgress(15);
-    setPublishStepText('Preparing Post PE cards & connecting to Facebook...');
+    setPublishStepText(
+      publishMode === 'schedule'
+        ? 'Scheduling Post PE cards on Facebook...'
+        : 'Preparing Post PE cards & connecting to Facebook...'
+    );
 
     const successes: { pageName: string; postUrl: string; method: string }[] = [];
     const errors: string[] = [];
@@ -506,6 +535,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             adAccountId: fbConnection.adAccounts?.[0]?.id || '',
             mode: 'pe-carousel',
             caption,
+            ...(scheduledUnix ? { scheduledUnix } : {}),
             cards: cards.map((c) => ({
               headline: c.headline,
               ctaType: c.ctaType,
@@ -1081,6 +1111,81 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               </div>
             )}
 
+            {/* 4. Publish Timing: Publish Now vs Schedule Post */}
+            <div className="space-y-2.5 rounded-2xl border border-slate-900/10 bg-slate-50/90 p-3.5 dark:border-white/10 dark:bg-[#0a101f]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                  <CalendarClock className="h-3.5 w-3.5 text-blue-500" />
+                  <span>4. Publishing Time</span>
+                </label>
+                <div className="inline-flex rounded-xl border border-slate-900/10 bg-white p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-[#111829]">
+                  <button
+                    type="button"
+                    onClick={() => setPublishMode('now')}
+                    className={`rounded-lg px-3 py-1 transition ${
+                      publishMode === 'now'
+                        ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                    }`}
+                  >
+                    Publish Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPublishMode('schedule')}
+                    className={`rounded-lg px-3 py-1 transition ${
+                      publishMode === 'schedule'
+                        ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                    }`}
+                  >
+                    Schedule Post
+                  </button>
+                </div>
+              </div>
+
+              {publishMode === 'schedule' && (
+                <div className="space-y-2 pt-1">
+                  <input
+                    type="datetime-local"
+                    value={scheduleAt}
+                    min={toLocalDateTimeInput(new Date(Date.now() + 11 * 60 * 1000))}
+                    onChange={(e) => setScheduleAt(e.target.value)}
+                    className="w-full rounded-xl border border-slate-900/15 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 dark:border-white/15 dark:bg-[#111829]"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { label: '+15 min', mins: 15 },
+                      { label: '+1 hour', mins: 60 },
+                      { label: '+3 hours', mins: 180 },
+                      { label: 'Tomorrow 9AM', mins: -1 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          const d = new Date();
+                          if (preset.mins === -1) {
+                            d.setDate(d.getDate() + 1);
+                            d.setHours(9, 0, 0, 0);
+                          } else {
+                            d.setMinutes(d.getMinutes() + preset.mins);
+                          }
+                          setScheduleAt(toLocalDateTimeInput(d));
+                        }}
+                        className="rounded-lg border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-[10.5px] font-bold text-blue-600 transition hover:bg-blue-500/20 dark:text-blue-300"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                    Facebook schedules posts natively on your Page (must be at least 10 minutes ahead).
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Direct Publish Submit Button */}
             <button
               type="submit"
@@ -1094,12 +1199,19 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               {publishing ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Processing ({publishProgress}%)...</span>
+                  <span>
+                    {publishMode === 'schedule' ? 'Scheduling' : 'Processing'} ({publishProgress}%)...
+                  </span>
                 </>
               ) : publishStage === 'posted' ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Already Posted ✓</span>
+                  <span>{publishMode === 'schedule' ? 'Scheduled on Facebook ✓' : 'Already Posted ✓'}</span>
+                </>
+              ) : publishMode === 'schedule' ? (
+                <>
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  <span>Schedule Post PE ({cards.length} Cards)</span>
                 </>
               ) : (
                 <>

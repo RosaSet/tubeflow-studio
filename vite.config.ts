@@ -883,6 +883,12 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   error?: { message: string };
                 };
                 console.log('[TubeFlow Marketing] Publish dark post:', pubRes.status, JSON.stringify(pubData));
+                if (!pubRes.ok || pubData.error) {
+                  return {
+                    ok: false,
+                    error: pubData.error?.message || `Failed to ${scheduledTime ? 'schedule' : 'publish'} dark post`,
+                  };
+                }
                 return {
                   ok: true,
                   postId: storyId,
