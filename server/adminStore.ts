@@ -63,6 +63,7 @@ export interface StoredPaymentIntent {
   planName: string;
   expectedAmount: number;
   durationDays: number;
+  khqrMd5?: string;
   status: 'waiting' | 'approved' | 'expired';
   createdAt: string;
   expiresAt: string;
@@ -570,6 +571,45 @@ export function createPaymentIntent(
   if (db.intents.length > 200) db.intents = db.intents.slice(0, 200);
   saveDb(db);
   return { ok: true as const, intent };
+}
+
+export function attachIntentKhqrMd5(refCode: string, md5: string) {
+  const db = ensureDb();
+  const intent = db.intents.find((it) => it.refCode.toUpperCase() === refCode.toUpperCase());
+  if (!intent) return;
+  intent.khqrMd5 = md5;
+  saveDb(db);
+}
+
+export function approveIntentFromBakong(token: string, refCode: string, paidAmount: number) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const intent = db.intents.find(
+    (it) => it.refCode.toUpperCase() === refCode.trim().toUpperCase() && it.userId === user.id
+  );
+  if (!intent) return { ok: false as const, error: 'Intent not found' };
+  if (paidAmount < intent.expectedAmount) {
+    return {
+      ok: false as const,
+      error: `ទូទាត់មិនគ្រប់ចំនួន ($${paidAmount.toFixed(2)} / $${intent.expectedAmount}.00)`,
+    };
+  }
+  const nowMs = Date.now();
+  const until = new Date(nowMs + intent.durationDays * 24 * 60 * 60 * 1000).toISOString();
+  intent.status = 'approved';
+  intent.approvedAt = new Date(nowMs).toISOString();
+  if (user.role !== 'admin') {
+    user.paid = true;
+    user.planTier = intent.planId;
+    user.plan = `${intent.planName} ($${intent.expectedAmount}/ខែ)`;
+    user.paidUntil = until;
+    user.paymentStatus = 'approved';
+  }
+  user.lastActiveAt = new Date(nowMs).toISOString();
+  pushActivity(db, user.email, user.name, 'Auto-Unlock (Bakong KHQR)', `${intent.planName} ($${paidAmount.toFixed(2)})`);
+  saveDb(db);
+  return { ok: true as const, user: toPublicUser(user, token) };
 }
 
 export function getPaymentIntentStatus(token: string, refCode: string) {

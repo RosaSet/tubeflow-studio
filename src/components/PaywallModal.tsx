@@ -278,6 +278,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [payMethod, setPayMethod] = useState<'aba' | 'khqr'>('aba');
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [refCode, setRefCode] = useState('');
+  const [dynamicQrDataUrl, setDynamicQrDataUrl] = useState('');
+  const [bakongAccountId, setBakongAccountId] = useState('setrosa@bkrt');
+  const [verifyingBakong, setVerifyingBakong] = useState(false);
   const [autoUnlocked, setAutoUnlocked] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
 
@@ -286,6 +289,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       setSelectedPlan(initialPlan || null);
       setAutoUnlocked(false);
       setRefCode('');
+      setDynamicQrDataUrl('');
     }
   }, [open, initialPlan]);
 
@@ -304,10 +308,17 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       body: JSON.stringify({ planId: selectedPlan.id }),
     })
       .then((r) => r.json())
-      .then((data: { ok?: boolean; intent?: { refCode: string } }) => {
-        if (cancelled || !data.ok || !data.intent?.refCode) return;
-        const code = data.intent.refCode;
-        setRefCode(code);
+      .then(
+        (data: {
+          ok?: boolean;
+          intent?: { refCode: string };
+          khqr?: { qrDataUrl: string; accountId: string };
+        }) => {
+          if (cancelled || !data.ok || !data.intent?.refCode) return;
+          const code = data.intent.refCode;
+          setRefCode(code);
+          if (data.khqr?.qrDataUrl) setDynamicQrDataUrl(data.khqr.qrDataUrl);
+          if (data.khqr?.accountId) setBakongAccountId(data.khqr.accountId);
 
         pollTimer = setInterval(() => {
           if (cancelled) return;
@@ -591,14 +602,23 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       </span>
                     </div>
                     <div className="border-b border-dashed border-slate-300 px-5 py-3 text-left">
-                      <div className="text-xs font-bold text-slate-500">SET ROSA • TubeFlow</div>
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                        <span>SET ROSA • TubeFlow</span>
+                        <span className="font-mono text-[10.5px] text-rose-600">{bakongAccountId}</span>
+                      </div>
                       <div className="font-display mt-0.5 text-2xl font-extrabold text-slate-900">
                         ${selectedPlan.priceMonthly}.00{' '}
                         <span className="text-xs font-bold text-slate-400">USD</span>
                       </div>
                     </div>
                     <div className="flex flex-col items-center justify-center p-5">
-                      {!qrImgFailed && selectedPlan.khqrImage ? (
+                      {dynamicQrDataUrl ? (
+                        <img
+                          src={dynamicQrDataUrl}
+                          alt={`Dynamic Bakong KHQR $${selectedPlan.priceMonthly}`}
+                          className="h-48 w-48 rounded-xl object-contain"
+                        />
+                      ) : !qrImgFailed && selectedPlan.khqrImage ? (
                         <img
                           src={selectedPlan.khqrImage}
                           alt={`KHQR Bakong SET ROSA $${selectedPlan.priceMonthly}`}
@@ -607,21 +627,57 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                         />
                       ) : (
                         <div className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/70 p-4 text-center">
-                          <QrCode className="h-11 w-11 text-[#e1232e]" />
+                          <Loader2 className="h-8 w-8 animate-spin text-[#e1232e]" />
                           <span className="text-xs font-extrabold text-slate-800">
-                            ទូទាត់តាម KHQR Bakong
+                            កំពុងបង្កើត Bakong KHQR...
                           </span>
                         </div>
                       )}
-                      <a
-                        href={selectedPlan.abaPayLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e1232e] py-2.5 text-xs font-extrabold text-white shadow-sm hover:brightness-110"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>បើកទូទាត់ភ្លាម (${selectedPlan.priceMonthly}.00)</span>
-                      </a>
+                      {refCode && (
+                        <button
+                          type="button"
+                          disabled={verifyingBakong}
+                          onClick={async () => {
+                            if (!user?.token) return;
+                            setVerifyingBakong(true);
+                            try {
+                              const r = await fetch('/api/payment/verify-bakong', {
+                                method: 'POST',
+                                headers: {
+                                  'Content-Type': 'application/json',
+                                  Authorization: `Bearer ${user.token}`,
+                                },
+                                body: JSON.stringify({ refCode }),
+                              });
+                              const d = (await r.json()) as {
+                                ok?: boolean;
+                                paid?: boolean;
+                                user?: AuthUser;
+                                error?: string;
+                              };
+                              if (d.ok && d.paid && d.user) {
+                                setAutoUnlocked(true);
+                                onUserUpdated(d.user);
+                                onNotify(`🎉 ទូទាត់ KHQR ជោគជ័យ! បានដោះសោ ${selectedPlan.name} ហើយ!`);
+                              } else if (d.error) {
+                                onNotify('កំពុងរង់ចាំសញ្ញាពី ABA/Bakong — ពេលបាញ់រួចនឹងដោះសោអូតូ!');
+                              } else {
+                                onNotify('មិនទាន់ឃើញការទូទាត់ចូលទេ — សូមស្កេនបាញ់លុយរួចសាកម្ដងទៀត។');
+                              }
+                            } finally {
+                              setVerifyingBakong(false);
+                            }
+                          }}
+                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e1232e] py-2.5 text-xs font-extrabold text-white shadow-sm hover:brightness-110 disabled:opacity-60"
+                        >
+                          {verifyingBakong ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          )}
+                          <span>ខ្ញុំបានស្កេនទូទាត់រួច (ពិនិត្យភ្លាម)</span>
+                        </button>
+                      )}
                       <div className="mt-2.5 flex flex-wrap justify-center gap-1 text-[9.5px] font-bold text-slate-500">
                         <span className="rounded bg-slate-100 px-1.5 py-0.5">ABA</span>
                         <span className="rounded bg-slate-100 px-1.5 py-0.5">ACLEDA</span>

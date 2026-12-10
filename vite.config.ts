@@ -8,6 +8,8 @@ import {
   adminResetUserPassword,
   adminReviewPaymentRequest,
   adminUpdateUserSubscription,
+  approveIntentFromBakong,
+  attachIntentKhqrMd5,
   createPaymentIntent,
   getAdminDashboardData,
   getAuthenticatedUser,
@@ -19,6 +21,7 @@ import {
   submitPaymentRequest,
   toPublicUser,
 } from './server/adminStore';
+import { checkBakongTransactionByMd5, generateDynamicBakongKhqr } from './server/khqr';
 
 const execFileAsync = promisify(execFile);
 
@@ -307,9 +310,49 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const token = extractBearerToken(req);
           const body = await readJsonBody(req);
           const result = createPaymentIntent(token, String(body.planId || 'standard'));
-          return sendJson(res, result.ok ? 200 : 401, result);
+          if (!result.ok) return sendJson(res, 401, result);
+
+          const khqr = await generateDynamicBakongKhqr({
+            amountUsd: result.intent.expectedAmount,
+            billNumber: result.intent.refCode,
+          });
+          attachIntentKhqrMd5(result.intent.refCode, khqr.md5);
+          return sendJson(res, 200, {
+            ok: true,
+            intent: { ...result.intent, khqrMd5: khqr.md5 },
+            khqr,
+          });
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Intent failed' });
+        }
+      });
+
+      middlewares.use('/api/payment/verify-bakong', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const refCode = String(body.refCode || '');
+          const st = getPaymentIntentStatus(token, refCode);
+          if (!st.ok) return sendJson(res, 404, st);
+          if (st.status === 'approved') {
+            return sendJson(res, 200, { ok: true, paid: true, user: st.user });
+          }
+          if (!st.intent.khqrMd5) {
+            return sendJson(res, 400, { ok: false, error: 'Missing KHQR MD5' });
+          }
+          const check = await checkBakongTransactionByMd5(st.intent.khqrMd5);
+          if (!check.ok) {
+            return sendJson(res, 200, { ok: false, paid: false, error: check.error });
+          }
+          if (!check.paid) {
+            return sendJson(res, 200, { ok: true, paid: false });
+          }
+          const unlocked = approveIntentFromBakong(token, refCode, check.amount || 0);
+          if (!unlocked.ok) return sendJson(res, 400, unlocked);
+          return sendJson(res, 200, { ok: true, paid: true, user: unlocked.user });
+        } catch (err) {
+          return sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Verify failed' });
         }
       });
 
