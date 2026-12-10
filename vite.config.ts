@@ -102,10 +102,26 @@ function pickBestMp4Url(info: YtDlpInfo): string | null {
 
 interface OgMetadata {
   finalUrl: string;
+  ogUrl: string;
   title: string;
   description: string;
   image: string;
   video: string;
+}
+
+function unwrapFacebookLoginUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hostname.includes('facebook.com') && parsed.pathname.startsWith('/login')) {
+      const nextParam = parsed.searchParams.get('next');
+      if (nextParam && /^https?:\/\//i.test(nextParam)) {
+        return nextParam;
+      }
+    }
+  } catch {
+    // ignore malformed URL
+  }
+  return rawUrl;
 }
 
 async function resolveShareLinkMetadata(rawUrl: string): Promise<OgMetadata | null> {
@@ -125,8 +141,12 @@ async function resolveShareLinkMetadata(rawUrl: string): Promise<OgMetadata | nu
       return m ? decodeHtmlEntities(m[1]) : '';
     };
 
+    const canonicalMatch = html.match(/<link[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i);
+    const ogUrl = matchMeta('og:url') || (canonicalMatch ? decodeHtmlEntities(canonicalMatch[1]) : '');
+
     return {
-      finalUrl: resp.url || rawUrl,
+      finalUrl: unwrapFacebookLoginUrl(resp.url || rawUrl),
+      ogUrl: ogUrl ? unwrapFacebookLoginUrl(ogUrl) : '',
       title: matchMeta('og:title'),
       description: matchMeta('og:description'),
       image: matchMeta('og:image'),
@@ -154,9 +174,12 @@ function unescapeFbJsonUrl(raw: string): string {
     .replace(/&amp;/g, '&');
 }
 
-async function extractFacebookDirectVideoFromHtml(targetUrl: string): Promise<{ videoUrl: string; thumbUrl: string } | null> {
+async function extractFacebookDirectMediaFromHtml(
+  targetUrl: string
+): Promise<{ videoUrl: string; thumbUrl: string; photoUrl: string; videoId: string } | null> {
   try {
-    const resp = await fetch(targetUrl, {
+    const cleanUrl = unwrapFacebookLoginUrl(targetUrl);
+    const resp = await fetch(cleanUrl, {
       redirect: 'follow',
       headers: {
         'User-Agent':
@@ -175,6 +198,10 @@ async function extractFacebookDirectVideoFromHtml(targetUrl: string): Promise<{ 
       /"browser_native_sd_url":"(https?:[^"]+)"/i,
       /"playable_url_quality_hd":"(https?:[^"]+)"/i,
       /"playable_url":"(https?:[^"]+)"/i,
+      /"hd_src_no_ratelimit":"(https?:[^"]+)"/i,
+      /"sd_src_no_ratelimit":"(https?:[^"]+)"/i,
+      /"hd_src":"(https?:[^"]+)"/i,
+      /"sd_src":"(https?:[^"]+)"/i,
       /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
     ];
     let foundVideo = '';
@@ -185,12 +212,26 @@ async function extractFacebookDirectVideoFromHtml(targetUrl: string): Promise<{ 
         break;
       }
     }
-    if (!foundVideo) return null;
+    const vidIdMatch =
+      html.match(/"video_id":"(\d{8,22})"/i) ||
+      html.match(/\/videos\/(\d{8,22})/i) ||
+      html.match(/\/reel\/(\d{8,22})/i);
+    const videoId = vidIdMatch?.[1] || '';
+
     const thumbMatch =
       html.match(/"preferred_thumbnail":\{"image":\{"uri":"(https?:[^"]+)"/i) ||
+      html.match(/"thumbnailImage":\{"uri":"(https?:[^"]+)"/i) ||
       html.match(/property="og:image"\s+content="(https?:[^"]+)"/i);
     const thumbUrl = thumbMatch?.[1] ? unescapeFbJsonUrl(thumbMatch[1]) : '';
-    return { videoUrl: foundVideo, thumbUrl };
+
+    const photoMatch =
+      html.match(/"viewer_image":\{"height":\d+,"width":\d+,"uri":"(https?:[^"]+)"/i) ||
+      html.match(/"photo_image":\{"uri":"(https?:[^"]+)"/i) ||
+      html.match(/"image":\{"uri":"(https?:\\\/\\\/scontent[^"]+)"/i);
+    const photoUrl = photoMatch?.[1] ? unescapeFbJsonUrl(photoMatch[1]) : '';
+
+    if (!foundVideo && !videoId && !photoUrl) return null;
+    return { videoUrl: foundVideo, thumbUrl, photoUrl, videoId };
   } catch {
     return null;
   }
@@ -231,11 +272,62 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           }
 
           // Stage 1: Resolve Share links (e.g. facebook.com/share/r/..., /share/v/..., /share/p/..., fb.watch/...)
-          const og = await resolveShareLinkMetadata(url);
-          const candidateUrl = og?.finalUrl && /^https?:\/\//i.test(og.finalUrl) ? og.finalUrl : url;
+          const cleanInputUrl = unwrapFacebookLoginUrl(url);
+          const og = await resolveShareLinkMetadata(cleanInputUrl);
+          const candidateUrl =
+            og?.ogUrl && /^https?:\/\//i.test(og.ogUrl)
+              ? og.ogUrl
+              : og?.finalUrl && /^https?:\/\//i.test(og.finalUrl)
+              ? og.finalUrl
+              : cleanInputUrl;
 
-          // Stage 2: Try yt-dlp on original URL, then on resolved canonical URL if different
-          const urlsToTry = candidateUrl !== url ? [url, candidateUrl] : [url];
+          const isFacebookLink =
+            cleanInputUrl.toLowerCase().includes('facebook.com') ||
+            cleanInputUrl.toLowerCase().includes('fb.watch') ||
+            cleanInputUrl.toLowerCase().includes('fb.me');
+
+          const urlsToTry: string[] = [];
+          for (const u of [og?.ogUrl, og?.finalUrl, cleanInputUrl]) {
+            if (u && /^https?:\/\//i.test(u) && !urlsToTry.includes(u)) {
+              urlsToTry.push(u);
+            }
+          }
+
+          let fallbackPhotoUrl = '';
+
+          // Stage 1.5 (Fast path for Facebook /share/p/, /posts/, /share/r/, /share/v/, /reel/):
+          // Directly extract HD MP4 stream & video_id from canonical og:url HTML (works even when yt-dlp rejects /posts/ or /share/p/)
+          if (isFacebookLink) {
+            for (const target of urlsToTry) {
+              const directFb = await extractFacebookDirectMediaFromHtml(target);
+              if (directFb?.videoUrl) {
+                const autoCaption = (og?.description || og?.title || '').trim();
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: og?.title || 'Facebook Video',
+                  description: autoCaption,
+                  caption: autoCaption,
+                  platform: 'Facebook',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(directFb.videoUrl)}`,
+                  thumbProxyUrl: directFb.thumbUrl
+                    ? `/api/proxy-media?url=${encodeURIComponent(directFb.thumbUrl)}`
+                    : og?.image && !og.image.includes('lookaside.fbsbx.com')
+                    ? `/api/proxy-media?url=${encodeURIComponent(og.image)}`
+                    : '',
+                });
+              }
+              if (directFb?.videoId) {
+                const watchUrl = `https://www.facebook.com/watch/?v=${directFb.videoId}`;
+                if (!urlsToTry.includes(watchUrl)) urlsToTry.unshift(watchUrl);
+              }
+              if (directFb?.photoUrl && !fallbackPhotoUrl) {
+                fallbackPhotoUrl = directFb.photoUrl;
+              }
+            }
+          }
+
+          // Stage 2: Try yt-dlp across all resolved candidate URLs (YouTube, TikTok, Instagram, FB Reels/Watch, X, etc.)
           let ytDlpError = '';
           for (const target of urlsToTry) {
             try {
@@ -271,28 +363,19 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             }
           }
 
-          // Stage 2.5: Direct Facebook HTML stream fallback (for public /share/r/, /share/v/, /reel/ links)
-          if (url.toLowerCase().includes('facebook.com') || url.toLowerCase().includes('fb.watch')) {
-            for (const target of urlsToTry) {
-              const directFb = await extractFacebookDirectVideoFromHtml(target);
-              if (directFb?.videoUrl) {
-                const autoCaption = (og?.description || og?.title || '').trim();
-                return sendJson(res, 200, {
-                  ok: true,
-                  mediaKind: 'video',
-                  title: og?.title || 'Facebook Video',
-                  description: autoCaption,
-                  caption: autoCaption,
-                  platform: 'Facebook',
-                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(directFb.videoUrl)}`,
-                  thumbProxyUrl: directFb.thumbUrl
-                    ? `/api/proxy-media?url=${encodeURIComponent(directFb.thumbUrl)}`
-                    : og?.image
-                    ? `/api/proxy-media?url=${encodeURIComponent(og.image)}`
-                    : '',
-                });
-              }
-            }
+          // Stage 2.5: If it was a Facebook Photo post (/share/p/), return the high-res photo cleanly
+          if (fallbackPhotoUrl) {
+            const autoCaption = (og?.description || og?.title || '').trim();
+            return sendJson(res, 200, {
+              ok: true,
+              mediaKind: 'image',
+              title: og?.title || 'Facebook Photo',
+              description: autoCaption,
+              caption: autoCaption,
+              platform: 'Facebook',
+              streamProxyUrl: '',
+              thumbProxyUrl: `/api/proxy-media?url=${encodeURIComponent(fallbackPhotoUrl)}`,
+            });
           }
 
           // If Facebook explicitly requires login to read this link, tell the user clearly
