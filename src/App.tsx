@@ -616,8 +616,8 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Horizontal Compact Bento Cards (Distinct from Tube2Post Square Grid) */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                {/* Mobile 2-Column Grid View -> Desktop Horizontal Bento Cards */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
                   {filteredPageTools.map((tool) => {
                     const isPE = tool.id === 'video-carousel';
                     return (
@@ -625,22 +625,22 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group relative flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+                        className={`group relative flex flex-col items-center gap-2.5 rounded-2xl border p-3.5 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] sm:flex-row sm:items-center sm:gap-3.5 sm:text-left ${
                           isPE
                             ? 'border-indigo-500/45 bg-gradient-to-br from-indigo-500/12 to-rose-500/10 shadow-md shadow-indigo-500/10 hover:border-indigo-400'
                             : 'border-slate-900/10 bg-white/85 hover:border-indigo-500/45 hover:shadow-md dark:border-slate-400/15 dark:bg-[#11192d]/85 dark:hover:bg-[#16203a]'
                         }`}
                       >
                         <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 ${ACCENT_ICON_STYLES[tool.accent]}`}
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 sm:h-10 sm:w-10 ${ACCENT_ICON_STYLES[tool.accent]}`}
                         >
                           {renderPageToolIcon(tool.iconKey)}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[13.5px] font-bold text-slate-900 dark:text-white">
+                        <div className="w-full min-w-0 flex-1">
+                          <div className="truncate text-[13px] font-bold text-slate-900 sm:text-[13.5px] dark:text-white">
                             {tool.name}
                           </div>
-                          <div className="truncate text-[11.5px] text-slate-500 dark:text-slate-400">
+                          <div className="truncate text-[11px] text-slate-500 sm:text-[11.5px] dark:text-slate-400">
                             {tool.subtitle}
                           </div>
                         </div>
