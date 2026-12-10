@@ -54,9 +54,26 @@ export interface StoredActivityLog {
   createdAt: string;
 }
 
+export interface StoredPaymentIntent {
+  refCode: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  planId: 'standard' | 'advance' | 'professional';
+  planName: string;
+  expectedAmount: number;
+  durationDays: number;
+  status: 'waiting' | 'approved' | 'expired';
+  createdAt: string;
+  expiresAt: string;
+  approvedAt?: string;
+  matchedMessage?: string;
+}
+
 interface TubeFlowDb {
   users: StoredUser[];
   payments: StoredPaymentRequest[];
+  intents: StoredPaymentIntent[];
   activities: StoredActivityLog[];
 }
 
@@ -119,7 +136,7 @@ function ensureDb(): TubeFlowDb {
   if (!fs.existsSync(DB_DIR)) {
     fs.mkdirSync(DB_DIR, { recursive: true });
   }
-  let db: TubeFlowDb = { users: [], payments: [], activities: [] };
+  let db: TubeFlowDb = { users: [], payments: [], intents: [], activities: [] };
   if (fs.existsSync(DB_FILE)) {
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
@@ -127,10 +144,11 @@ function ensureDb(): TubeFlowDb {
       db = {
         users: Array.isArray(parsed.users) ? parsed.users : [],
         payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+        intents: Array.isArray(parsed.intents) ? parsed.intents : [],
         activities: Array.isArray(parsed.activities) ? parsed.activities : [],
       };
     } catch {
-      db = { users: [], payments: [], activities: [] };
+      db = { users: [], payments: [], intents: [], activities: [] };
     }
   }
 
@@ -393,6 +411,7 @@ export function getAdminDashboardData(token: string) {
     users: db.users.map(toAdminUserRow),
     payments: db.payments,
     activities: db.activities.slice(0, 50),
+    telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
   };
 }
 
@@ -492,4 +511,180 @@ export function adminResetUserPassword(token: string, targetUserId: string, newP
   pushActivity(db, adminUser.email, adminUser.name, 'Admin ប្ដូរពាក្យសម្ងាត់', target.email);
   saveDb(db);
   return { ok: true as const };
+}
+
+const PLAN_PRICES: Record<'standard' | 'advance' | 'professional', { name: string; price: number }> = {
+  standard: { name: 'Standard', price: 3 },
+  advance: { name: 'Advance', price: 4 },
+  professional: { name: 'Professional', price: 5 },
+};
+
+export function createPaymentIntent(
+  token: string,
+  planIdRaw: string
+) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'សូមចូលគណនីជាមុនសិន។' };
+  const { db, user } = auth;
+
+  const planId: 'standard' | 'advance' | 'professional' =
+    planIdRaw === 'professional' ? 'professional' : planIdRaw === 'advance' ? 'advance' : 'standard';
+  const planMeta = PLAN_PRICES[planId];
+
+  // Expire stale intents for this user
+  const nowMs = Date.now();
+  for (const it of db.intents) {
+    if (it.status === 'waiting' && new Date(it.expiresAt).getTime() < nowMs) {
+      it.status = 'expired';
+    }
+  }
+
+  // Reuse an active waiting intent for the same user & plan if created < 15m ago
+  const existing = db.intents.find(
+    (it) =>
+      it.userId === user.id &&
+      it.planId === planId &&
+      it.status === 'waiting' &&
+      new Date(it.expiresAt).getTime() > nowMs + 10 * 60 * 1000
+  );
+  if (existing) {
+    return { ok: true as const, intent: existing };
+  }
+
+  const refCode = `TF${Math.floor(1000 + Math.random() * 9000)}`;
+  const intent: StoredPaymentIntent = {
+    refCode,
+    userId: user.id,
+    userEmail: user.email,
+    userName: user.name,
+    planId,
+    planName: planMeta.name,
+    expectedAmount: planMeta.price,
+    durationDays: 30,
+    status: 'waiting',
+    createdAt: new Date(nowMs).toISOString(),
+    expiresAt: new Date(nowMs + 30 * 60 * 1000).toISOString(),
+  };
+
+  db.intents.unshift(intent);
+  if (db.intents.length > 200) db.intents = db.intents.slice(0, 200);
+  saveDb(db);
+  return { ok: true as const, intent };
+}
+
+export function getPaymentIntentStatus(token: string, refCode: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const intent = db.intents.find(
+    (it) => it.refCode.toUpperCase() === refCode.trim().toUpperCase() && it.userId === user.id
+  );
+  if (!intent) return { ok: false as const, error: 'Intent not found' };
+  return {
+    ok: true as const,
+    status: intent.status,
+    intent,
+    user: toPublicUser(user, token),
+  };
+}
+
+/**
+ * Parse an incoming ABA Bank Telegram notification message and auto-unlock the matching user.
+ * Supports:
+ * 1. Exact refCode match (e.g. "TF4821") + amount >= expectedAmount
+ * 2. Smart exact-amount match ($3.00 / $4.00 / $5.00) against active waiting intent (< 15 min old)
+ */
+export function processTelegramAbaMessage(rawText: string) {
+  const text = (rawText || '').trim();
+  if (!text) return { matched: false as const, reason: 'Empty message' };
+
+  // Extract USD amount from ABA notification formats:
+  // e.g. "$3.00 paid by...", "3.00 USD", "USD 3.00", "+$4.00", "Amount: $5"
+  const amtMatch =
+    text.match(/\$\s*(\d+(?:\.\d{1,2})?)/i) ||
+    text.match(/(\d+(?:\.\d{1,2})?)\s*USD/i) ||
+    text.match(/USD\s*(\d+(?:\.\d{1,2})?)/i);
+
+  const amount = amtMatch ? parseFloat(amtMatch[1]) : 0;
+  if (!amount || Number.isNaN(amount) || amount <= 0) {
+    return { matched: false as const, reason: 'No USD amount detected in message' };
+  }
+
+  // Ignore outgoing payments if message clearly indicates money sent OUT
+  if (/you\s+(?:paid|sent|transferred)|money\s+out|debited/i.test(text)) {
+    return { matched: false as const, reason: 'Outgoing transaction ignored' };
+  }
+
+  const db = ensureDb();
+  const nowMs = Date.now();
+  const activeIntents = db.intents.filter(
+    (it) => it.status === 'waiting' && new Date(it.expiresAt).getTime() > nowMs
+  );
+
+  // 1. Try exact refCode match (e.g. TF4821)
+  const refMatch = text.match(/\b(TF\d{4,6})\b/i);
+  let targetIntent: StoredPaymentIntent | undefined;
+
+  if (refMatch) {
+    const code = refMatch[1].toUpperCase();
+    targetIntent = activeIntents.find(
+      (it) => it.refCode.toUpperCase() === code && amount + 0.01 >= it.expectedAmount
+    );
+  }
+
+  // 2. Smart fallback: exact amount match ($3, $4, $5) against most recent active intent (< 15 min)
+  if (!targetIntent) {
+    const recentMatches = activeIntents.filter(
+      (it) =>
+        Math.abs(amount - it.expectedAmount) < 0.02 &&
+        nowMs - new Date(it.createdAt).getTime() <= 15 * 60 * 1000
+    );
+    if (recentMatches.length >= 1) {
+      targetIntent = recentMatches[0];
+    }
+  }
+
+  if (!targetIntent) {
+    return {
+      matched: false as const,
+      reason: `Received $${amount.toFixed(2)} but no matching active checkout intent`,
+    };
+  }
+
+  const user = db.users.find((u) => u.id === targetIntent!.userId);
+  if (!user) {
+    return { matched: false as const, reason: 'User not found for intent' };
+  }
+
+  // AUTO-UNLOCK USER IMMEDIATELY!
+  const until = new Date(nowMs + targetIntent.durationDays * 24 * 60 * 60 * 1000).toISOString();
+  targetIntent.status = 'approved';
+  targetIntent.approvedAt = new Date(nowMs).toISOString();
+  targetIntent.matchedMessage = text.slice(0, 240);
+
+  if (user.role !== 'admin') {
+    user.paid = true;
+    user.planTier = targetIntent.planId;
+    user.plan = `${targetIntent.planName} ($${targetIntent.expectedAmount}/ខែ)`;
+    user.paidUntil = until;
+    user.paymentStatus = 'approved';
+  }
+  user.lastActiveAt = new Date(nowMs).toISOString();
+
+  pushActivity(
+    db,
+    user.email,
+    user.name,
+    'Auto-Unlock ស្វ័យប្រវត្តិ (ABA)',
+    `${targetIntent.planName} ($${amount.toFixed(2)}) • ${targetIntent.refCode}`
+  );
+  saveDb(db);
+
+  return {
+    matched: true as const,
+    userEmail: user.email,
+    planName: targetIntent.planName,
+    amount: amount.toFixed(2),
+    refCode: targetIntent.refCode,
+  };
 }

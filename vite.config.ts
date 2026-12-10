@@ -8,9 +8,12 @@ import {
   adminResetUserPassword,
   adminReviewPaymentRequest,
   adminUpdateUserSubscription,
+  createPaymentIntent,
   getAdminDashboardData,
   getAuthenticatedUser,
+  getPaymentIntentStatus,
   loginAccount,
+  processTelegramAbaMessage,
   recordActivity,
   registerAccount,
   submitPaymentRequest,
@@ -296,6 +299,95 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         const auth = getAuthenticatedUser(token);
         if (!auth) return sendJson(res, 401, { ok: false, error: 'Not authenticated' });
         return sendJson(res, 200, { ok: true, user: toPublicUser(auth.user, token) });
+      });
+
+      middlewares.use('/api/payment/create-intent', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = createPaymentIntent(token, String(body.planId || 'standard'));
+          return sendJson(res, result.ok ? 200 : 401, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Intent failed' });
+        }
+      });
+
+      middlewares.use('/api/payment/status', async (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        try {
+          const token = extractBearerToken(req);
+          const parsedUrl = new URL(req.url || '/', 'http://localhost');
+          const refCode = parsedUrl.searchParams.get('ref') || '';
+          const result = getPaymentIntentStatus(token, refCode);
+          return sendJson(res, result.ok ? 200 : 404, result);
+        } catch {
+          return sendJson(res, 400, { ok: false, error: 'Status check failed' });
+        }
+      });
+
+      // Telegram Webhook for ABA Bank Instant Auto-Unlock
+      middlewares.use('/api/telegram/aba-webhook', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const update = await readJsonBody(req);
+          const msgObj = (update.message || update.channel_post || update.edited_message) as
+            | { text?: string; caption?: string; chat?: { id?: number | string } }
+            | undefined;
+          const text = msgObj?.text || msgObj?.caption || '';
+          const chatId = msgObj?.chat?.id;
+          const result = processTelegramAbaMessage(text);
+          console.log('[TubeFlow ABA Webhook]', result.matched ? 'UNLOCKED' : result.reason, text.slice(0, 100));
+
+          const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+          if (result.matched && botToken && chatId) {
+            fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: `✅ TubeFlow Auto-Unlock ជោគជ័យ!\n👤 ${result.userEmail}\n📦 ${result.planName} ($${result.amount})\n🔑 កូដ៖ ${result.refCode}`,
+              }),
+            }).catch(() => {});
+          }
+          return sendJson(res, 200, { ok: true, ...result });
+        } catch {
+          return sendJson(res, 200, { ok: true });
+        }
+      });
+
+      middlewares.use('/api/admin/telegram-setup', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const auth = getAuthenticatedUser(token);
+          if (!auth || auth.user.role !== 'admin') {
+            return sendJson(res, 403, { ok: false, error: 'Admin access required.' });
+          }
+          const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+          if (!botToken) {
+            return sendJson(res, 400, {
+              ok: false,
+              error: 'មិនទាន់មាន TELEGRAM_BOT_TOKEN នៅក្នុង Render Environment Variables ទេ។',
+            });
+          }
+          const host = req.headers.host || 'tubeflow.space';
+          const proto = host.includes('localhost') ? 'http' : 'https';
+          const webhookUrl = `${proto}://${host}/api/telegram/aba-webhook`;
+          const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: webhookUrl }),
+          });
+          const tgData = (await tgRes.json()) as { ok?: boolean; description?: string };
+          return sendJson(res, tgData.ok ? 200 : 400, {
+            ok: Boolean(tgData.ok),
+            webhookUrl,
+            description: tgData.description || '',
+          });
+        } catch (err) {
+          return sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Setup failed' });
+        }
       });
 
       middlewares.use('/api/payment/submit', async (req, res, next) => {

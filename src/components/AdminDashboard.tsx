@@ -35,6 +35,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
   const [zoomSlip, setZoomSlip] = useState<string | null>(null);
   const [resetTarget, setResetTarget] = useState<AdminUserRecord | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [telegramConfigured, setTelegramConfigured] = useState(false);
+  const [settingUpTg, setSettingUpTg] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!user.token) return;
@@ -48,6 +50,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
         users?: AdminUserRecord[];
         payments?: PaymentRequestRecord[];
         activities?: ActivityLogRecord[];
+        telegramConfigured?: boolean;
         error?: string;
       };
       if (!res.ok || !data.ok) {
@@ -57,6 +60,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
       setUsers(data.users || []);
       setPayments(data.payments || []);
       setActivities(data.activities || []);
+      setTelegramConfigured(Boolean(data.telegramConfigured));
     } catch {
       onNotify('មានបញ្ហាការតភ្ជាប់ទៅ Server Admin។');
     } finally {
@@ -216,6 +220,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
           </div>
         ))}
       </div>
+
+      {/* Auto-Unlock Telegram Bot Status Card */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-4 dark:bg-blue-500/10">
+        <div className="space-y-0.5 text-xs">
+          <div className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
+            <span>⚡ ប្រព័ន្ធ Auto-Unlock ស្វ័យប្រវត្តិ (ABA Telegram Bot)</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                telegramConfigured
+                  ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
+                  : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
+              }`}
+            >
+              {telegramConfigured ? 'មាន Bot Token ✓' : 'មិនទាន់ដាក់ TELEGRAM_BOT_TOKEN'}
+            </span>
+          </div>
+          <p className="text-slate-500 dark:text-slate-300">
+            ដាក់ <code className="rounded bg-black/10 px-1 py-0.5 dark:bg-white/10">TELEGRAM_BOT_TOKEN</code> ក្នុង Render → Environment រួចចុចប៊ូតុងខាងស្ដាំ ដើម្បីដោះសោ User អូតូក្នុង ២ វិនាទីពេល ABA ផ្ញើសារចូល Telegram Group!
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={settingUpTg}
+          onClick={async () => {
+            if (!user.token) return;
+            setSettingUpTg(true);
+            try {
+              const res = await fetch('/api/admin/telegram-setup', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${user.token}` },
+              });
+              const d = (await res.json()) as { ok?: boolean; webhookUrl?: string; error?: string; description?: string };
+              if (res.ok && d.ok) {
+                onNotify(`✅ ភ្ជាប់ Telegram Webhook ជោគជ័យ! (${d.webhookUrl})`);
+              } else {
+                onNotify(d.error || d.description || 'មិនអាចភ្ជាប់ Webhook បានទេ។');
+              }
+            } finally {
+              setSettingUpTg(false);
+            }
+          }}
+          className="rounded-xl bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-4 py-2 text-xs font-bold text-white shadow-md hover:brightness-110 disabled:opacity-60"
+        >
+          {settingUpTg ? 'កំពុងភ្ជាប់...' : 'ភ្ជាប់ Telegram Webhook ឥឡូវ'}
+        </button>
+      </section>
 
       {/* Pending Payment Slips */}
       <section className="rounded-2xl border border-amber-500/30 bg-white/90 p-5 shadow-sm dark:bg-[#0d1221]/90">

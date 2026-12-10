@@ -284,13 +284,63 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [submitted, setSubmitted] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [copiedAcc, setCopiedAcc] = useState(false);
+  const [refCode, setRefCode] = useState('');
+  const [autoUnlocked, setAutoUnlocked] = useState(false);
+  const [copiedRef, setCopiedRef] = useState(false);
 
   React.useEffect(() => {
     if (open) {
       setSelectedPlan(initialPlan || null);
       setSubmitted(false);
+      setAutoUnlocked(false);
+      setRefCode('');
     }
   }, [open, initialPlan]);
+
+  // Create payment intent & poll every 4s for instant Auto-Unlock via ABA Telegram Webhook
+  React.useEffect(() => {
+    if (!open || !selectedPlan || !user?.token || submitted || autoUnlocked) return;
+    let cancelled = false;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    fetch('/api/payment/create-intent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${user.token}`,
+      },
+      body: JSON.stringify({ planId: selectedPlan.id }),
+    })
+      .then((r) => r.json())
+      .then((data: { ok?: boolean; intent?: { refCode: string } }) => {
+        if (cancelled || !data.ok || !data.intent?.refCode) return;
+        const code = data.intent.refCode;
+        setRefCode(code);
+
+        pollTimer = setInterval(() => {
+          if (cancelled) return;
+          fetch(`/api/payment/status?ref=${encodeURIComponent(code)}`, {
+            headers: { Authorization: `Bearer ${user.token}` },
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((st: { ok?: boolean; status?: string; user?: AuthUser } | null) => {
+              if (!cancelled && st?.ok && st.status === 'approved' && st.user) {
+                if (pollTimer) clearInterval(pollTimer);
+                setAutoUnlocked(true);
+                onUserUpdated(st.user);
+                onNotify(`🎉 ទូទាត់ជោគជ័យ! បានដោះសោគ្រប់មុខងារកញ្ចប់ ${selectedPlan.name} រួចរាល់!`);
+              }
+            })
+            .catch(() => {});
+        }, 4000);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      if (pollTimer) clearInterval(pollTimer);
+    };
+  }, [open, selectedPlan, user?.token, submitted, autoUnlocked, onUserUpdated, onNotify]);
 
   if (!open) return null;
 
@@ -423,6 +473,26 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               highlightTier={requiredTier}
               onSelectPlan={handleSelectPlan}
             />
+          ) : autoUnlocked ? (
+            <div className="space-y-4 py-8 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 shadow-lg shadow-emerald-500/20">
+                <CheckCircle2 className="h-9 w-9" />
+              </div>
+              <h3 className="font-display text-2xl font-extrabold text-white">
+                🎉 ទូទាត់ជោគជ័យ &amp; ដោះសោរួចរាល់!
+              </h3>
+              <p className="mx-auto max-w-md text-xs text-slate-300">
+                ប្រព័ន្ធបានផ្ទៀងផ្ទាត់ការទូទាត់កញ្ចប់ <strong className="text-white">{selectedPlan.name}</strong> (
+                ${selectedPlan.priceMonthly}.00) ដោយស្វ័យប្រវត្តិ និងបានដោះសោមុខងារទាំងអស់ជូនអ្នកភ្លាមៗ!
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-8 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/30"
+              >
+                ចាប់ផ្ដើមផុសឥឡូវ →
+              </button>
+            </div>
           ) : submitted ? (
             <div className="space-y-4 py-6 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
@@ -444,8 +514,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmitPayment} className="space-y-5">
-              {/* Top Order Summary + Back Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              {/* Top Order Summary + Auto-Unlock Live Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3">
                 <button
                   type="button"
                   onClick={() => setSelectedPlan(null)}
@@ -453,8 +523,25 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 >
                   ← ប្ដូរកញ្ចប់ផ្សេង
                 </button>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-slate-400">កញ្ចប់ដែលបានជ្រើស៖</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {refCode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(refCode);
+                        setCopiedRef(true);
+                        onNotify(`បាន Copy កូដ Auto-Unlock: ${refCode}`);
+                        setTimeout(() => setCopiedRef(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 font-mono text-[11px] font-extrabold text-emerald-300"
+                      title="ដាក់កូដនេះក្នុង Remark (ស្រេចចិត្ត) ដើម្បី Auto-Unlock លឿនបំផុត"
+                    >
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      <span>Auto-Unlock: {refCode}</span>
+                      <Copy className="h-3 w-3" />
+                      {copiedRef && <span>✓</span>}
+                    </button>
+                  )}
                   <span className="rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-3 py-0.5 font-extrabold text-white">
                     {selectedPlan.name} • ${selectedPlan.priceMonthly}.00 / 30 ថ្ងៃ
                   </span>
