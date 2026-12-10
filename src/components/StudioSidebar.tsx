@@ -5,6 +5,7 @@ import {
   Facebook,
   LayoutDashboard,
   Layers,
+  Lock,
   LogIn,
   LogOut,
   Menu,
@@ -13,6 +14,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   Tag,
   User,
@@ -22,6 +24,7 @@ import type { AuthUser, FacebookConnection, ModalState, TabId } from '../types';
 
 interface StudioShellProps {
   user: AuthUser | null;
+  isLocked: boolean;
   fbConnection: FacebookConnection | null;
   selectedFbPageCount: number;
   activeTab: TabId;
@@ -51,10 +54,15 @@ const TAB_TITLES: Record<TabId, { title: string; subtitle: string }> = {
     title: 'ទំនាក់ទំនងជំនួយបច្ចេកទេស',
     subtitle: 'ទាក់ទងក្រុមការងារ TubeFlow តាម Telegram ឬ Email ដោយផ្ទាល់',
   },
+  admin: {
+    title: 'ផ្ទាំងគ្រប់គ្រង Admin',
+    subtitle: 'តាមដានគណនីអ្នកប្រើប្រាស់ វិក្កយបត្រ KHQR និងបើក/បិទសិទ្ធិប្រើប្រាស់',
+  },
 };
 
 export const StudioShell: React.FC<StudioShellProps> = ({
   user,
+  isLocked,
   fbConnection,
   selectedFbPageCount,
   activeTab,
@@ -104,6 +112,9 @@ export const StudioShell: React.FC<StudioShellProps> = ({
       section: 'ម៉ឺនុយមេ',
       items: [
         { id: 'dashboard', label: 'ទំព័រដើម', icon: LayoutDashboard },
+        ...(user?.role === 'admin'
+          ? [{ id: 'admin' as TabId, label: 'ផ្ទាំង Admin', icon: ShieldCheck, badge: 'ADMIN', badgeTone: 'green' as const }]
+          : []),
       ],
     },
     {
@@ -153,6 +164,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
         >
           <Layers className="h-4 w-4" />
           <span>បង្កើតផុស Post PE ថ្មី</span>
+          {isLocked && <Lock className="h-3.5 w-3.5 opacity-90" />}
         </button>
 
         {/* Grouped Navigation */}
@@ -358,6 +370,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               >
                 <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span className="hidden sm:inline">ផុសរហ័ស</span>
+                {isLocked && <Lock className="h-3 w-3 opacity-80" />}
               </button>
 
               <button
@@ -419,6 +432,16 @@ export const StudioShell: React.FC<StudioShellProps> = ({
 
                       <div className="my-1.5 h-px bg-slate-200 dark:bg-slate-700/60" />
 
+                      {user.role === 'admin' && (
+                        <AccountMenuItem
+                          icon={ShieldCheck}
+                          iconColor="text-emerald-500"
+                          label="ផ្ទាំងគ្រប់គ្រង Admin"
+                          badge="ADMIN"
+                          badgeTone="green"
+                          onClick={() => handleNav('admin')}
+                        />
+                      )}
                       <AccountMenuItem
                         icon={User}
                         iconColor="text-cyan-400"
@@ -506,21 +529,35 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="-mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-xl shadow-blue-600/40 ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
+              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-xl shadow-blue-600/40 ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
+              {isLocked && (
+                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white shadow">
+                  <Lock className="h-2.5 w-2.5" />
+                </span>
+              )}
             </button>
             <span className="mt-0.5 text-[10px] font-extrabold text-[#2563eb] dark:text-blue-400">
               Post PE
             </span>
           </div>
 
-          <MobileTab
-            icon={Tag}
-            label="កញ្ចប់"
-            active={activeTab === 'pricing'}
-            onClick={() => handleNav('pricing')}
-          />
+          {user?.role === 'admin' ? (
+            <MobileTab
+              icon={ShieldCheck}
+              label="Admin"
+              active={activeTab === 'admin'}
+              onClick={() => handleNav('admin')}
+            />
+          ) : (
+            <MobileTab
+              icon={Tag}
+              label="កញ្ចប់"
+              active={activeTab === 'pricing'}
+              onClick={() => handleNav('pricing')}
+            />
+          )}
           <MobileTab
             icon={Menu}
             label="ម៉ឺនុយ"

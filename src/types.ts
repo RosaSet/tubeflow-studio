@@ -1,10 +1,56 @@
-export type TabId = 'dashboard' | 'pricing' | 'contact';
+export type TabId = 'dashboard' | 'pricing' | 'contact' | 'admin';
+
+export type UserRole = 'admin' | 'user';
 
 export interface AuthUser {
+  id: string;
   name: string;
   email: string;
   initials: string;
   plan: string;
+  role: UserRole;
+  paid: boolean;
+  paidUntil?: string | null;
+  paymentStatus?: 'none' | 'pending' | 'approved' | 'rejected';
+  token?: string;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  paid: boolean;
+  plan: string;
+  paidUntil: string | null;
+  paymentStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  postsCount: number;
+  connectedPagesCount: number;
+  createdAt: string;
+  lastActiveAt: string;
+}
+
+export interface PaymentRequestRecord {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  planName: string;
+  amount: string;
+  durationDays: number;
+  note: string;
+  slipDataUrl?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+}
+
+export interface ActivityLogRecord {
+  id: string;
+  userEmail: string;
+  userName: string;
+  action: string;
+  detail: string;
+  createdAt: string;
 }
 
 export type AccentColor =

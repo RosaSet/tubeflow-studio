@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Layers,
   ListTree,
+  Lock,
   MessageCircleReply,
   PenSquare,
   PlayCircle,
@@ -39,6 +40,8 @@ import { StudioShell } from './components/StudioSidebar';
 import { CommandPalette, StudioModals } from './components/StudioModals';
 import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
 import { ContactView, PricingView } from './components/SecondaryViews';
+import { AdminDashboard } from './components/AdminDashboard';
+import { PaywallModal } from './components/PaywallModal';
 import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
@@ -175,6 +178,8 @@ export default function App() {
   const [fbModalOpen, setFbModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [peStudioOpen, setPeStudioOpen] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
+  const [paywallFeature, setPaywallFeature] = useState('');
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [toolFilter, setToolFilter] = useState<ToolCategory>('all');
   const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') !== 'light');
@@ -202,6 +207,24 @@ export default function App() {
     }
   }, [isDark]);
 
+  // Refresh live paid / role status from backend on load
+  useEffect(() => {
+    if (!user?.token) return;
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ok?: boolean; user?: AuthUser } | null) => {
+        if (data?.ok && data.user) {
+          setUser(data.user);
+          localStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
+        }
+      })
+      .catch(() => {
+        // ignore offline check
+      });
+  }, [user?.token]);
+
   // Handle real Facebook OAuth redirect callback
   useEffect(() => {
     const { accessToken, errorMessage } = parseFacebookOAuthHash();
@@ -219,6 +242,20 @@ export default function App() {
         const activeUser = loadSession();
         if (activeUser) {
           localStorage.setItem(`${FB_CONN_KEY}-${activeUser.email.toLowerCase()}`, JSON.stringify(conn));
+          if (activeUser.token) {
+            fetch('/api/activity/log', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${activeUser.token}`,
+              },
+              body: JSON.stringify({
+                action: 'ភ្ជាប់គណនី Facebook',
+                detail: `${conn.profileName} (${conn.pages.length} ផេក)`,
+                connectedPagesCount: conn.pages.length,
+              }),
+            }).catch(() => {});
+          }
         }
         setFbModalOpen(true);
         notify(`Connected as ${conn.profileName}! Select your Pages to post.`);
@@ -246,13 +283,27 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const openComposer = (toolName: string, platform: string) => {
-    const lower = toolName.toLowerCase();
-    if (lower.includes('video carousel') || lower.includes('post pe') || lower.includes('carousel (post pe)')) {
-      setPeStudioOpen(true);
+  const isPaidAccess = Boolean(user && (user.role === 'admin' || user.paid));
+  const isLocked = !isPaidAccess;
+
+  const requirePaidAccess = (featureName: string, action: () => void) => {
+    if (isPaidAccess) {
+      action();
       return;
     }
-    setModal({ kind: 'composer', toolName, platform });
+    setPaywallFeature(featureName);
+    setPaywallOpen(true);
+  };
+
+  const openComposer = (toolName: string, platform: string) => {
+    requirePaidAccess(toolName, () => {
+      const lower = toolName.toLowerCase();
+      if (lower.includes('video carousel') || lower.includes('post pe') || lower.includes('carousel (post pe)')) {
+        setPeStudioOpen(true);
+        return;
+      }
+      setModal({ kind: 'composer', toolName, platform });
+    });
   };
 
   const handleAuthSuccess = (nextUser: AuthUser, msg: string) => {
@@ -326,6 +377,7 @@ export default function App() {
       {/* NEW UNIQUE SIDEBAR + COMMAND BAR STUDIO SHELL */}
       <StudioShell
         user={user}
+        isLocked={isLocked}
         fbConnection={fbConnection}
         selectedFbPageCount={selectedFbPageCount}
         activeTab={activeTab}
@@ -339,8 +391,8 @@ export default function App() {
           notify(`Switched to ${isDark ? 'Light' : 'Dark'} mode`);
         }}
         onOpenCmd={() => setCmdOpen(true)}
-        onOpenPostPE={() => setPeStudioOpen(true)}
-        onQuickCreate={() => openComposer('Text, Link', 'Facebook Pages')}
+        onOpenPostPE={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+        onQuickCreate={() => openComposer('អត្ថបទ & លីង', 'Facebook Pages')}
         onOpenModal={setModal}
         onOpenConnectFb={handleRequestConnectFb}
         onOpenLogin={() => setAuthModalOpen(true)}
@@ -409,7 +461,7 @@ export default function App() {
                 {/* Quick action tiles (App-like 4-up dock) */}
                 <div className="grid grid-cols-4 gap-2">
                   {[
-                    { label: 'Post PE', icon: Layers, tone: 'from-[#2563eb] to-[#f43f5e]', action: () => setPeStudioOpen(true) },
+                    { label: 'Post PE', icon: Layers, tone: 'from-[#2563eb] to-[#f43f5e]', action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)) },
                     { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('ផុស Reels', 'Facebook Pages') },
                     { label: 'រូបភាព', icon: ImageIcon, tone: 'from-cyan-500 to-blue-600', action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages') },
                     { label: 'អត្ថបទ', icon: PenSquare, tone: 'from-emerald-500 to-teal-600', action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages') },
@@ -447,7 +499,7 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setModal({ kind: 'auto-reply' })}
+                    onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
                     className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
                     <div>
@@ -490,10 +542,10 @@ export default function App() {
                       <div className="flex flex-wrap items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => setPeStudioOpen(true)}
+                          onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
                           className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#dc0e28] to-[#f43f5e] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-rose-900/40 transition hover:-translate-y-0.5 hover:brightness-110"
                         >
-                          <Layers className="h-4 w-4" />
+                          {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                           <span>បើកផ្ទាំងផុស Post PE</span>
                           <ArrowRight className="h-4 w-4" />
                         </button>
@@ -550,7 +602,7 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setPeStudioOpen(true)}
+                    onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
                     className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
                     <div>
@@ -568,7 +620,7 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setModal({ kind: 'auto-reply' })}
+                    onClick={() => requirePaidAccess('ច្បាប់ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
                     className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
                   >
                     <div>
@@ -639,11 +691,16 @@ export default function App() {
                             : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#11182c]/90 dark:hover:bg-[#16203a]'
                         }`}
                       >
-                        {isPE && (
+                        {isLocked ? (
+                          <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-[9px] font-extrabold text-amber-600 dark:text-amber-300">
+                            <Lock className="h-2.5 w-2.5" />
+                            <span>ចាក់សោ</span>
+                          </span>
+                        ) : isPE ? (
                           <span className="absolute top-2 right-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
                             ពេញនិយម
                           </span>
-                        )}
+                        ) : null}
                         <div
                           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-transform group-hover:scale-105 sm:h-10 sm:w-10 sm:rounded-xl ${ACCENT_ICON_STYLES[tool.accent]}`}
                         >
@@ -733,7 +790,7 @@ export default function App() {
                   <div className="flex flex-1 flex-col justify-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setModal({ kind: 'delete-posts' })}
+                      onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
                       className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left transition hover:border-rose-500/50 dark:border-white/[0.08] dark:bg-[#11182c]/85"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
@@ -755,7 +812,7 @@ export default function App() {
 
                     <button
                       type="button"
-                      onClick={() => setModal({ kind: 'auto-reply' })}
+                      onClick={() => requirePaidAccess('ឆ្លើយតប Comment ស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
                       className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
@@ -782,6 +839,9 @@ export default function App() {
 
           {activeTab === 'pricing' && <PricingView onNotify={notify} />}
           {activeTab === 'contact' && <ContactView onNotify={notify} />}
+          {activeTab === 'admin' && user?.role === 'admin' && (
+            <AdminDashboard user={user} onNotify={notify} />
+          )}
         </main>
 
         {/* Compact Studio Footer */}
@@ -907,6 +967,19 @@ export default function App() {
         onClose={() => setPeStudioOpen(false)}
         fbConnection={fbConnection}
         onOpenConnectFb={handleRequestConnectFb}
+        onNotify={notify}
+      />
+
+      <PaywallModal
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        user={user}
+        lockedFeatureName={paywallFeature}
+        onRequireLogin={() => setAuthModalOpen(true)}
+        onUserUpdated={(updatedUser) => {
+          setUser(updatedUser);
+          localStorage.setItem(SESSION_KEY, JSON.stringify(updatedUser));
+        }}
         onNotify={notify}
       />
 

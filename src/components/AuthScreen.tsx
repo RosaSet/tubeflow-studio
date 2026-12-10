@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Mail,
   UserPlus,
@@ -13,59 +14,9 @@ import {
 } from 'lucide-react';
 import type { AuthUser } from '../types';
 
-interface StoredAccount {
-  email: string;
-  password: string;
-  name: string;
-}
-
 interface AuthScreenProps {
   onClose: () => void;
   onAuthSuccess: (user: AuthUser, message: string) => void;
-}
-
-const STORAGE_USERS_KEY = 'pulsepost-users';
-
-const DEFAULT_DEMO_ACCOUNT: StoredAccount = {
-  email: 'sokha@pulsepost.io',
-  password: 'password123',
-  name: 'Sokha Vanna',
-};
-
-function loadStoredAccounts(): StoredAccount[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_USERS_KEY);
-    if (!raw) return [DEFAULT_DEMO_ACCOUNT];
-    const parsed = JSON.parse(raw) as StoredAccount[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [DEFAULT_DEMO_ACCOUNT];
-  } catch {
-    return [DEFAULT_DEMO_ACCOUNT];
-  }
-}
-
-function saveStoredAccounts(accounts: StoredAccount[]) {
-  localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(accounts));
-}
-
-function deriveUserFromEmail(email: string, customName?: string): AuthUser {
-  const localPart = email.split('@')[0] || 'Creator';
-  const name =
-    customName ||
-    localPart
-      .replace(/[._-]+/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-  const parts = name.trim().split(/\s+/);
-  const initials =
-    parts.length >= 2
-      ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-      : name.slice(0, 2).toUpperCase();
-
-  return {
-    name,
-    email,
-    initials,
-    plan: 'Pro Plan • Active',
-  };
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
@@ -81,6 +32,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
   const [infoNotice, setInfoNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const passwordStrength = useMemo(() => {
     if (!password) return { score: 0, label: '', color: '' };
@@ -104,7 +56,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setShowConfirm(false);
   };
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfoNotice('');
@@ -119,24 +71,27 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       return;
     }
 
-    const accounts = loadStoredAccounts();
-    const existing = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
-
-    if (!existing) {
-      setError('រកមិនឃើញគណនីនេះទេ។ សូមចុច "បង្កើតគណនីថ្មី" ខាងក្រោមដើម្បីចុះឈ្មោះ។');
-      return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password }),
+      });
+      const data = (await res.json()) as { ok?: boolean; user?: AuthUser; error?: string };
+      if (!res.ok || !data.ok || !data.user) {
+        setError(data.error || 'ចូលគណនីមិនជោគជ័យទេ។');
+        return;
+      }
+      onAuthSuccess(data.user, `សូមស្វាគមន៍ត្រឡប់មកវិញ ${data.user.name}!`);
+    } catch {
+      setError('មានបញ្ហាការតភ្ជាប់ទៅ Server សូមព្យាយាមម្ដងទៀត។');
+    } finally {
+      setSubmitting(false);
     }
-
-    if (existing.password !== password) {
-      setError('ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។ សូមព្យាយាមម្ដងទៀត។');
-      return;
-    }
-
-    const user = deriveUserFromEmail(existing.email, existing.name);
-    onAuthSuccess(user, `សូមស្វាគមន៍ត្រឡប់មកវិញ ${user.name}!`);
   };
 
-  const handleSignUp = (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfoNotice('');
@@ -155,23 +110,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       return;
     }
 
-    const accounts = loadStoredAccounts();
-    if (accounts.some((a) => a.email.toLowerCase() === cleanEmail)) {
-      setError('អ៊ីមែលនេះមានគណនីរួចហើយ។ សូមចុចចូលគណនីវិញ។');
-      return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password }),
+      });
+      const data = (await res.json()) as { ok?: boolean; user?: AuthUser; error?: string };
+      if (!res.ok || !data.ok || !data.user) {
+        setError(data.error || 'មិនអាចបង្កើតគណនីបានទេ។');
+        return;
+      }
+      onAuthSuccess(data.user, `បង្កើតគណនីជោគជ័យ! សូមស្វាគមន៍ ${data.user.name}`);
+    } catch {
+      setError('មានបញ្ហាការតភ្ជាប់ទៅ Server សូមព្យាយាមម្ដងទៀត។');
+    } finally {
+      setSubmitting(false);
     }
-
-    const user = deriveUserFromEmail(cleanEmail);
-    const updated = [...accounts, { email: cleanEmail, password, name: user.name }];
-    saveStoredAccounts(updated);
-    onAuthSuccess(user, `បង្កើតគណនីជោគជ័យ! សូមស្វាគមន៍ ${user.name}`);
-  };
-
-  const fillDemo = () => {
-    setEmail(DEFAULT_DEMO_ACCOUNT.email);
-    setPassword(DEFAULT_DEMO_ACCOUNT.password);
-    setError('');
-    setInfoNotice('Demo credentials filled — click Sign In to continue.');
   };
 
   return (
@@ -314,21 +270,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     />
                     <span>ចងចាំការចូលគណនី</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={fillDemo}
-                    className="text-xs font-medium text-cyan-600 hover:underline dark:text-cyan-400"
-                  >
-                    ប្រើគណនីសាកល្បង
-                  </button>
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition hover:-translate-y-0.5 hover:brightness-110"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition hover:-translate-y-0.5 hover:brightness-110 disabled:opacity-60"
                 >
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   <span>ចូលគណនី</span>
-                  <ArrowRight className="h-4 w-4" />
+                  {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
 
                 {/* Divider */}

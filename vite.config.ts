@@ -4,6 +4,18 @@ import tailwindcss from '@tailwindcss/vite';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import {
+  adminResetUserPassword,
+  adminReviewPaymentRequest,
+  adminUpdateUserSubscription,
+  getAdminDashboardData,
+  getAuthenticatedUser,
+  loginAccount,
+  recordActivity,
+  registerAccount,
+  submitPaymentRequest,
+  toPublicUser,
+} from './server/adminStore';
 
 const execFileAsync = promisify(execFile);
 
@@ -244,7 +256,134 @@ async function extractFacebookDirectMediaFromHtml(
   }
 }
 
+function extractBearerToken(req: IncomingMessage): string {
+  const auth = req.headers.authorization || '';
+  if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
+  return '';
+}
+
 function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
+      // ================= AUTH, PAYMENT & ADMIN API =================
+      middlewares.use('/api/auth/register', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const result = registerAccount(
+            String(body.email || ''),
+            String(body.password || ''),
+            typeof body.name === 'string' ? body.name : undefined
+          );
+          return sendJson(res, result.ok ? 200 : 400, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Register failed' });
+        }
+      });
+
+      middlewares.use('/api/auth/login', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const result = loginAccount(String(body.email || ''), String(body.password || ''));
+          return sendJson(res, result.ok ? 200 : 401, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Login failed' });
+        }
+      });
+
+      middlewares.use('/api/auth/me', async (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        const token = extractBearerToken(req);
+        const auth = getAuthenticatedUser(token);
+        if (!auth) return sendJson(res, 401, { ok: false, error: 'Not authenticated' });
+        return sendJson(res, 200, { ok: true, user: toPublicUser(auth.user, token) });
+      });
+
+      middlewares.use('/api/payment/submit', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = submitPaymentRequest(token, {
+            planName: String(body.planName || 'Pro Studio'),
+            amount: String(body.amount || '$24'),
+            durationDays: Number(body.durationDays || 30),
+            note: String(body.note || ''),
+            slipDataUrl: typeof body.slipDataUrl === 'string' ? body.slipDataUrl : undefined,
+          });
+          return sendJson(res, result.ok ? 200 : 401, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Submit payment failed' });
+        }
+      });
+
+      middlewares.use('/api/activity/log', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          recordActivity(token, String(body.action || 'Activity'), String(body.detail || ''), {
+            incrementPosts: typeof body.incrementPosts === 'number' ? body.incrementPosts : undefined,
+            connectedPagesCount:
+              typeof body.connectedPagesCount === 'number' ? body.connectedPagesCount : undefined,
+          });
+          return sendJson(res, 200, { ok: true });
+        } catch {
+          return sendJson(res, 200, { ok: false });
+        }
+      });
+
+      middlewares.use('/api/admin/overview', async (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        const token = extractBearerToken(req);
+        const result = getAdminDashboardData(token);
+        return sendJson(res, result.ok ? 200 : 403, result);
+      });
+
+      middlewares.use('/api/admin/user-access', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = adminUpdateUserSubscription(token, String(body.userId || ''), {
+            paid: Boolean(body.paid),
+            plan: typeof body.plan === 'string' ? body.plan : undefined,
+            durationDays: typeof body.durationDays === 'number' ? body.durationDays : undefined,
+          });
+          return sendJson(res, result.ok ? 200 : 403, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Update failed' });
+        }
+      });
+
+      middlewares.use('/api/admin/payment-review', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const decision = body.decision === 'approved' ? 'approved' : 'rejected';
+          const result = adminReviewPaymentRequest(token, String(body.paymentId || ''), decision);
+          return sendJson(res, result.ok ? 200 : 403, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Review failed' });
+        }
+      });
+
+      middlewares.use('/api/admin/reset-password', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = adminResetUserPassword(
+            token,
+            String(body.userId || ''),
+            String(body.newPassword || '')
+          );
+          return sendJson(res, result.ok ? 200 : 403, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Reset failed' });
+        }
+      });
+
       // POST /api/resolve-video
       middlewares.use('/api/resolve-video', async (req, res, next) => {
         if (req.method !== 'POST') return next();
