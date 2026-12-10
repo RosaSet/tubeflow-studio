@@ -283,7 +283,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
-  const [copiedAcc, setCopiedAcc] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [autoUnlocked, setAutoUnlocked] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -617,9 +616,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
               {/* 2-Column Checkout Body */}
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                {/* Left: Dynamic ABA or KHQR Bakong Card */}
+                {/* Left: Dynamic ABA (Direct Button Only) or KHQR Bakong Card */}
                 {payMethod === 'aba' ? (
-                  <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-[22px] border border-[#00a8d6]/30 bg-gradient-to-br from-[#003147] via-[#004f6e] to-[#002238] p-5 text-center text-white shadow-xl">
+                  <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-[22px] border border-[#00a8d6]/30 bg-gradient-to-br from-[#003147] via-[#004f6e] to-[#002238] p-6 text-center text-white shadow-xl">
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-sky-400/20 blur-3xl"
@@ -627,47 +626,25 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     <div className="relative z-10 flex w-full items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-extrabold tracking-wide">
                         <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        ABA BANK
+                        ABA PAY
                       </span>
-                      <span className="font-display text-lg font-extrabold text-sky-300">
+                      <span className="font-display text-xl font-extrabold text-sky-300">
                         ${selectedPlan.priceMonthly}.00
                       </span>
                     </div>
 
-                    <div className="relative z-10 my-4 flex w-full flex-col items-center">
-                      {!qrImgFailed && selectedPlan.khqrImage ? (
-                        <img
-                          src={selectedPlan.khqrImage}
-                          alt={`ABA QR SET ROSA $${selectedPlan.priceMonthly}`}
-                          onError={() => setQrImgFailed(true)}
-                          className="h-44 w-44 rounded-2xl bg-white object-contain p-2 shadow-xl"
-                        />
-                      ) : (
-                        <div className="w-full rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
-                          <div className="text-[11px] font-semibold text-sky-200">ឈ្មោះគណនី ABA</div>
-                          <div className="font-display mt-0.5 text-lg font-extrabold tracking-wide text-white">
-                            SET ROSA
-                          </div>
-                          <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-black/25 px-3 py-2">
-                            <span className="font-mono text-base font-bold tracking-wider text-sky-300">
-                              016 607 801
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard?.writeText('016607801');
-                                setCopiedAcc(true);
-                                onNotify('បាន Copy លេខគណនី ABA: 016607801');
-                                setTimeout(() => setCopiedAcc(false), 2000);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-sky-500/25 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-sky-500/40"
-                            >
-                              <Copy className="h-3 w-3" />
-                              <span>{copiedAcc ? 'Copied ✓' : 'Copy'}</span>
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                    <div className="relative z-10 my-6 flex flex-col items-center space-y-2.5">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 font-display text-lg font-black tracking-tight text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md">
+                        ABA
+                      </div>
+                      <div className="font-display text-base font-extrabold text-white">
+                        ទូទាត់ផ្ទាល់តាម ABA Mobile
+                      </div>
+                      <p className="max-w-[240px] text-xs leading-relaxed text-sky-100/80">
+                        ចុចប៊ូតុងខាងក្រោមដើម្បីបើក App ABA Mobile ដោយមានតម្លៃ{' '}
+                        <strong className="text-white">${selectedPlan.priceMonthly}.00</strong> ស្រាប់ —
+                        គ្រាន់តែចុចយល់ព្រមទូទាត់ជាការស្រេច!
+                      </p>
                     </div>
 
                     <a
@@ -675,11 +652,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => {
-                        onNotify(`កំពុងបើក ABA Pay Link ($${selectedPlan.priceMonthly}.00)...`);
+                        onNotify(`កំពុងបើក ABA Mobile ទូទាត់ ($${selectedPlan.priceMonthly}.00)...`);
                       }}
-                      className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-xs font-extrabold text-[#004466] shadow-md transition hover:bg-sky-50 active:scale-[0.98]"
+                      className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-xs font-extrabold text-[#004466] shadow-lg transition hover:bg-sky-50 active:scale-[0.98]"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-4 w-4" />
                       <span>បើក ABA Mobile ទូទាត់ (${selectedPlan.priceMonthly}.00)</span>
                     </a>
                   </div>
@@ -708,19 +685,20 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                           className="h-44 w-44 rounded-xl object-contain"
                         />
                       ) : (
-                        <div className="flex h-40 w-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/70 p-3 text-center">
-                          <QrCode className="h-12 w-12 text-[#e1232e]" />
-                          <span className="text-[11px] font-extrabold text-slate-800">SET ROSA</span>
-                          <span className="font-mono text-[11px] font-bold text-rose-600">016 607 801</span>
+                        <div className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/70 p-4 text-center">
+                          <QrCode className="h-11 w-11 text-[#e1232e]" />
+                          <span className="text-xs font-extrabold text-slate-800">
+                            ទូទាត់តាម KHQR Bakong
+                          </span>
                         </div>
                       )}
                       <a
                         href={selectedPlan.abaPayLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e1232e] py-2 text-[11px] font-extrabold text-white shadow-sm hover:brightness-110"
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e1232e] py-2.5 text-xs font-extrabold text-white shadow-sm hover:brightness-110"
                       >
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink className="h-3.5 w-3.5" />
                         <span>បើកទូទាត់ភ្លាម (${selectedPlan.priceMonthly}.00)</span>
                       </a>
                       <div className="mt-2.5 flex flex-wrap justify-center gap-1 text-[9.5px] font-bold text-slate-500">
