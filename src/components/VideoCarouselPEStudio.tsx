@@ -23,7 +23,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { FacebookConnection, ScheduledPost } from '../types';
+import type { FacebookConnection } from '../types';
 
 export interface CarouselCardItem {
   id: number;
@@ -49,7 +49,6 @@ interface VideoCarouselPEStudioProps {
   onClose: () => void;
   fbConnection: FacebookConnection | null;
   onOpenConnectFb: () => void;
-  onAddScheduled: (post: Omit<ScheduledPost, 'id'>) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -90,7 +89,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   onClose,
   fbConnection,
   onOpenConnectFb,
-  onAddScheduled,
   onNotify,
 }) => {
   const fbPages = fbConnection
@@ -105,8 +103,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [autoCaptionEnabled, setAutoCaptionEnabled] = useState(true);
   const [captionAutoFilled, setCaptionAutoFilled] = useState(false);
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
-  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
-  const [scheduleDt, setScheduleDt] = useState('2026-12-10T21:00');
   const [publishing, setPublishing] = useState(false);
   const [publishStage, setPublishStage] = useState<'idle' | 'processing' | 'posted'>('idle');
   const [publishProgress, setPublishProgress] = useState(0);
@@ -455,17 +451,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       return;
     }
 
-    let scheduledUnix: number | null = null;
-    if (publishMode === 'schedule') {
-      const ts = Math.floor(new Date(scheduleDt).getTime() / 1000);
-      const nowSec = Math.floor(Date.now() / 1000);
-      if (!Number.isFinite(ts) || ts < nowSec + 600) {
-        setPublishError('Facebook requires scheduled posts to be at least 10 minutes in the future.');
-        return;
-      }
-      scheduledUnix = ts;
-    }
-
     setPublishing(true);
     setPublishStage('processing');
     setPublishProgress(15);
@@ -506,7 +491,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               mediaDataUrl: c.mediaDataUrl,
               mediaKind: c.mediaKind,
             })),
-            scheduledUnix,
           }),
         });
         const data = (await res.json()) as {
@@ -534,24 +518,10 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
     if (successes.length > 0) {
       setPublishProgress(100);
       setPublishStage('posted');
-      setPublishStepText(
-        publishMode === 'schedule' ? 'Already Scheduled on Facebook!' : 'Already Posted to Facebook!'
-      );
+      setPublishStepText('Already Posted to Facebook!');
       setPublishedLinks(successes);
       const targetNames = successes.map((s) => s.pageName).join(', ');
-      if (publishMode === 'schedule') {
-        const summaryTitle = `${caption.split('\n')[0].slice(0, 48)} (${cards.length} Video Cards PE)`;
-        onAddScheduled({
-          title: summaryTitle,
-          platform: 'Facebook Pages',
-          tool: 'Video Carousel (Post PE)',
-          target: targetNames,
-          time: scheduleDt.replace('T', ' '),
-        });
-        onNotify(`Already Scheduled on Facebook: ${targetNames}!`);
-      } else {
-        onNotify(`Already Posted LIVE to Facebook: ${targetNames}!`);
-      }
+      onNotify(`Already Posted LIVE to Facebook: ${targetNames}!`);
     } else {
       setPublishStage('idle');
       setPublishProgress(0);
@@ -1083,84 +1053,33 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               </div>
             )}
 
-            {/* Publish Mode & Submit */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <select
-                value={publishMode}
-                onChange={(e) => {
-                  setPublishMode(e.target.value as 'now' | 'schedule');
-                  setPublishStage('idle');
-                }}
-                className="rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 text-xs font-semibold outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
-              >
-                <option value="now">Publish Immediately (Real FB)</option>
-                <option value="schedule">Schedule Post PE</option>
-              </select>
-              {publishMode === 'schedule' ? (
-                <input
-                  type="datetime-local"
-                  value={scheduleDt}
-                  onChange={(e) => setScheduleDt(e.target.value)}
-                  className="rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2 text-xs outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
-                />
+            {/* Direct Publish Submit Button */}
+            <button
+              type="submit"
+              disabled={publishing}
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold text-white shadow-lg transition disabled:opacity-70 ${
+                publishStage === 'posted'
+                  ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
+                  : 'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] shadow-blue-600/30 hover:brightness-110'
+              }`}
+            >
+              {publishing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Processing ({publishProgress}%)...</span>
+                </>
+              ) : publishStage === 'posted' ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Already Posted ✓</span>
+                </>
               ) : (
-                <button
-                  type="submit"
-                  disabled={publishing}
-                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-lg transition disabled:opacity-70 ${
-                    publishStage === 'posted'
-                      ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
-                      : 'bg-gradient-to-r from-[#0a2a9c] via-indigo-600 to-[#dc0e28] shadow-indigo-500/30 hover:brightness-110'
-                  }`}
-                >
-                  {publishing ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Processing ({publishProgress}%)...</span>
-                    </>
-                  ) : publishStage === 'posted' ? (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Already Posted ✓</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" />
-                      <span>Publish Live to Page ({cards.length} Cards)</span>
-                    </>
-                  )}
-                </button>
+                <>
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Publish Live to Page ({cards.length} Cards)</span>
+                </>
               )}
-            </div>
-
-            {publishMode === 'schedule' && (
-              <button
-                type="submit"
-                disabled={publishing}
-                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold text-white shadow-lg transition disabled:opacity-70 ${
-                  publishStage === 'posted'
-                    ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
-                    : 'bg-gradient-to-r from-[#0a2a9c] via-indigo-600 to-[#dc0e28] shadow-indigo-500/30 hover:brightness-110'
-                }`}
-              >
-                {publishing ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Processing Schedule ({publishProgress}%)...</span>
-                  </>
-                ) : publishStage === 'posted' ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Already Scheduled ✓</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-3.5 w-3.5" />
-                    <span>Schedule Video Carousel (Post PE)</span>
-                  </>
-                )}
-              </button>
-            )}
+            </button>
           </div>
 
           {/* RIGHT: Live Facebook Video Carousel (Post PE) Preview */}

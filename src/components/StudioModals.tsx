@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Facebook, Loader2, Search, X } from 'lucide-react';
-import type { AuthUser, AutoReplyRule, FacebookConnection, ModalState, ScheduledPost, TabId } from '../types';
+import type { AuthUser, AutoReplyRule, FacebookConnection, ModalState, TabId } from '../types';
 import { PAGE_TOOLS, SOCIAL_PLATFORMS } from '../data/studioData';
 
 interface StudioModalsProps {
@@ -12,7 +12,6 @@ interface StudioModalsProps {
   autoReplyRules: AutoReplyRule[];
   onAddAutoReply: (rule: Omit<AutoReplyRule, 'id'>) => void;
   onToggleAutoReply: (id: number) => void;
-  onAddScheduled: (post: Omit<ScheduledPost, 'id'>) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -25,7 +24,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
   autoReplyRules,
   onAddAutoReply,
   onToggleAutoReply,
-  onAddScheduled,
   onNotify,
 }) => {
   const fbPages = fbConnection
@@ -35,8 +33,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     : [];
   const [caption, setCaption] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
-  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
-  const [scheduleDt, setScheduleDt] = useState('2026-12-10T20:00');
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
   const [publishing, setPublishing] = useState(false);
   const [publishDoneLinks, setPublishDoneLinks] = useState<{ pageName: string; postUrl: string }[]>([]);
@@ -59,7 +55,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     if (modal.kind === 'composer') {
       setCaption('');
       setMediaUrl('');
-      setPublishMode('now');
       setPublishErr('');
       setPublishDoneLinks([]);
       setPublishing(false);
@@ -103,10 +98,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
               : toolLower.includes('video') || toolLower.includes('reel')
               ? 'video'
               : 'text';
-            const scheduledUnix =
-              publishMode === 'schedule'
-                ? Math.floor(new Date(scheduleDt).getTime() / 1000)
-                : null;
 
             const okPages: { pageName: string; postUrl: string }[] = [];
             const errs: string[] = [];
@@ -125,7 +116,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                     mode: publishKind,
                     caption: caption.trim(),
                     mediaUrl: mediaUrl.trim(),
-                    scheduledUnix,
                   }),
                 });
                 const data = (await res.json()) as { ok?: boolean; postUrl?: string; error?: string };
@@ -145,18 +135,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
             if (okPages.length > 0) {
               setPublishDoneLinks(okPages);
               const names = okPages.map((p) => p.pageName).join(', ');
-              if (publishMode === 'schedule') {
-                onAddScheduled({
-                  title: caption.trim().slice(0, 68) || `${modal.toolName} Campaign`,
-                  platform: modal.platform,
-                  tool: modal.toolName,
-                  target: names,
-                  time: scheduleDt.replace('T', ' '),
-                });
-                onNotify(`Already Scheduled on Facebook: ${names}`);
-              } else {
-                onNotify(`Already Posted LIVE to Facebook: ${names}!`);
-              }
+              onNotify(`Already Posted LIVE to Facebook: ${names}!`);
             }
             if (errs.length > 0) {
               setPublishErr(errs.join(' | '));
@@ -165,18 +144,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
           }
 
           const targets = selectedPages.length ? selectedPages.join(', ') : modal.platform;
-          if (publishMode === 'schedule') {
-            onAddScheduled({
-              title: caption.trim().slice(0, 68) || `${modal.toolName} Campaign`,
-              platform: modal.platform,
-              tool: modal.toolName,
-              target: targets,
-              time: scheduleDt.replace('T', ' '),
-            });
-            onNotify(`Scheduled "${modal.toolName}" for ${scheduleDt.replace('T', ' ')}`);
-          } else {
-            onNotify(`Published "${modal.toolName}" to ${targets}!`);
-          }
+          onNotify(`Published "${modal.toolName}" to ${targets}!`);
           onClose();
         }}
         className="space-y-4"
@@ -248,33 +216,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
               ))}
             </div>
           )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Publish Mode
-            </label>
-            <select
-              value={publishMode}
-              onChange={(e) => setPublishMode(e.target.value as 'now' | 'schedule')}
-              className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
-            >
-              <option value="now">Publish Immediately</option>
-              <option value="schedule">Add to Schedule Queue</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Schedule Date & Time
-            </label>
-            <input
-              type="datetime-local"
-              value={scheduleDt}
-              onChange={(e) => setScheduleDt(e.target.value)}
-              className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
-            />
-          </div>
         </div>
 
         {publishing && (
@@ -667,9 +608,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => onSelectTool(a.toolName, p.name),
       }))
     ),
-    { label: 'Scheduled Posts', group: 'More Tools', action: () => onSelectTab('scheduler') },
     { label: 'Delete Posts', group: 'More Tools', action: () => onOpenModal({ kind: 'delete-posts' }) },
     { label: 'Auto Reply Comments', group: 'More Tools', action: () => onOpenModal({ kind: 'auto-reply' }) },
+    { label: 'Pricing Plans', group: 'Navigation', action: () => onSelectTab('pricing') },
+    { label: 'Contact Support', group: 'Navigation', action: () => onSelectTab('contact') },
   ];
 
   const q = query.trim().toLowerCase();

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  CalendarClock,
   ChevronRight,
   Clapperboard,
   ExternalLink,
@@ -27,12 +26,10 @@ import type {
   FacebookConnection,
   ModalState,
   PageToolItem,
-  ScheduledPost,
   TabId,
 } from './types';
 import {
   INITIAL_AUTO_REPLY_RULES,
-  INITIAL_SCHEDULED_POSTS,
   PAGE_TOOLS,
   SOCIAL_PLATFORMS,
 } from './data/studioData';
@@ -41,7 +38,7 @@ import { FacebookConnectModal } from './components/FacebookConnectModal';
 import { StudioShell } from './components/StudioSidebar';
 import { CommandPalette, StudioModals } from './components/StudioModals';
 import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
-import { ContactView, PricingView, SchedulerView } from './components/SecondaryViews';
+import { ContactView, PricingView } from './components/SecondaryViews';
 import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
@@ -181,7 +178,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [toolFilter, setToolFilter] = useState<ToolCategory>('all');
   const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') !== 'light');
-  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>(INITIAL_SCHEDULED_POSTS);
   const [autoReplyRules, setAutoReplyRules] = useState<AutoReplyRule[]>(INITIAL_AUTO_REPLY_RULES);
   const [modal, setModal] = useState<ModalState>({ kind: 'none' });
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -317,12 +313,13 @@ export default function App() {
   }, [toolFilter]);
 
   return (
-    <div className="relative min-h-screen bg-[#f5f7fc] text-slate-900 transition-colors duration-300 dark:bg-[#050914] dark:text-slate-100">
-      {/* Subtle TubeFlow Royal Blue & Crimson Ambient Glow */}
+    <div className="relative min-h-screen bg-[#f6f8fc] text-slate-900 transition-colors duration-300 dark:bg-[#070913] dark:text-slate-100">
+      {/* Refined Obsidian Sapphire & Electric Coral Ambient Glow */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-40 left-56 h-[520px] w-[520px] rounded-full bg-[#062592]/20 blur-[130px] dark:bg-[#062592]/35" />
-        <div className="absolute top-1/3 -right-32 h-[460px] w-[460px] rounded-full bg-[#dc0e28]/12 blur-[130px] dark:bg-[#dc0e28]/18" />
-        <div className="bg-dot-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent_85%)]" />
+        <div className="absolute -top-44 left-52 h-[540px] w-[540px] rounded-full bg-[#2563eb]/16 blur-[140px] dark:bg-[#2563eb]/25" />
+        <div className="absolute top-1/3 -right-32 h-[480px] w-[480px] rounded-full bg-[#f43f5e]/12 blur-[140px] dark:bg-[#f43f5e]/16" />
+        <div className="absolute bottom-0 left-1/3 h-[380px] w-[380px] rounded-full bg-cyan-500/10 blur-[140px] dark:bg-cyan-500/12" />
+        <div className="bg-dot-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.42),transparent_85%)]" />
       </div>
 
       {/* NEW UNIQUE SIDEBAR + COMMAND BAR STUDIO SHELL */}
@@ -335,7 +332,6 @@ export default function App() {
           setActiveTab(tab);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        scheduleCount={scheduledPosts.length}
         isDark={isDark}
         onToggleTheme={() => {
           setIsDark((prev) => !prev);
@@ -355,10 +351,10 @@ export default function App() {
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
                 {/* Greeting + Facebook connect card */}
-                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#062592] via-[#0c1f6e] to-[#7a0f26] p-5 text-white shadow-xl shadow-blue-950/30">
+                <div className="relative overflow-hidden rounded-3xl border border-blue-500/25 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#3b1230] p-5 text-white shadow-xl shadow-blue-950/35">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-[#dc0e28]/45 blur-3xl"
+                    className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-[#f43f5e]/40 blur-3xl"
                   />
                   <div className="relative z-10">
                     <p className="text-xs font-semibold text-blue-100/80">
@@ -425,45 +421,45 @@ export default function App() {
                 </div>
 
                 {/* Stats strip */}
-                <div className="grid grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('scheduler')}
-                    className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
-                  >
-                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Queue</div>
-                    <div className="font-display text-xl font-extrabold">{scheduledPosts.length}</div>
-                  </button>
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={handleRequestConnectFb}
-                    className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
-                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Pages</div>
-                    <div className="font-display text-xl font-extrabold">{selectedFbPageCount}</div>
+                    <div>
+                      <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Connected Pages</div>
+                      <div className="font-display text-xl font-extrabold text-blue-600 dark:text-blue-400">
+                        {selectedFbPageCount}
+                      </div>
+                    </div>
+                    <Facebook className="h-5 w-5 text-[#1877F2]" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setModal({ kind: 'auto-reply' })}
-                    className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
-                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Auto Reply</div>
-                    <div className="font-display text-xl font-extrabold text-emerald-500">{activeRuleCount}</div>
+                    <div>
+                      <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Auto Reply</div>
+                      <div className="font-display text-xl font-extrabold text-emerald-500">{activeRuleCount}</div>
+                    </div>
+                    <MessageCircleReply className="h-5 w-5 text-emerald-500" />
                   </button>
                 </div>
               </section>
 
               {/* ROW 1: SIGNATURE TUBEFLOW BRAND SPOTLIGHT HERO (desktop) */}
               <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
-                <div className="relative overflow-hidden rounded-[26px] border border-[#062592]/30 bg-gradient-to-br from-[#062592] via-[#0c1f6e] to-[#4a0b24] p-6 text-white shadow-2xl shadow-blue-950/30 sm:p-7 xl:col-span-8">
-                  {/* Top-right Crimson Ribbon Accent */}
+                <div className="relative overflow-hidden rounded-[26px] border border-blue-500/25 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#3b1230] p-6 text-white shadow-2xl shadow-blue-950/35 sm:p-7 xl:col-span-8">
+                  {/* Top-right Electric Coral Accent */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#dc0e28]/45 blur-3xl"
+                    className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#f43f5e]/40 blur-3xl"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-blue-500/35 blur-3xl"
+                    className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-cyan-400/25 blur-3xl"
                   />
 
                   <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 md:grid-cols-[1.35fr_1fr]">
@@ -544,17 +540,19 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setActiveTab('scheduler')}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-indigo-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                    onClick={() => setPeStudioOpen(true)}
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
                     <div>
                       <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        Scheduled Queue
+                        Post PE Studio
                       </span>
-                      <div className="font-display mt-1 text-2xl font-extrabold">{scheduledPosts.length}</div>
+                      <div className="font-display mt-1 text-2xl font-extrabold text-blue-600 dark:text-blue-400">
+                        10 Formats
+                      </div>
                     </div>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-500">
-                      <CalendarClock className="h-5 w-5" />
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb]/20 to-[#f43f5e]/20 text-blue-500">
+                      <Layers className="h-5 w-5" />
                     </span>
                   </button>
 
@@ -717,33 +715,11 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('scheduler')}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
-                        <CalendarClock className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">Scheduled Posts</span>
-                          <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10.5px] font-bold text-blue-500">
-                            {scheduledPosts.length}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          Manage publishing timeline
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
-                    </button>
-
+                  <div className="flex flex-1 flex-col justify-center gap-3">
                     <button
                       type="button"
                       onClick={() => setModal({ kind: 'delete-posts' })}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-rose-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left transition hover:border-rose-500/50 dark:border-white/[0.08] dark:bg-[#11182c]/85"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
                         <Trash2 className="h-5 w-5" />
@@ -787,17 +763,6 @@ export default function App() {
                 </div>
               </section>
             </div>
-          )}
-
-          {activeTab === 'scheduler' && (
-            <SchedulerView
-              posts={scheduledPosts}
-              onRemove={(id) => {
-                setScheduledPosts((prev) => prev.filter((p) => p.id !== id));
-                notify('Removed post from schedule queue');
-              }}
-              onNewPost={() => setPeStudioOpen(true)}
-            />
           )}
 
           {activeTab === 'pricing' && <PricingView onNotify={notify} />}
@@ -885,9 +850,6 @@ export default function App() {
             prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r))
           )
         }
-        onAddScheduled={(post) =>
-          setScheduledPosts((prev) => [{ ...post, id: Date.now() }, ...prev])
-        }
         onNotify={notify}
       />
 
@@ -930,9 +892,6 @@ export default function App() {
         onClose={() => setPeStudioOpen(false)}
         fbConnection={fbConnection}
         onOpenConnectFb={handleRequestConnectFb}
-        onAddScheduled={(post) =>
-          setScheduledPosts((prev) => [{ ...post, id: Date.now() }, ...prev])
-        }
         onNotify={notify}
       />
 

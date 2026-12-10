@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  CalendarClock,
   ChevronDown,
   CreditCard,
   Facebook,
@@ -27,7 +26,6 @@ interface StudioShellProps {
   selectedFbPageCount: number;
   activeTab: TabId;
   onSelectTab: (tab: TabId) => void;
-  scheduleCount: number;
   isDark: boolean;
   onToggleTheme: () => void;
   onOpenCmd: () => void;
@@ -43,11 +41,7 @@ interface StudioShellProps {
 const TAB_TITLES: Record<TabId, { title: string; subtitle: string }> = {
   dashboard: {
     title: 'Creator Studio',
-    subtitle: 'Multi-channel publishing, Video Carousels (Post PE) & growth tools',
-  },
-  scheduler: {
-    title: 'Publishing Queue',
-    subtitle: 'Review and manage your scheduled cross-platform posts',
+    subtitle: 'Multi-channel publishing, Video Carousels (Post PE) & Page tools',
   },
   pricing: {
     title: 'Plans & Billing',
@@ -65,7 +59,6 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   selectedFbPageCount,
   activeTab,
   onSelectTab,
-  scheduleCount,
   isDark,
   onToggleTheme,
   onOpenCmd,
@@ -111,7 +104,6 @@ export const StudioShell: React.FC<StudioShellProps> = ({
       section: 'Workspace',
       items: [
         { id: 'dashboard', label: 'Studio Home', icon: LayoutDashboard },
-        { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, badge: String(scheduleCount) },
       ],
     },
     {
@@ -157,7 +149,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             setSidebarOpen(false);
             onOpenPostPE();
           }}
-          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#062592] via-[#1d4ed8] to-[#dc0e28] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-blue-900/35 transition hover:-translate-y-0.5 hover:brightness-110"
+          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-blue-600/30 transition hover:-translate-y-0.5 hover:brightness-110"
         >
           <Layers className="h-4 w-4" />
           <span>New Post PE Carousel</span>
@@ -282,19 +274,19 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   return (
     <div className="flex min-h-screen">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[252px] shrink-0 border-r border-slate-900/10 bg-white/75 backdrop-blur-2xl lg:block dark:border-slate-400/15 dark:bg-[#0a0f1d]/85">
+      <aside className="sticky top-0 hidden h-screen w-[252px] shrink-0 border-r border-slate-900/[0.08] bg-white/85 backdrop-blur-2xl lg:block dark:border-white/[0.07] dark:bg-[#090d1a]/90">
         {SidebarContent}
       </aside>
 
       {/* Mobile Slide-Over Sidebar */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSidebarOpen(false);
           }}
         >
-          <aside className="h-full w-[270px] border-r border-slate-400/15 bg-white shadow-2xl dark:bg-[#0a0f1d]">
+          <aside className="h-full w-[270px] border-r border-white/10 bg-white shadow-2xl dark:bg-[#090d1a]">
             {SidebarContent}
           </aside>
         </div>
@@ -303,7 +295,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
       {/* Right Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Clean Top Command Header */}
-        <header className="sticky top-0 z-40 border-b border-slate-900/10 bg-white/75 px-4 py-3 backdrop-blur-2xl sm:px-7 dark:border-slate-400/15 dark:bg-[#070a12]/80">
+        <header className="sticky top-0 z-40 border-b border-slate-900/[0.08] bg-white/80 px-4 py-3 backdrop-blur-2xl sm:px-7 dark:border-white/[0.07] dark:bg-[#070913]/82">
           <div className="mx-auto flex max-w-[1260px] items-center justify-between gap-3">
             {/* Left: Mobile Menu + Current Page Title */}
             <div className="flex min-w-0 items-center gap-3">
@@ -482,11 +474,11 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             onClick={() => handleNav('dashboard')}
           />
           <MobileTab
-            icon={CalendarClock}
-            label="Queue"
-            badge={scheduleCount > 0 ? String(scheduleCount) : undefined}
-            active={activeTab === 'scheduler'}
-            onClick={() => handleNav('scheduler')}
+            icon={Facebook}
+            label="Pages"
+            badge={selectedFbPageCount > 0 ? String(selectedFbPageCount) : undefined}
+            active={false}
+            onClick={onOpenConnectFb}
           />
 
           {/* Center floating Post PE button */}
@@ -495,7 +487,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="New Post PE Carousel"
-              className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#062592] via-[#1d4ed8] to-[#dc0e28] text-white shadow-xl shadow-blue-900/40 ring-4 ring-white transition active:scale-95 dark:ring-[#080d1a]"
+              className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-xl shadow-blue-600/35 ring-4 ring-white transition active:scale-95 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
             </button>
