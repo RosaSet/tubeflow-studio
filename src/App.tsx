@@ -247,7 +247,8 @@ export default function App() {
   }, []);
 
   const openComposer = (toolName: string, platform: string) => {
-    if (toolName.toLowerCase().includes('video carousel')) {
+    const lower = toolName.toLowerCase();
+    if (lower.includes('video carousel') || lower.includes('post pe') || lower.includes('carousel (post pe)')) {
       setPeStudioOpen(true);
       return;
     }
@@ -269,12 +270,12 @@ export default function App() {
     setModal({ kind: 'none' });
     setFbModalOpen(false);
     setCmdOpen(false);
-    notify('You have been signed out.');
+    notify('អ្នកបានចាកចេញពីគណនីដោយជោគជ័យ។');
   };
 
   const handleRequestConnectFb = () => {
     if (!user) {
-      notify('Please Login or Create Account first to connect Facebook!');
+      notify('សូមចូលគណនី ឬបង្កើតគណនីជាមុនសិន ដើម្បីភ្ជាប់ Facebook!');
       setAuthModalOpen(true);
       return;
     }
@@ -286,7 +287,7 @@ export default function App() {
     // Not connected yet → jump straight into Facebook OAuth (same on phone & computer, no extra login panel)
     const appId = getSavedMetaAppId();
     if (/^\d{6,25}$/.test(appId)) {
-      notify('Opening Facebook...');
+      notify('កំពុងបើកការភ្ជាប់ Facebook...');
       window.location.href = buildFacebookOAuthUrl(appId);
       return;
     }
@@ -363,11 +364,11 @@ export default function App() {
                   <div className="border-t border-slate-900/[0.06] bg-white/95 p-3.5 dark:border-white/[0.08] dark:bg-[#0d1221]">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                        {user ? `Hi, ${user.name.split(' ')[0]} 👋` : 'Welcome to TubeFlow 👋'}
+                        {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សូមស្វាគមន៍មកកាន់ TubeFlow 👋'}
                       </p>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                        Post PE Ready
+                        រួចរាល់សម្រាប់ Post PE
                       </span>
                     </div>
 
@@ -386,7 +387,7 @@ export default function App() {
                               {fbConnection.profileName}
                             </span>
                             <span className="block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                              {selectedFbPageCount} Pages ready to post
+                              បានភ្ជាប់ {selectedFbPageCount} ផេក រួចរាល់សម្រាប់ផុស
                             </span>
                           </span>
                         </span>
@@ -399,7 +400,7 @@ export default function App() {
                         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2563eb] py-3 text-sm font-extrabold text-white shadow-md shadow-blue-600/25 transition active:scale-[0.99]"
                       >
                         <Facebook className="h-4 w-4" />
-                        <span>{user ? 'Connect Facebook' : 'Create Account / Login'}</span>
+                        <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី / បង្កើតគណនីថ្មី'}</span>
                       </button>
                     )}
                   </div>
@@ -409,9 +410,9 @@ export default function App() {
                 <div className="grid grid-cols-4 gap-2.5">
                   {[
                     { label: 'Post PE', icon: Layers, tone: 'from-[#062592] to-[#dc0e28]', action: () => setPeStudioOpen(true) },
-                    { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('Reels', 'Facebook Pages') },
-                    { label: 'Photo', icon: ImageIcon, tone: 'from-cyan-500 to-blue-600', action: () => openComposer('Photos', 'Facebook Pages') },
-                    { label: 'Text', icon: PenSquare, tone: 'from-emerald-500 to-teal-600', action: () => openComposer('Text, Link', 'Facebook Pages') },
+                    { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('ផុស Reels', 'Facebook Pages') },
+                    { label: 'រូបភាព', icon: ImageIcon, tone: 'from-cyan-500 to-blue-600', action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages') },
+                    { label: 'អត្ថបទ', icon: PenSquare, tone: 'from-emerald-500 to-teal-600', action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages') },
                   ].map((q) => (
                     <button
                       key={q.label}
@@ -437,7 +438,7 @@ export default function App() {
                     className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
                     <div>
-                      <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Connected Pages</div>
+                      <div className="text-[10.5px] font-bold text-slate-500">ផេកដែលបានភ្ជាប់</div>
                       <div className="font-display text-xl font-extrabold text-blue-600 dark:text-blue-400">
                         {selectedFbPageCount}
                       </div>
@@ -450,7 +451,7 @@ export default function App() {
                     className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
                     <div>
-                      <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Auto Reply</div>
+                      <div className="text-[10.5px] font-bold text-slate-500">ឆ្លើយតបស្វ័យប្រវត្តិ</div>
                       <div className="font-display text-xl font-extrabold text-emerald-500">{activeRuleCount}</div>
                     </div>
                     <MessageCircleReply className="h-5 w-5 text-emerald-500" />
@@ -476,13 +477,13 @@ export default function App() {
                       <div>
                         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11.5px] font-semibold text-blue-100 backdrop-blur-md">
                           <span className="h-2 w-2 animate-pulse rounded-full bg-[#ff3b53]" />
-                          <span>TubeFlow Studio • Official Graph API v21.0</span>
+                          <span>TubeFlow Studio • ភ្ជាប់ផ្ទាល់ជាមួយ Meta API</span>
                         </div>
-                        <h1 className="font-display text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">
-                          Publish Video Carousels (Post PE) in One Click
+                        <h1 className="font-display text-2xl leading-snug font-extrabold tracking-tight sm:text-3xl">
+                          ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
                         </h1>
                         <p className="mt-2 text-sm text-blue-100/85">
-                          Paste any public video link to auto-extract HD streams &amp; captions, build swipeable Follow-CTA cards, and publish directly to your Facebook Pages.
+                          គ្រាន់តែបិទភ្ជាប់លីងវីដេអូ ប្រព័ន្ធនឹងទាញវីដេអូ HD + Caption អូតូ បង្កើត Card 1 វីដេអូ &amp; Card 2 រូបភាព មានប៊ូតុង Follow ហើយផុស ឬកំណត់ម៉ោងផុសចូលផេកភ្លាម។
                         </p>
                       </div>
 
@@ -493,7 +494,7 @@ export default function App() {
                           className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#dc0e28] to-[#f43f5e] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-rose-900/40 transition hover:-translate-y-0.5 hover:brightness-110"
                         >
                           <Layers className="h-4 w-4" />
-                          <span>Open Post PE Studio</span>
+                          <span>បើកផ្ទាំងផុស Post PE</span>
                           <ArrowRight className="h-4 w-4" />
                         </button>
 
@@ -505,8 +506,8 @@ export default function App() {
                           <Facebook className="h-4 w-4 text-sky-300" />
                           <span>
                             {fbConnection
-                              ? `${fbConnection.profileName} (${selectedFbPageCount} Pages)`
-                              : 'Connect Facebook Pages'}
+                              ? `${fbConnection.profileName} (${selectedFbPageCount} ផេក)`
+                              : 'ភ្ជាប់គណនី Facebook'}
                           </span>
                         </button>
                       </div>
@@ -531,10 +532,10 @@ export default function App() {
                     className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
                   >
                     <div>
-                      <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        Facebook Pages
+                      <span className="text-[11px] font-bold text-slate-500">
+                        ផេក Facebook ដែលបានភ្ជាប់
                       </span>
-                      <div className="font-display mt-1 text-2xl font-extrabold">{selectedFbPageCount}</div>
+                      <div className="font-display mt-1 text-2xl font-extrabold">{selectedFbPageCount} ផេក</div>
                     </div>
                     <span
                       className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
@@ -543,7 +544,7 @@ export default function App() {
                           : 'bg-[#1877F2] text-white'
                       }`}
                     >
-                      {fbConnection ? 'Live' : user ? 'Connect' : 'Login'}
+                      {fbConnection ? 'កំពុងដំណើរការ' : user ? 'ភ្ជាប់ឥឡូវ' : 'ចូលគណនី'}
                     </span>
                   </button>
 
@@ -553,11 +554,11 @@ export default function App() {
                     className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
                   >
                     <div>
-                      <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        Post PE Studio
+                      <span className="text-[11px] font-bold text-slate-500">
+                        ឧបករណ៍ផុស Post PE
                       </span>
                       <div className="font-display mt-1 text-2xl font-extrabold text-blue-600 dark:text-blue-400">
-                        10 Formats
+                        ១០ ប្រភេទ
                       </div>
                     </div>
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb]/20 to-[#f43f5e]/20 text-blue-500">
@@ -571,11 +572,11 @@ export default function App() {
                     className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
                   >
                     <div>
-                      <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        Auto Reply Rules
+                      <span className="text-[11px] font-bold text-slate-500">
+                        ច្បាប់ឆ្លើយតបស្វ័យប្រវត្តិ
                       </span>
                       <div className="font-display mt-1 text-2xl font-extrabold text-emerald-500">
-                        {activeRuleCount}
+                        {activeRuleCount} កំពុងបើក
                       </div>
                     </div>
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
@@ -590,10 +591,10 @@ export default function App() {
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-extrabold tracking-tight">
-                      Facebook Page Studio
+                      ឧបករណ៍ផុសចូលផេក Facebook
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Choose a publishing format to post directly to your connected Pages
+                      ជ្រើសរើសទម្រង់ផុស ដើម្បីផុស ឬកំណត់ម៉ោងផុសចូលផេកដែលបានភ្ជាប់ដោយផ្ទាល់
                     </p>
                   </div>
 
@@ -601,9 +602,9 @@ export default function App() {
                   <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-900/10 bg-slate-100 p-1 dark:border-slate-400/15 dark:bg-[#080c17]">
                     {(
                       [
-                        { id: 'all', label: 'All (10)' },
-                        { id: 'video', label: 'Video & Reels' },
-                        { id: 'photo', label: 'Photo & Text' },
+                        { id: 'all', label: 'ទាំងអស់ (10)' },
+                        { id: 'video', label: 'វីដេអូ & Reels' },
+                        { id: 'photo', label: 'រូបភាព & អត្ថបទ' },
                         { id: 'live', label: 'Live & Stories' },
                       ] as const
                     ).map((cat) => (
@@ -664,14 +665,14 @@ export default function App() {
                   <div className="mb-4 flex items-center justify-between">
                     <div>
                       <h2 className="font-display text-lg font-extrabold tracking-tight">
-                        Cross-Platform Channels
+                        បណ្ដាញសង្គមផ្សេងៗ
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Distribute Shorts, Reels, Carousels &amp; Threads across your networks
+                        ចែកចាយវីដេអូ Shorts, Reels, រូបភាព និងអត្ថបទទៅកាន់បណ្ដាញសង្គមផ្សេងទៀត
                       </p>
                     </div>
                     <span className="rounded-full border border-slate-900/10 bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500 dark:border-slate-400/15 dark:bg-white/[0.04]">
-                      4 Networks
+                      ៤ បណ្ដាញ
                     </span>
                   </div>
 
@@ -717,10 +718,10 @@ export default function App() {
                 <div className="flex flex-col justify-between rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 xl:col-span-4 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
                   <div className="mb-4">
                     <h2 className="font-display text-lg font-extrabold tracking-tight">
-                      Automation &amp; Cleanup
+                      ស្វ័យប្រវត្តិកម្ម និងគ្រប់គ្រងផុស
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Save hours with smart scheduling &amp; auto-replies
+                      សន្សំសំចៃពេលវេលាជាមួយការលុបផុស និងឆ្លើយតបស្វ័យប្រវត្តិ
                     </p>
                   </div>
 
@@ -735,13 +736,13 @@ export default function App() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">Delete Posts</span>
+                          <span className="text-sm font-bold">លុបផុសចាស់ៗ</span>
                           <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-bold text-rose-500">
-                            Bulk
+                            រហ័ស
                           </span>
                         </div>
                         <p className="mt-0.5 truncate text-xs text-slate-500">
-                          Remove expired promos fast
+                          លុបផុសផ្សព្វផ្សាយចាស់ៗចេញពីផេកបានលឿន
                         </p>
                       </div>
                       <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-rose-500" />
@@ -757,13 +758,13 @@ export default function App() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">Auto Reply Comments</span>
+                          <span className="text-sm font-bold">ឆ្លើយតប Comment ស្វ័យប្រវត្តិ</span>
                           <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold text-emerald-500">
-                            {activeRuleCount} On
+                            {activeRuleCount} កំពុងបើក
                           </span>
                         </div>
                         <p className="mt-0.5 truncate text-xs text-slate-500">
-                          Keyword comment &amp; DM bot
+                          ឆ្លើយតប Comment និងផ្ញើសារតាមពាក្យគន្លឹះអូតូ
                         </p>
                       </div>
                       <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
@@ -805,38 +806,38 @@ export default function App() {
                 </span>
               </div>
               <button type="button" onClick={() => setActiveTab('pricing')} className="hover:text-indigo-500">
-                Pricing
+                តម្លៃកញ្ចប់
               </button>
               <button type="button" onClick={() => setActiveTab('contact')} className="hover:text-indigo-500">
-                Contact
+                ទំនាក់ទំនង
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setModal({
                     kind: 'legal',
-                    title: 'Terms of Service',
+                    title: 'លក្ខខណ្ឌប្រើប្រាស់',
                     content:
-                      'TubeFlow Studio provides multi-channel social scheduling and publishing tools in compliance with Meta and platform APIs.',
+                      'TubeFlow Studio ផ្ដល់សេវាកម្មផុស និងកំណត់ម៉ោងផុសទៅកាន់ផេក Facebook ដោយអនុលោមតាមគោលការណ៍ផ្លូវការរបស់ Meta API។',
                   })
                 }
                 className="hover:text-indigo-500"
               >
-                Terms
+                លក្ខខណ្ឌ
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setModal({
                     kind: 'legal',
-                    title: 'Privacy Policy',
+                    title: 'គោលការណ៍ឯកជនភាព',
                     content:
-                      'Your Facebook OAuth tokens and connected Page credentials stay encrypted and are never shared with third parties.',
+                      'ទិន្នន័យភ្ជាប់ Facebook និងផេករបស់អ្នកត្រូវបានការពារសុវត្ថិភាព និងមិនត្រូវបានចែករំលែកទៅភាគីទី ៣ ឡើយ។',
                   })
                 }
                 className="hover:text-indigo-500"
               >
-                Privacy
+                ឯកជនភាព
               </button>
             </div>
           </div>

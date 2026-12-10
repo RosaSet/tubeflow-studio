@@ -78,8 +78,8 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
   let content: React.ReactNode = null;
 
   if (modal.kind === 'composer') {
-    eyebrow = `${modal.platform.toUpperCase()} • COMPOSER`;
-    title = `Publish ${modal.toolName}`;
+    eyebrow = `${modal.platform} • ផ្ទាំងផុស`;
+    title = `ផុស៖ ${modal.toolName}`;
     content = (
       <form
         onSubmit={async (e) => {
@@ -113,11 +113,14 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
 
             setPublishing(true);
             const toolLower = modal.toolName.toLowerCase();
-            const publishKind = toolLower.includes('photo')
-              ? 'photo'
-              : toolLower.includes('video') || toolLower.includes('reel')
-              ? 'video'
-              : 'text';
+            const publishKind =
+              toolLower.includes('photo') || modal.toolName.includes('រូបភាព')
+                ? 'photo'
+                : toolLower.includes('video') ||
+                  toolLower.includes('reel') ||
+                  modal.toolName.includes('វីដេអូ')
+                ? 'video'
+                : 'text';
 
             const okPages: { pageName: string; postUrl: string }[] = [];
             const errs: string[] = [];
@@ -172,40 +175,40 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
       >
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Post Title / Caption
+            ខ្លឹមសារផុស (Caption)
           </label>
           <textarea
             rows={3}
             required
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            placeholder="Write your caption, hashtags, or CTA copy..."
+            placeholder="សរសេរខ្លឹមសារផុស, Hashtags ឬសារផ្សព្វផ្សាយរបស់អ្នក..."
             className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
           />
         </div>
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Media URL or Video Clone Link (Optional)
+            លីងរូបភាព ឬវីដេអូ (ស្រេចចិត្ត)
           </label>
           <input
             type="text"
             value={mediaUrl}
             onChange={(e) => setMediaUrl(e.target.value)}
-            placeholder="https://youtube.com/watch?v=... or media link"
+            placeholder="https://... លីងវីដេអូ ឬរូបភាព"
             className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
           />
         </div>
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Select Target Destinations
+            ជ្រើសរើសផេកគោលដៅ
           </label>
           {!fbConnection ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-blue-500/45 bg-blue-500/[0.07] p-3.5">
               <div className="text-xs text-slate-600 dark:text-slate-300">
-                <strong className="block text-slate-900 dark:text-white">Connect Facebook First</strong>
-                Link your Facebook account to load and select Pages.
+                <strong className="block text-slate-900 dark:text-white">សូមភ្ជាប់ Facebook ជាមុនសិន</strong>
+                ភ្ជាប់គណនី Facebook ដើម្បីទាញបញ្ជីផេកសម្រាប់ផុស។
               </div>
               <button
                 type="button"
@@ -213,7 +216,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#1877F2] px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 hover:bg-[#166fe5]"
               >
                 <Facebook className="h-3.5 w-3.5" />
-                <span>Connect Facebook</span>
+                <span>ភ្ជាប់ Facebook</span>
               </button>
             </div>
           ) : (
@@ -244,7 +247,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <CalendarClock className="h-3.5 w-3.5 text-blue-500" />
-                Publishing Time
+                ពេលវេលាផុស
               </span>
               <div className="inline-flex rounded-lg border border-slate-900/10 bg-white p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-[#0d1221]">
                 <button
@@ -256,7 +259,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                       : 'text-slate-500'
                   }`}
                 >
-                  Now
+                  ផុសឥឡូវ
                 </button>
                 <button
                   type="button"
@@ -267,7 +270,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                       : 'text-slate-500'
                   }`}
                 >
-                  Schedule
+                  កំណត់ម៉ោង
                 </button>
               </div>
             </div>
@@ -285,7 +288,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
         {publishing && (
           <div className="flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Processing &amp; publishing to Facebook Page...</span>
+            <span>កំពុងដំណើរការផុសចូលផេក Facebook...</span>
           </div>
         )}
 
@@ -293,7 +296,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
           <div className="space-y-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs">
             <div className="flex items-center gap-2 font-bold text-emerald-600 dark:text-emerald-300">
               <CheckCircle2 className="h-4 w-4" />
-              <span>Already Posted to Facebook!</span>
+              <span>{publishMode === 'schedule' ? 'បានកំណត់ម៉ោងផុសជោគជ័យ!' : 'បានផុសចូលផេក Facebook រួចរាល់!'}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {publishDoneLinks.map((item) => (
@@ -304,7 +307,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 font-semibold text-white hover:bg-emerald-500"
                 >
-                  View on {item.pageName} →
+                  មើលលើផេក {item.pageName} →
                 </a>
               ))}
             </div>

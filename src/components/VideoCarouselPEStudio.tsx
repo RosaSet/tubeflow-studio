@@ -606,14 +606,14 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
-                  Post Video Carousels
+                  ផុសវីដេអូ Carousel
                 </h2>
                 <span className="rounded-full bg-[#dc0e28]/15 px-2 py-0.5 text-[10.5px] font-bold text-[#dc0e28] dark:text-rose-400">
                   Post PE
                 </span>
               </div>
               <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
-                Paste a video link to process &amp; preview, capture frames for Card 2, or upload media directly
+                បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — Card 1 ជាវីដេអូ និង Card 2 ជារូបភាពដោយស្វ័យប្រវត្តិ
               </p>
             </div>
           </div>
@@ -638,7 +638,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            Edit Post PE
+            កែសម្រួល Post PE
           </button>
           <button
             type="button"
@@ -649,7 +649,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            Live FB Preview
+            មើលគំរូផុសជាក់ស្ដែង
           </button>
         </div>
 
@@ -667,8 +667,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             {/* Step 1: Connect Facebook -> Select Target Pages */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <label className="block text-xs font-bold tracking-wider text-slate-500 uppercase">
-                  1. Connect Facebook &amp; Select Pages
+                <label className="block text-xs font-bold text-slate-500">
+                  ១. ភ្ជាប់ Facebook និងជ្រើសរើសផេក
                 </label>
                 {fbConnection && (
                   <div className="flex items-center gap-2">
@@ -681,7 +681,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       }
                       className="text-[11px] font-semibold text-indigo-500 hover:underline"
                     >
-                      {selectedPages.length === fbPages.length ? 'Clear All' : 'Select All'}
+                      {selectedPages.length === fbPages.length ? 'ដកចេញទាំងអស់' : 'ជ្រើសទាំងអស់'}
                     </button>
                     <span className="text-slate-400">·</span>
                     <button
@@ -689,7 +689,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       onClick={onOpenConnectFb}
                       className="text-[11px] font-semibold text-slate-500 hover:text-indigo-500"
                     >
-                      Manage FB
+                      គ្រប់គ្រងផេក
                     </button>
                   </div>
                 )}
@@ -703,10 +703,10 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     </div>
                     <div>
                       <div className="text-sm font-bold text-slate-900 dark:text-white">
-                        Facebook Not Connected Yet
+                        មិនទាន់បានភ្ជាប់ Facebook ទេ
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        Connect your Facebook account first to select Pages for Post PE
+                        សូមភ្ជាប់គណនី Facebook ជាមុនសិន ដើម្បីជ្រើសរើសផេកផុស Post PE
                       </div>
                     </div>
                   </div>
@@ -716,7 +716,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#1877F2] px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/30 transition hover:bg-[#166fe5]"
                   >
                     <Facebook className="h-3.5 w-3.5" />
-                    <span>Connect Facebook</span>
+                    <span>ភ្ជាប់ Facebook</span>
                   </button>
                 </div>
               ) : (
@@ -783,13 +783,13 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 <div className="flex items-center gap-2">
                   <label
                     htmlFor="pe-caption"
-                    className="block text-xs font-bold tracking-wider text-slate-500 uppercase"
+                    className="block text-xs font-bold text-slate-500"
                   >
-                    2. Main Post Caption
+                    ២. ខ្លឹមសារផុស (Caption)
                   </label>
                   {captionAutoFilled && (
                     <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-500">
-                      Auto-filled from video
+                      បានទាញអូតូពីវីដេអូ
                     </span>
                   )}
                 </div>
@@ -800,7 +800,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     onChange={(e) => setAutoCaptionEnabled(e.target.checked)}
                     className="accent-indigo-500"
                   />
-                  <span>Auto Caption</span>
+                  <span>ទាញ Caption ស្វ័យប្រវត្តិ</span>
                 </label>
               </div>
               <textarea
@@ -819,8 +819,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             {/* Carousel Cards Tabs + Editor */}
             <div>
               <div className="mb-2.5 flex items-center justify-between">
-                <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                  3. Video Carousel Cards ({cards.length}/10)
+                <span className="text-xs font-bold text-slate-500">
+                  ៣. កាត Carousel ({cards.length}/10)
                 </span>
                 <button
                   type="button"
@@ -828,7 +828,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-500 hover:text-white dark:text-indigo-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add Card</span>
+                  <span>បន្ថែមកាត</span>
                 </button>
               </div>
 
@@ -853,7 +853,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       <Film className="h-3.5 w-3.5" />
                     )}
                     <span>
-                      Card {idx + 1} ({idx === 0 ? 'Video' : 'Image'})
+                      Card {idx + 1} ({idx === 0 ? 'វីដេអូ' : 'រូបភាព'})
                     </span>
                     {c.mediaKind !== 'none' && !c.processing && (
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -868,7 +868,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-violet-600 dark:text-violet-300">
-                        Editing Card #{activeCardIdx + 1}
+                        កែសម្រួល Card #{activeCardIdx + 1}
                       </span>
                       {activeCard.statusText && (
                         <span
@@ -888,7 +888,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500 hover:underline"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>Remove</span>
+                      <span>លុបកាត</span>
                     </button>
                   </div>
 
@@ -896,7 +896,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   {activeCardIdx >= 1 && (
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-2.5">
                       <span className="text-[11px] font-bold text-violet-600 dark:text-violet-300">
-                        Card #{activeCardIdx + 1} (Image):
+                        រូបភាព Card #{activeCardIdx + 1}:
                       </span>
                       <button
                         type="button"
@@ -904,11 +904,11 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         className="inline-flex items-center gap-1 rounded-lg bg-violet-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-violet-600"
                       >
                         <Camera className="h-3 w-3" />
-                        <span>Capture Image from Card 1</span>
+                        <span>ចាប់រូបភាពពី Card 1</span>
                       </button>
                       <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-violet-500/35 bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-500/15 dark:bg-white/10 dark:text-violet-200">
                         <Upload className="h-3 w-3" />
-                        <span>Upload Image</span>
+                        <span>Upload រូបភាព</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -937,7 +937,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                           processVideoLink(activeCard.id, activeCard.videoUrl);
                         }
                       }}
-                      placeholder="Paste Facebook / YouTube / TikTok / MP4 link..."
+                      placeholder="បិទភ្ជាប់លីង Facebook / YouTube / TikTok / MP4..."
                       className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
                     />
                     <button
@@ -951,7 +951,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       ) : (
                         <Sparkles className="h-3.5 w-3.5" />
                       )}
-                      <span>Process</span>
+                      <span>ទាញវីដេអូ</span>
                     </button>
                     <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-500/20 dark:text-indigo-300">
                       <Upload className="h-3.5 w-3.5" />
@@ -1114,9 +1114,9 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             {/* 4. Publish Timing: Publish Now vs Schedule Post */}
             <div className="space-y-2.5 rounded-2xl border border-slate-900/10 bg-slate-50/90 p-3.5 dark:border-white/10 dark:bg-[#0a101f]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-500 uppercase">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
                   <CalendarClock className="h-3.5 w-3.5 text-blue-500" />
-                  <span>4. Publishing Time</span>
+                  <span>៤. ពេលវេលាផុស</span>
                 </label>
                 <div className="inline-flex rounded-xl border border-slate-900/10 bg-white p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-[#111829]">
                   <button
@@ -1128,7 +1128,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                     }`}
                   >
-                    Publish Now
+                    ផុសឥឡូវ
                   </button>
                   <button
                     type="button"
@@ -1139,7 +1139,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                     }`}
                   >
-                    Schedule Post
+                    កំណត់ម៉ោងផុស
                   </button>
                 </div>
               </div>
@@ -1155,10 +1155,10 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   />
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[
-                      { label: '+15 min', mins: 15 },
-                      { label: '+1 hour', mins: 60 },
-                      { label: '+3 hours', mins: 180 },
-                      { label: 'Tomorrow 9AM', mins: -1 },
+                      { label: '+15 នាទី', mins: 15 },
+                      { label: '+1 ម៉ោង', mins: 60 },
+                      { label: '+3 ម៉ោង', mins: 180 },
+                      { label: 'ស្អែក 9ព្រឹក', mins: -1 },
                     ].map((preset) => (
                       <button
                         key={preset.label}
@@ -1180,7 +1180,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     ))}
                   </div>
                   <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                    Facebook schedules posts natively on your Page (must be at least 10 minutes ahead).
+                    កំណត់ម៉ោងផុសផ្ទាល់លើ Facebook Page (ត្រូវលើសពី ១០ នាទីទៅមុខ)។
                   </p>
                 </div>
               )}
@@ -1200,23 +1200,23 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>
-                    {publishMode === 'schedule' ? 'Scheduling' : 'Processing'} ({publishProgress}%)...
+                    {publishMode === 'schedule' ? 'កំពុងកំណត់ម៉ោងផុស' : 'កំពុងផុស'} ({publishProgress}%)...
                   </span>
                 </>
               ) : publishStage === 'posted' ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>{publishMode === 'schedule' ? 'Scheduled on Facebook ✓' : 'Already Posted ✓'}</span>
+                  <span>{publishMode === 'schedule' ? 'បានកំណត់ម៉ោងផុសរួចរាល់ ✓' : 'បានផុសជោគជ័យ ✓'}</span>
                 </>
               ) : publishMode === 'schedule' ? (
                 <>
                   <CalendarClock className="h-3.5 w-3.5" />
-                  <span>Schedule Post PE ({cards.length} Cards)</span>
+                  <span>កំណត់ម៉ោងផុស Post PE ({cards.length} កាត)</span>
                 </>
               ) : (
                 <>
                   <Send className="h-3.5 w-3.5" />
-                  <span>Publish Live to Page ({cards.length} Cards)</span>
+                  <span>ផុសចូលផេកឥឡូវ ({cards.length} កាត)</span>
                 </>
               )}
             </button>

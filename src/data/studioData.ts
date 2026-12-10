@@ -8,52 +8,52 @@ import type {
 } from '../types';
 
 export const PAGE_TOOLS: PageToolItem[] = [
-  { id: 'text-link', name: 'Text, Link', subtitle: 'Status & URL preview', accent: 'blue', iconKey: 'text' },
-  { id: 'photos', name: 'Photos', subtitle: 'Single or multi-album', accent: 'cyan', iconKey: 'photos' },
-  { id: 'videos', name: 'Videos', subtitle: 'HD upload & cloning', accent: 'indigo', iconKey: 'videos' },
-  { id: 'live-stream', name: 'Live Stream', subtitle: 'Pre-recorded RTMP live', accent: 'rose', iconKey: 'live' },
-  { id: 'video-carousel', name: 'Video Carousel (Post PE)', subtitle: 'Multi-video swipe + Follow CTA', accent: 'violet', iconKey: 'carousel' },
-  { id: 'video-cta', name: 'Video CTA', subtitle: 'Video with action button', accent: 'blue', iconKey: 'videoCta' },
-  { id: 'photo-cta', name: 'Photo CTA', subtitle: 'Clickable promo card', accent: 'sky', iconKey: 'photoCta' },
-  { id: 'reels', name: 'Reels', subtitle: 'Vertical 9:16 short video', accent: 'fuchsia', iconKey: 'reels' },
-  { id: 'instant-exp', name: 'Instant Experience', subtitle: 'Full-screen mobile canvas', accent: 'amber', iconKey: 'instant' },
-  { id: 'stories', name: 'Stories', subtitle: '24h photo & video stories', accent: 'emerald', iconKey: 'stories' },
+  { id: 'video-carousel', name: 'វីដេអូ Carousel (Post PE)', subtitle: 'Card 1 វីដេអូ + Card 2 រូបភាព + ប៊ូតុង Follow', accent: 'violet', iconKey: 'carousel' },
+  { id: 'videos', name: 'ផុសវីដេអូ (Videos)', subtitle: 'បង្ហោះវីដេអូ HD ចូលផេកផ្ទាល់', accent: 'indigo', iconKey: 'videos' },
+  { id: 'reels', name: 'ផុស Reels', subtitle: 'វីដេអូខ្លីបញ្ឈរ 9:16', accent: 'fuchsia', iconKey: 'reels' },
+  { id: 'photos', name: 'ផុសរូបភាព (Photos)', subtitle: 'រូបភាពទោល ឬអាល់ប៊ុម', accent: 'cyan', iconKey: 'photos' },
+  { id: 'text-link', name: 'អត្ថបទ & លីង', subtitle: 'ផុសសារ និងភ្ជាប់លីងវេបសាយ', accent: 'blue', iconKey: 'text' },
+  { id: 'video-cta', name: 'វីដេអូមានប៊ូតុង CTA', subtitle: 'វីដេអូភ្ជាប់ប៊ូតុងចុចសកម្មភាព', accent: 'blue', iconKey: 'videoCta' },
+  { id: 'photo-cta', name: 'រូបភាពមានប៊ូតុង CTA', subtitle: 'កាតរូបភាពផ្សព្វផ្សាយចុចបាន', accent: 'sky', iconKey: 'photoCta' },
+  { id: 'stories', name: 'ផុស Stories', subtitle: 'រូបភាព និងវីដេអូ 24 ម៉ោង', accent: 'emerald', iconKey: 'stories' },
+  { id: 'live-stream', name: 'ផ្សាយផ្ទាល់ (Live)', subtitle: 'ផ្សាយផ្ទាល់វីដេអូតាម RTMP', accent: 'rose', iconKey: 'live' },
+  { id: 'instant-exp', name: 'Instant Experience', subtitle: 'ផ្ទាំងបង្ហាញពេញអេក្រង់ទូរស័ព្ទ', accent: 'amber', iconKey: 'instant' },
 ];
 
 export const SOCIAL_PLATFORMS: SocialPlatformItem[] = [
   {
     id: 'youtube',
     name: 'YouTube',
-    subtitle: 'Videos & Shorts',
+    subtitle: 'វីដេអូ និង Shorts',
     actions: [
-      { label: 'Videos', toolName: 'YouTube Videos', icon: 'video' },
+      { label: 'វីដេអូ', toolName: 'YouTube Videos', icon: 'video' },
       { label: 'Shorts', toolName: 'YouTube Shorts', icon: 'short' },
     ],
   },
   {
     id: 'tiktok',
     name: 'TikTok',
-    subtitle: 'Videos & Photos',
+    subtitle: 'វីដេអូ និង រូបភាព',
     actions: [
-      { label: 'Videos', toolName: 'TikTok Videos', icon: 'video' },
-      { label: 'Photo Carousel', toolName: 'TikTok Photo Carousel', icon: 'photo' },
+      { label: 'វីដេអូ', toolName: 'TikTok Videos', icon: 'video' },
+      { label: 'រូបភាព Carousel', toolName: 'TikTok Photo Carousel', icon: 'photo' },
     ],
   },
   {
     id: 'instagram',
     name: 'Instagram',
-    subtitle: 'Reels & Photos',
+    subtitle: 'Reels និង រូបភាព',
     actions: [
       { label: 'Reels', toolName: 'Instagram Reels', icon: 'reel' },
-      { label: 'Photos & Carousel', toolName: 'Instagram Photos & Carousel', icon: 'photo' },
+      { label: 'រូបភាព & Carousel', toolName: 'Instagram Photos & Carousel', icon: 'photo' },
     ],
   },
   {
     id: 'x',
     name: 'X (Twitter)',
-    subtitle: 'Posts & Threads',
+    subtitle: 'ផុស និង Threads',
     actions: [
-      { label: 'Posts & Media', toolName: 'X Posts & Media', icon: 'post' },
+      { label: 'ផុស & រូបភាព', toolName: 'X Posts & Media', icon: 'post' },
       { label: 'Threads', toolName: 'X Threads', icon: 'thread' },
     ],
   },

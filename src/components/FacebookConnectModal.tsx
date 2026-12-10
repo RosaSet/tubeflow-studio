@@ -68,7 +68,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
   const handleSaveSelectedPages = () => {
     if (!connection) return;
     if (draftSelectedIds.length === 0) {
-      setError('Please select at least 1 Facebook Page to use for posting.');
+      setError('សូមជ្រើសរើសយ៉ាងតិច ១ ផេក ដើម្បីប្រើសម្រាប់ផុស។');
       return;
     }
     setError('');
@@ -76,7 +76,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
       ...connection,
       selectedPageIds: draftSelectedIds,
     });
-    onNotify(`Saved ${draftSelectedIds.length} selected Facebook Page(s) for posting!`);
+    onNotify(`បានរក្សាទុក ${draftSelectedIds.length} ផេកសម្រាប់ផុស!`);
     onClose();
   };
 
@@ -147,10 +147,10 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
               </div>
               <div>
                 <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
-                  Facebook Accounts
+                  គណនី Facebook និងផេក
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Select which Pages to use for publishing
+                  ជ្រើសរើសផេកដែលអ្នកចង់ប្រើសម្រាប់ផុស Post PE
                 </p>
               </div>
             </div>
@@ -171,18 +171,18 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                     {connection.profileName}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-300">
-                    {connection.pages.length} Pages synced at {connection.connectedAt}
+                    បានទាញ {connection.pages.length} ផេក • {connection.connectedAt}
                   </div>
                 </div>
               </div>
               <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
-                Live
+                បានភ្ជាប់
               </span>
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                Select Pages ({draftSelectedIds.length}/{connection.pages.length})
+              <span className="text-xs font-bold text-slate-500">
+                ជ្រើសរើសផេក ({draftSelectedIds.length}/{connection.pages.length})
               </span>
               <button
                 type="button"
@@ -195,7 +195,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                 }
                 className="text-xs font-semibold text-indigo-500 hover:underline"
               >
-                {draftSelectedIds.length === connection.pages.length ? 'Clear All' : 'Select All'}
+                {draftSelectedIds.length === connection.pages.length ? 'ដកចេញទាំងអស់' : 'ជ្រើសទាំងអស់'}
               </button>
             </div>
 
@@ -242,7 +242,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                           : 'bg-slate-500/15 text-slate-500'
                       }`}
                     >
-                      {isSelected ? 'Selected' : 'Inactive'}
+                      {isSelected ? 'បានជ្រើស' : 'មិនប្រើ'}
                     </span>
                   </button>
                 );
@@ -259,7 +259,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 px-3.5 py-2 text-xs font-semibold text-rose-500 transition hover:bg-rose-500/10"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Disconnect</span>
+                <span>ផ្ដាច់ការភ្ជាប់</span>
               </button>
               <div className="flex gap-2">
                 <button
@@ -269,14 +269,14 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-slate-400/30 px-3.5 py-2 text-xs font-semibold hover:bg-slate-500/10 disabled:opacity-60"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  <span>Sync</span>
+                  <span>ទាញផេកថ្មី</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveSelectedPages}
-                  className="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/30 hover:brightness-110"
+                  className="rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/30 hover:brightness-110"
                 >
-                  Save Pages ({draftSelectedIds.length})
+                  រក្សាទុកផេក ({draftSelectedIds.length})
                 </button>
               </div>
             </div>
@@ -303,10 +303,10 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
 
             <div>
               <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
-                Connect with Facebook
+                ភ្ជាប់គណនី Facebook
               </h2>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                Sign in with Facebook to link your Pages and start publishing Video Carousels (Post PE) directly.
+                ចូលគណនី Facebook ដើម្បីជ្រើសរើសផេក និងផុសវីដេអូ Carousel (Post PE) ដោយផ្ទាល់។
               </p>
             </div>
 
