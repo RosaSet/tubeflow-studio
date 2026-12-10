@@ -42,6 +42,12 @@ import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
 import { ContactView, PricingView } from './components/SecondaryViews';
 import { AdminDashboard } from './components/AdminDashboard';
 import { PaywallModal } from './components/PaywallModal';
+import {
+  canUserAccessTier,
+  getRequiredTierForTool,
+  getTierBadgeLabel,
+  type PlanTierDef,
+} from './data/plansData';
 import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
@@ -180,6 +186,8 @@ export default function App() {
   const [peStudioOpen, setPeStudioOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
+  const [paywallRequiredTier, setPaywallRequiredTier] = useState<'standard' | 'advance' | 'professional'>('standard');
+  const [paywallInitialPlan, setPaywallInitialPlan] = useState<PlanTierDef | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [toolFilter, setToolFilter] = useState<ToolCategory>('all');
   const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') !== 'light');
@@ -286,24 +294,37 @@ export default function App() {
   const isPaidAccess = Boolean(user && (user.role === 'admin' || user.paid));
   const isLocked = !isPaidAccess;
 
-  const requirePaidAccess = (featureName: string, action: () => void) => {
-    if (isPaidAccess) {
+  const requirePaidAccess = (
+    featureName: string,
+    action: () => void,
+    requiredTier?: 'standard' | 'advance' | 'professional'
+  ) => {
+    const tier = requiredTier || getRequiredTierForTool(featureName);
+    if (canUserAccessTier(user, tier)) {
       action();
       return;
     }
     setPaywallFeature(featureName);
+    setPaywallRequiredTier(tier);
+    setPaywallInitialPlan(null);
     setPaywallOpen(true);
   };
 
   const openComposer = (toolName: string, platform: string) => {
-    requirePaidAccess(toolName, () => {
-      const lower = toolName.toLowerCase();
-      if (lower.includes('video carousel') || lower.includes('post pe') || lower.includes('carousel (post pe)')) {
-        setPeStudioOpen(true);
-        return;
-      }
-      setModal({ kind: 'composer', toolName, platform });
-    });
+    const requiredTier =
+      platform !== 'Facebook Pages' ? 'advance' : getRequiredTierForTool(toolName);
+    requirePaidAccess(
+      toolName,
+      () => {
+        const lower = toolName.toLowerCase();
+        if (lower.includes('video carousel') || lower.includes('post pe') || lower.includes('carousel (post pe)')) {
+          setPeStudioOpen(true);
+          return;
+        }
+        setModal({ kind: 'composer', toolName, platform });
+      },
+      requiredTier
+    );
   };
 
   const handleAuthSuccess = (nextUser: AuthUser, msg: string) => {
@@ -680,6 +701,8 @@ export default function App() {
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
                   {filteredPageTools.map((tool) => {
                     const isPE = tool.id === 'video-carousel';
+                    const requiredTier = getRequiredTierForTool(tool.id);
+                    const toolLocked = !canUserAccessTier(user, requiredTier);
                     return (
                       <button
                         key={tool.id}
@@ -691,10 +714,10 @@ export default function App() {
                             : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#11182c]/90 dark:hover:bg-[#16203a]'
                         }`}
                       >
-                        {isLocked ? (
+                        {toolLocked ? (
                           <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-[9px] font-extrabold text-amber-600 dark:text-amber-300">
                             <Lock className="h-2.5 w-2.5" />
-                            <span>ចាក់សោ</span>
+                            <span>{getTierBadgeLabel(requiredTier)}</span>
                           </span>
                         ) : isPE ? (
                           <span className="absolute top-2 right-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
@@ -837,7 +860,22 @@ export default function App() {
             </div>
           )}
 
-          {activeTab === 'pricing' && <PricingView onNotify={notify} />}
+          {activeTab === 'pricing' && (
+            <PricingView
+              user={user}
+              onSelectPlan={(plan) => {
+                if (!user) {
+                  setAuthModalOpen(true);
+                  notify('សូមចូលគណនី ឬបង្កើតគណនីជាមុនសិន ដើម្បីទូទាត់!');
+                  return;
+                }
+                setPaywallFeature('');
+                setPaywallRequiredTier(plan.id);
+                setPaywallInitialPlan(plan);
+                setPaywallOpen(true);
+              }}
+            />
+          )}
           {activeTab === 'contact' && <ContactView onNotify={notify} />}
           {activeTab === 'admin' && user?.role === 'admin' && (
             <AdminDashboard user={user} onNotify={notify} />
@@ -975,6 +1013,8 @@ export default function App() {
         onClose={() => setPaywallOpen(false)}
         user={user}
         lockedFeatureName={paywallFeature}
+        requiredTier={paywallRequiredTier}
+        initialPlan={paywallInitialPlan}
         onRequireLogin={() => setAuthModalOpen(true)}
         onUserUpdated={(updatedUser) => {
           setUser(updatedUser);

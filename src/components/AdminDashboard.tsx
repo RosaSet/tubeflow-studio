@@ -336,36 +336,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
 
               {u.role !== 'admin' && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {!u.paid ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busyId === u.id}
-                        onClick={() => handleSetAccess(u, true, 30, 'Pro Studio')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-500"
-                      >
-                        <Unlock className="h-3 w-3" />
-                        <span>បើក 30 ថ្ងៃ</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === u.id}
-                        onClick={() => handleSetAccess(u, true, 365, 'Pro Studio (1 ឆ្នាំ)')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-500"
-                      >
-                        <Unlock className="h-3 w-3" />
-                        <span>1 ឆ្នាំ</span>
-                      </button>
-                    </>
-                  ) : (
+                  <button
+                    type="button"
+                    disabled={busyId === u.id}
+                    onClick={() => handleSetAccess(u, true, 30, 'Standard ($3/ខែ)')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-slate-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-500"
+                  >
+                    <Unlock className="h-3 w-3" />
+                    <span>Standard $3</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === u.id}
+                    onClick={() => handleSetAccess(u, true, 30, 'Advance ($4/ខែ)')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#58b917] px-2.5 py-1.5 text-[11px] font-bold text-white hover:brightness-110"
+                  >
+                    <Unlock className="h-3 w-3" />
+                    <span>Advance $4</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === u.id}
+                    onClick={() => handleSetAccess(u, true, 30, 'Professional ($5/ខែ)')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#00a6d6] px-2.5 py-1.5 text-[11px] font-bold text-white hover:brightness-110"
+                  >
+                    <Unlock className="h-3 w-3" />
+                    <span>Pro $5</span>
+                  </button>
+                  {u.paid && (
                     <button
                       type="button"
                       disabled={busyId === u.id}
                       onClick={() => handleSetAccess(u, false)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-500/35 px-3 py-1.5 text-[11px] font-bold text-rose-500 hover:bg-rose-500/10"
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-500/35 px-2.5 py-1.5 text-[11px] font-bold text-rose-500 hover:bg-rose-500/10"
                     >
                       <Lock className="h-3 w-3" />
-                      <span>ចាក់សោវិញ</span>
+                      <span>ចាក់សោ</span>
                     </button>
                   )}
                   <button
@@ -377,7 +383,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
                     className="inline-flex items-center gap-1 rounded-xl border border-slate-400/30 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-blue-500 dark:text-slate-300"
                   >
                     <KeyRound className="h-3 w-3" />
-                    <span>ប្ដូរពាក្យសម្ងាត់</span>
+                    <span>ប្ដូរ Pass</span>
                   </button>
                 </div>
               )}

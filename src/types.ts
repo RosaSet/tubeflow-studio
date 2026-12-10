@@ -8,6 +8,7 @@ export interface AuthUser {
   email: string;
   initials: string;
   plan: string;
+  planTier?: 'free' | 'standard' | 'advance' | 'professional';
   role: UserRole;
   paid: boolean;
   paidUntil?: string | null;
@@ -22,6 +23,7 @@ export interface AdminUserRecord {
   role: UserRole;
   paid: boolean;
   plan: string;
+  planTier?: 'free' | 'standard' | 'advance' | 'professional';
   paidUntil: string | null;
   paymentStatus: 'none' | 'pending' | 'approved' | 'rejected';
   postsCount: number;

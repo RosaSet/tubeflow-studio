@@ -11,6 +11,8 @@ const TOKEN_SECRET =
 const DB_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DB_DIR, 'tubeflow-db.json');
 
+export type PlanTierKey = 'free' | 'standard' | 'advance' | 'professional';
+
 export interface StoredUser {
   id: string;
   name: string;
@@ -20,6 +22,7 @@ export interface StoredUser {
   role: 'admin' | 'user';
   paid: boolean;
   plan: string;
+  planTier?: PlanTierKey;
   paidUntil: string | null;
   paymentStatus: 'none' | 'pending' | 'approved' | 'rejected';
   postsCount: number;
@@ -186,6 +189,14 @@ function normalizeUserAccess(u: StoredUser): boolean {
   return false;
 }
 
+function inferTierFromPlanName(planName?: string): PlanTierKey {
+  const lower = (planName || '').toLowerCase();
+  if (lower.includes('professional') || lower.includes('$5')) return 'professional';
+  if (lower.includes('advance') || lower.includes('$4')) return 'advance';
+  if (lower.includes('standard') || lower.includes('$3')) return 'standard';
+  return 'standard';
+}
+
 export function toPublicUser(u: StoredUser, token?: string) {
   return {
     id: u.id,
@@ -193,6 +204,7 @@ export function toPublicUser(u: StoredUser, token?: string) {
     email: u.email,
     initials: deriveInitials(u.name),
     plan: u.plan,
+    planTier: u.role === 'admin' ? 'professional' : u.paid ? u.planTier || inferTierFromPlanName(u.plan) : 'free',
     role: u.role,
     paid: u.role === 'admin' ? true : u.paid,
     paidUntil: u.paidUntil,
@@ -209,6 +221,7 @@ export function toAdminUserRow(u: StoredUser) {
     role: u.role,
     paid: u.role === 'admin' ? true : u.paid,
     plan: u.plan,
+    planTier: u.role === 'admin' ? 'professional' : u.paid ? u.planTier || inferTierFromPlanName(u.plan) : 'free',
     paidUntil: u.paidUntil,
     paymentStatus: u.paymentStatus,
     postsCount: u.postsCount || 0,
@@ -402,13 +415,16 @@ export function adminUpdateUserSubscription(
   if (opts.paid) {
     const days = Math.max(1, Number(opts.durationDays) || 30);
     const until = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    const tier = inferTierFromPlanName(opts.plan);
     target.paid = true;
-    target.plan = opts.plan || `Pro Studio (${days} ថ្ងៃ)`;
+    target.planTier = tier;
+    target.plan = opts.plan || `Standard ($3/ខែ)`;
     target.paidUntil = until;
     target.paymentStatus = 'approved';
     pushActivity(db, adminUser.email, adminUser.name, 'Admin បើកសិទ្ធិប្រើប្រាស់', `${target.email} → ${target.plan}`);
   } else {
     target.paid = false;
+    target.planTier = 'free';
     target.plan = 'ត្រូវបានចាក់សោ (មិនទាន់ទូទាត់)';
     target.paidUntil = null;
     pushActivity(db, adminUser.email, adminUser.name, 'Admin ចាក់សោគណនី', target.email);
@@ -437,7 +453,8 @@ export function adminReviewPaymentRequest(
     if (decision === 'approved') {
       const until = new Date(Date.now() + payment.durationDays * 24 * 60 * 60 * 1000).toISOString();
       target.paid = true;
-      target.plan = `${payment.planName} (${payment.durationDays} ថ្ងៃ)`;
+      target.planTier = inferTierFromPlanName(payment.planName);
+      target.plan = `${payment.planName} (${payment.amount})`;
       target.paidUntil = until;
       target.paymentStatus = 'approved';
       pushActivity(
