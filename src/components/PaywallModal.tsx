@@ -22,7 +22,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
-  Upload,
   X,
   Zap,
 } from 'lucide-react';
@@ -277,11 +276,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTierDef | null>(initialPlan || null);
   const [payMethod, setPayMethod] = useState<'aba' | 'khqr'>('aba');
-  const [note, setNote] = useState('');
-  const [slipDataUrl, setSlipDataUrl] = useState('');
-  const [slipName, setSlipName] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [autoUnlocked, setAutoUnlocked] = useState(false);
@@ -290,7 +284,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   React.useEffect(() => {
     if (open) {
       setSelectedPlan(initialPlan || null);
-      setSubmitted(false);
       setAutoUnlocked(false);
       setRefCode('');
     }
@@ -298,7 +291,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   // Create payment intent & poll every 4s for instant Auto-Unlock via ABA Telegram Webhook
   React.useEffect(() => {
-    if (!open || !selectedPlan || !user?.token || submitted || autoUnlocked) return;
+    if (!open || !selectedPlan || !user?.token || autoUnlocked) return;
     let cancelled = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -339,7 +332,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       cancelled = true;
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [open, selectedPlan, user?.token, submitted, autoUnlocked, onUserUpdated, onNotify]);
+  }, [open, selectedPlan, user?.token, autoUnlocked, onUserUpdated, onNotify]);
 
   if (!open) return null;
 
@@ -351,59 +344,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       return;
     }
     setSelectedPlan(plan);
-    setSubmitted(false);
-  };
-
-  const handleUploadSlip = (file?: File) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      onNotify('សូមជ្រើសរើសរូបភាពវិក្កយបត្រ (.jpg / .png)!');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setSlipDataUrl(reader.result);
-        setSlipName(file.name);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmitPayment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user?.token || !selectedPlan) return;
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/payment/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${user.token}`,
-        },
-        body: JSON.stringify({
-          planName: selectedPlan.name,
-          amount: `$${selectedPlan.priceMonthly}`,
-          durationDays: 30,
-          note: `[${payMethod === 'aba' ? 'ABA' : 'KHQR Bakong'}] ${note.trim()}`.trim(),
-          slipDataUrl,
-        }),
-      });
-      const data = (await res.json()) as { ok?: boolean; user?: AuthUser; error?: string };
-      if (!res.ok || !data.ok) {
-        onNotify(data.error || 'មិនអាចផ្ញើវិក្កយបត្របានទេ។');
-        return;
-      }
-      if (data.user) {
-        onUserUpdated(data.user);
-      }
-      setSubmitted(true);
-      onNotify('បានផ្ញើវិក្កយបត្រជោគជ័យ! Admin នឹងពិនិត្យ និងបើកសិទ្ធិជូនភ្លាមៗ។');
-    } catch {
-      onNotify('មានបញ្ហាការតភ្ជាប់ សូមព្យាយាមម្ដងទៀត។');
-    } finally {
-      setSubmitting(false);
-    }
+    setAutoUnlocked(false);
   };
 
   return (
@@ -492,27 +433,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 ចាប់ផ្ដើមផុសឥឡូវ →
               </button>
             </div>
-          ) : submitted ? (
-            <div className="space-y-4 py-6 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-                <CheckCircle2 className="h-8 w-8" />
-              </div>
-              <h3 className="font-display text-xl font-extrabold">បានផ្ញើវិក្កយបត្រជោគជ័យ!</h3>
-              <p className="mx-auto max-w-md text-xs text-slate-400">
-                Admin កំពុងពិនិត្យវិក្កយបត្រកញ្ចប់ <strong className="text-white">{selectedPlan.name}</strong> (
-                {selectedPlan.priceLabel}) របស់អ្នក។ ពេល Admin ចុចអនុម័ត មុខងារក្នុងកញ្ចប់{' '}
-                {selectedPlan.name} នឹងបើកដំណើរការភ្លាម!
-              </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-6 py-2.5 text-xs font-bold text-white"
-              >
-                យល់ព្រម
-              </button>
-            </div>
           ) : (
-            <form onSubmit={handleSubmitPayment} className="space-y-5">
+            <div className="mx-auto max-w-xl space-y-5">
               {/* Top Order Summary + Auto-Unlock Live Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3">
                 <button
@@ -614,9 +536,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 </button>
               </div>
 
-              {/* 2-Column Checkout Body */}
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                {/* Left: Dynamic ABA (Direct Button Only) or KHQR Bakong Card */}
+              {/* Centered Checkout Card (Auto-Unlock Mode) */}
+              <div className="mx-auto max-w-md">
                 {payMethod === 'aba' ? (
                   <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-[22px] border border-[#00a8d6]/30 bg-gradient-to-br from-[#003147] via-[#004f6e] to-[#002238] p-6 text-center text-white shadow-xl">
                     <div
@@ -711,64 +632,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </div>
                 )}
 
-                {/* Right: Upload Slip & Confirm */}
-                <div className="flex flex-col justify-between space-y-4 rounded-[22px] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-                  <div className="space-y-4">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-200">
-                        ១. Upload រូបវិក្កយបត្របាញ់លុយ ({payMethod === 'aba' ? 'ABA Slip' : 'KHQR Slip'})
-                      </label>
-                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-400/35 bg-blue-500/[0.07] p-5 text-center transition hover:border-blue-400/60 hover:bg-blue-500/12">
-                        {slipDataUrl ? (
-                          <img src={slipDataUrl} alt="Payment Slip" className="max-h-36 rounded-xl object-contain" />
-                        ) : (
-                          <>
-                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/20 text-sky-400">
-                              <Upload className="h-5 w-5" />
-                            </span>
-                            <span className="text-xs font-bold text-sky-300">
-                              ចុចជ្រើសរូបវិក្កយបត្រ (.jpg / .png)
-                            </span>
-                            <span className="text-[10.5px] text-slate-400">
-                              ក្រោយបាញ់លុយរួច ភ្ជាប់រូបវិក្កយបត្រនៅទីនេះ
-                            </span>
-                          </>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handleUploadSlip(e.target.files?.[0])}
-                        />
-                      </label>
-                      {slipName && <p className="mt-1.5 text-[11px] font-semibold text-emerald-400">✓ {slipName}</p>}
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-200">
-                        ២. លេខទូរស័ព្ទ / Telegram របស់អ្នក (ស្រេចចិត្ត)
-                      </label>
-                      <input
-                        type="text"
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        placeholder="ឧ. 088 xxx xxxx ឬ @username"
-                        className="w-full rounded-xl border border-white/15 bg-[#0b1020] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3.5 text-xs font-extrabold text-white shadow-lg shadow-blue-600/35 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
-                  >
-                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                    <span>បញ្ជាក់ការទូទាត់ &amp; បើកកញ្ចប់ {selectedPlan.name}</span>
-                  </button>
-                </div>
               </div>
-            </form>
+
+              {/* Live Auto-Unlock Waiting Indicator */}
+              <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3 text-center text-xs font-semibold text-emerald-300">
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-400" />
+                <span>
+                  កំពុងរង់ចាំការទូទាត់ពី ABA... ពេលបាញ់លុយរួច ប្រព័ន្ធនឹងដោះសោអូតូក្នុង ២ វិនាទី ⚡
+                </span>
+              </div>
+            </div>
           )}
         </div>
       </div>
