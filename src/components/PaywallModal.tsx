@@ -5,6 +5,7 @@ import {
   Clapperboard,
   Clock,
   Copy,
+  ExternalLink,
   Facebook,
   Film,
   Flag,
@@ -275,12 +276,14 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   onNotify,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTierDef | null>(initialPlan || null);
+  const [payMethod, setPayMethod] = useState<'aba' | 'khqr'>('aba');
   const [note, setNote] = useState('');
   const [slipDataUrl, setSlipDataUrl] = useState('');
   const [slipName, setSlipName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
+  const [copiedAcc, setCopiedAcc] = useState(false);
 
   React.useEffect(() => {
     if (open) {
@@ -333,7 +336,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           planName: selectedPlan.name,
           amount: `$${selectedPlan.priceMonthly}`,
           durationDays: 30,
-          note: note.trim(),
+          note: `[${payMethod === 'aba' ? 'ABA' : 'KHQR Bakong'}] ${note.trim()}`.trim(),
           slipDataUrl,
         }),
       });
@@ -440,95 +443,256 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmitPayment} className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {/* Left: ABA KHQR Card */}
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-blue-500/25 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#1e1b4b] p-5 text-center text-white">
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-extrabold tracking-wider">
+            <form onSubmit={handleSubmitPayment} className="space-y-5">
+              {/* Top Order Summary + Back Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlan(null)}
+                  className="text-xs font-bold text-sky-400 hover:underline"
+                >
+                  ← ប្ដូរកញ្ចប់ផ្សេង
+                </button>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-slate-400">កញ្ចប់ដែលបានជ្រើស៖</span>
+                  <span className="rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-3 py-0.5 font-extrabold text-white">
+                    {selectedPlan.name} • ${selectedPlan.priceMonthly}.00 / 30 ថ្ងៃ
+                  </span>
+                </div>
+              </div>
+
+              {/* Payment Method Selector Buttons: Pay with ABA | Pay with KHQR (Bakong) */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayMethod('aba');
+                    setQrImgFailed(false);
+                  }}
+                  className={`group flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition active:scale-[0.99] ${
+                    payMethod === 'aba'
+                      ? 'border-[#0099cc] bg-gradient-to-r from-[#004e6b]/60 to-[#007399]/35 shadow-lg shadow-cyan-950/50 ring-1 ring-[#00b4e6]/50'
+                      : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                  }`}
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#005f7f] font-display text-xs font-extrabold tracking-tight text-white shadow-md ring-1 ring-white/15">
+                    ABA
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-extrabold text-white">Pay with ABA</div>
+                    <div className="truncate text-[11px] text-sky-200/80">
+                      បើក ABA Mobile ឬផ្ទេរចូលគណនីផ្ទាល់
+                    </div>
+                  </div>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      payMethod === 'aba'
+                        ? 'border-sky-400 bg-sky-400 text-slate-950'
+                        : 'border-white/25'
+                    }`}
+                  >
+                    {payMethod === 'aba' && <Check className="h-3 w-3 stroke-[3]" />}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayMethod('khqr');
+                    setQrImgFailed(false);
+                  }}
+                  className={`group flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition active:scale-[0.99] ${
+                    payMethod === 'khqr'
+                      ? 'border-[#e1232e] bg-gradient-to-r from-[#7f131b]/60 to-[#e1232e]/25 shadow-lg shadow-rose-950/50 ring-1 ring-[#e1232e]/50'
+                      : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                  }`}
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e1232e] font-display text-[11px] font-extrabold tracking-wide text-white shadow-md ring-1 ring-white/15">
                     KHQR
                   </span>
-                  <span className="text-xs font-bold text-blue-100">ABA BANK • SET ROSA</span>
-                </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-extrabold text-white">Pay with KHQR (Bakong)</div>
+                    <div className="truncate text-[11px] text-rose-100/80">
+                      ស្កេនបានគ្រប់ធនាគារ (ABA, ACLEDA, Wing, Bakong)
+                    </div>
+                  </div>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      payMethod === 'khqr'
+                        ? 'border-rose-400 bg-rose-500 text-white'
+                        : 'border-white/25'
+                    }`}
+                  >
+                    {payMethod === 'khqr' && <Check className="h-3 w-3 stroke-[3]" />}
+                  </span>
+                </button>
+              </div>
 
-                {!qrImgFailed ? (
-                  <img
-                    src="/aba-khqr.png"
-                    alt="ABA KHQR SET ROSA"
-                    onError={() => setQrImgFailed(true)}
-                    className="h-52 w-52 rounded-2xl bg-white object-contain p-2 shadow-xl"
-                  />
+              {/* 2-Column Checkout Body */}
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {/* Left: Dynamic ABA or KHQR Bakong Card */}
+                {payMethod === 'aba' ? (
+                  <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-[22px] border border-[#00a8d6]/30 bg-gradient-to-br from-[#003147] via-[#004f6e] to-[#002238] p-5 text-center text-white shadow-xl">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-sky-400/20 blur-3xl"
+                    />
+                    <div className="relative z-10 flex w-full items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-extrabold tracking-wide">
+                        <span className="h-2 w-2 rounded-full bg-rose-500" />
+                        ABA BANK
+                      </span>
+                      <span className="font-display text-lg font-extrabold text-sky-300">
+                        ${selectedPlan.priceMonthly}.00
+                      </span>
+                    </div>
+
+                    <div className="relative z-10 my-4 flex w-full flex-col items-center">
+                      {!qrImgFailed ? (
+                        <img
+                          src="/aba-khqr.png"
+                          alt="ABA QR SET ROSA"
+                          onError={() => setQrImgFailed(true)}
+                          className="h-44 w-44 rounded-2xl bg-white object-contain p-2 shadow-xl"
+                        />
+                      ) : (
+                        <div className="w-full rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-md">
+                          <div className="text-[11px] font-semibold text-sky-200">ឈ្មោះគណនី ABA</div>
+                          <div className="font-display mt-0.5 text-lg font-extrabold tracking-wide text-white">
+                            SET ROSA
+                          </div>
+                          <div className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-black/25 px-3 py-2">
+                            <span className="font-mono text-base font-bold tracking-wider text-sky-300">
+                              016 607 801
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText('016607801');
+                                setCopiedAcc(true);
+                                onNotify('បាន Copy លេខគណនី ABA: 016607801');
+                                setTimeout(() => setCopiedAcc(false), 2000);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-sky-500/25 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-sky-500/40"
+                            >
+                              <Copy className="h-3 w-3" />
+                              <span>{copiedAcc ? 'Copied ✓' : 'Copy'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText('016607801');
+                        onNotify(`បាន Copy លេខគណនី ABA (016607801) — សូមបាញ់ $${selectedPlan.priceMonthly}.00 ក្នុង ABA Mobile!`);
+                        window.location.href = 'abamobilebank://';
+                      }}
+                      className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-xs font-extrabold text-[#004466] shadow-md transition hover:bg-sky-50 active:scale-[0.98]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>បើក ABA Mobile ទូទាត់ (${selectedPlan.priceMonthly}.00)</span>
+                    </button>
+                  </div>
                 ) : (
-                  <div className="flex h-48 w-full max-w-[230px] flex-col items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
-                    <QrCode className="h-14 w-14 text-sky-300" />
-                    <div className="text-sm font-extrabold">ABA Bank • SET ROSA</div>
-                    <div className="font-mono text-xs text-blue-100">016 607 801 (USD)</div>
-                    <div className="text-[11px] text-blue-200/80">
-                      ទូទាត់តាម ABA Mobile រួច Upload វិក្កយបត្រខាងស្ដាំ
+                  /* Authentic KHQR (Bakong) Card */
+                  <div className="mx-auto flex w-full max-w-[300px] flex-col overflow-hidden rounded-[22px] bg-white text-slate-900 shadow-2xl">
+                    <div className="relative bg-[#e1232e] px-5 py-3 text-center text-white">
+                      <span className="font-display text-base font-black tracking-widest">KHQR</span>
+                      <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">
+                        BAKONG
+                      </span>
+                    </div>
+                    <div className="border-b border-dashed border-slate-300 px-5 py-3 text-left">
+                      <div className="text-xs font-bold text-slate-500">SET ROSA • TubeFlow</div>
+                      <div className="font-display mt-0.5 text-2xl font-extrabold text-slate-900">
+                        ${selectedPlan.priceMonthly}.00{' '}
+                        <span className="text-xs font-bold text-slate-400">USD</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-center justify-center p-5">
+                      {!qrImgFailed ? (
+                        <img
+                          src="/aba-khqr.png"
+                          alt="KHQR Bakong SET ROSA"
+                          onError={() => setQrImgFailed(true)}
+                          className="h-44 w-44 rounded-xl object-contain"
+                        />
+                      ) : (
+                        <div className="flex h-40 w-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/70 p-3 text-center">
+                          <QrCode className="h-12 w-12 text-[#e1232e]" />
+                          <span className="text-[11px] font-extrabold text-slate-800">SET ROSA</span>
+                          <span className="font-mono text-[11px] font-bold text-rose-600">016 607 801</span>
+                        </div>
+                      )}
+                      <div className="mt-3 flex flex-wrap justify-center gap-1 text-[9.5px] font-bold text-slate-500">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">ABA</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">ACLEDA</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">Wing</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5">Bakong</span>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                <div className="mt-3 text-xs text-blue-100">
-                  ចំនួនទឹកប្រាក់៖ <strong className="text-base text-white">${selectedPlan.priceMonthly}</strong> (30 ថ្ងៃ)
+                {/* Right: Upload Slip & Confirm */}
+                <div className="flex flex-col justify-between space-y-4 rounded-[22px] border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-200">
+                        ១. Upload រូបវិក្កយបត្របាញ់លុយ ({payMethod === 'aba' ? 'ABA Slip' : 'KHQR Slip'})
+                      </label>
+                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-400/35 bg-blue-500/[0.07] p-5 text-center transition hover:border-blue-400/60 hover:bg-blue-500/12">
+                        {slipDataUrl ? (
+                          <img src={slipDataUrl} alt="Payment Slip" className="max-h-36 rounded-xl object-contain" />
+                        ) : (
+                          <>
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/20 text-sky-400">
+                              <Upload className="h-5 w-5" />
+                            </span>
+                            <span className="text-xs font-bold text-sky-300">
+                              ចុចជ្រើសរូបវិក្កយបត្រ (.jpg / .png)
+                            </span>
+                            <span className="text-[10.5px] text-slate-400">
+                              ក្រោយបាញ់លុយរួច ភ្ជាប់រូបវិក្កយបត្រនៅទីនេះ
+                            </span>
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleUploadSlip(e.target.files?.[0])}
+                        />
+                      </label>
+                      {slipName && <p className="mt-1.5 text-[11px] font-semibold text-emerald-400">✓ {slipName}</p>}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-200">
+                        ២. លេខទូរស័ព្ទ / Telegram របស់អ្នក (ស្រេចចិត្ត)
+                      </label>
+                      <input
+                        type="text"
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="ឧ. 088 xxx xxxx ឬ @username"
+                        className="w-full rounded-xl border border-white/15 bg-[#0b1020] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3.5 text-xs font-extrabold text-white shadow-lg shadow-blue-600/35 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                    <span>បញ្ជាក់ការទូទាត់ &amp; បើកកញ្ចប់ {selectedPlan.name}</span>
+                  </button>
                 </div>
-              </div>
-
-              {/* Right: Upload Payment Slip */}
-              <div className="space-y-3.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedPlan(null)}
-                  className="text-xs font-semibold text-sky-400 hover:underline"
-                >
-                  ← ត្រឡប់ទៅជ្រើសកញ្ចប់ផ្សេង
-                </button>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-300">
-                    ១. Upload រូបវិក្កយបត្របាញ់លុយ (ABA Slip)
-                  </label>
-                  <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-500/35 bg-blue-500/[0.08] p-4 text-center transition hover:bg-blue-500/15">
-                    {slipDataUrl ? (
-                      <img src={slipDataUrl} alt="Payment Slip" className="max-h-36 rounded-xl object-contain" />
-                    ) : (
-                      <>
-                        <Upload className="h-6 w-6 text-sky-400" />
-                        <span className="text-xs font-bold text-sky-300">
-                          ចុចជ្រើសរូបវិក្កយបត្រ (.jpg / .png)
-                        </span>
-                      </>
-                    )}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleUploadSlip(e.target.files?.[0])}
-                    />
-                  </label>
-                  {slipName && <p className="mt-1 text-[11px] text-emerald-400">បានជ្រើស៖ {slipName}</p>}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-slate-300">
-                    ២. លេខទូរស័ព្ទ / Telegram របស់អ្នក (ស្រេចចិត្ត)
-                  </label>
-                  <input
-                    type="text"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="ឧ. 088 xxx xxxx ឬ @username"
-                    className="w-full rounded-xl border border-white/15 bg-[#151e2e] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/30 hover:brightness-110 disabled:opacity-60"
-                >
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  <span>ផ្ញើវិក្កយបត្រស្នើបើកកញ្ចប់ {selectedPlan.name}</span>
-                </button>
               </div>
             </form>
           )}
