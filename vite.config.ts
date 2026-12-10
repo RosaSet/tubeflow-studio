@@ -8,10 +8,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 const execFileAsync = promisify(execFile);
 
 interface YtDlpFormat {
+  format_id?: string;
   url?: string;
   ext?: string;
-  vcodec?: string;
-  acodec?: string;
+  vcodec?: string | null;
+  acodec?: string | null;
   height?: number;
   protocol?: string;
 }
@@ -70,33 +71,39 @@ function pickBestMp4Url(info: YtDlpInfo): string | null {
   const isHttp = (f: YtDlpFormat) =>
     Boolean(f.url && /^https?:\/\//i.test(f.url) && f.protocol !== 'm3u8_native' && f.protocol !== 'm3u8');
 
+  // Progressive muxed formats (includes Facebook 'hd'/'sd' where vcodec/acodec are null/undefined, NOT 'none')
+  const hasVideo = (f: YtDlpFormat) => f.vcodec !== 'none';
+  const hasAudio = (f: YtDlpFormat) => f.acodec !== 'none';
+
+  // Priority 1: Facebook progressive 'hd' or 'sd' (guaranteed muxed video + audio!)
+  const fbHd = formats.find((f) => isHttp(f) && f.format_id === 'hd' && hasVideo(f) && hasAudio(f));
+  if (fbHd?.url) return fbHd.url;
+  const fbSd = formats.find((f) => isHttp(f) && f.format_id === 'sd' && hasVideo(f) && hasAudio(f));
+  if (fbSd?.url) return fbSd.url;
+
+  // Priority 2: Combined MP4 with both video AND audio (explicitly not 'none')
   const combinedMp4 = formats
-    .filter(
-      (f) =>
-        isHttp(f) &&
-        f.ext === 'mp4' &&
-        f.vcodec &&
-        f.vcodec !== 'none' &&
-        f.acodec &&
-        f.acodec !== 'none'
-    )
+    .filter((f) => isHttp(f) && f.ext === 'mp4' && hasVideo(f) && hasAudio(f))
     .sort((a, b) => (b.height || 0) - (a.height || 0));
 
   if (combinedMp4[0]?.url) return combinedMp4[0].url;
 
+  // Priority 3: Any combined stream with both video AND audio
   const combinedAny = formats
-    .filter((f) => isHttp(f) && f.vcodec && f.vcodec !== 'none' && f.acodec && f.acodec !== 'none')
+    .filter((f) => isHttp(f) && hasVideo(f) && hasAudio(f))
     .sort((a, b) => (b.height || 0) - (a.height || 0));
 
   if (combinedAny[0]?.url) return combinedAny[0].url;
 
+  // Fallback: info.url if present
+  if (info.url && /^https?:\/\//i.test(info.url)) return info.url;
+
+  // Last resort only: video-only MP4
   const videoMp4 = formats
-    .filter((f) => isHttp(f) && f.ext === 'mp4' && f.vcodec && f.vcodec !== 'none')
+    .filter((f) => isHttp(f) && f.ext === 'mp4' && hasVideo(f))
     .sort((a, b) => (b.height || 0) - (a.height || 0));
 
   if (videoMp4[0]?.url) return videoMp4[0].url;
-
-  if (info.url && /^https?:\/\//i.test(info.url)) return info.url;
   return null;
 }
 
