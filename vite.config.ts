@@ -716,7 +716,11 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               };
 
               const mktAttachments: Record<string, unknown>[] = [];
-              for (const c of rawCards.slice(0, 10)) {
+              let firstVideoThumbUrl = '';
+              let firstVideoImageHash = '';
+              const slicedCards = rawCards.slice(0, 10);
+              for (let idx = 0; idx < slicedCards.length; idx++) {
+                const c = slicedCards[idx];
                 const rawLink = (c.linkUrl || '').trim();
                 const isGenericOrShare =
                   /^https?:\/\/(www\.)?facebook\.com\/?$/i.test(rawLink) ||
@@ -737,15 +741,21 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   call_to_action: ctaObj,
                 };
 
-                if (c.mediaKind === 'video') {
+                // Card 1 (index 0) is Video; Card 2+ (index >= 1) is Image (unless explicitly uploaded as another video)
+                if (idx === 0 && c.mediaKind === 'video') {
                   const unwrapped = unwrapProxyUrl(c.previewSrc || '');
                   const up = await uploadAdVideo(unwrapped, c.mediaDataUrl, c.headline);
                   if (up?.videoId) {
                     cardSpec.video_id = up.videoId;
                     const posterUrl = unwrapProxyUrl(c.posterSrc || '') || up.thumbUrl;
+                    if (posterUrl) firstVideoThumbUrl = posterUrl;
                     const hash = posterUrl ? await uploadAdImage(posterUrl) : null;
-                    if (hash) cardSpec.image_hash = hash;
-                    else if (posterUrl) cardSpec.picture = posterUrl;
+                    if (hash) {
+                      cardSpec.image_hash = hash;
+                      firstVideoImageHash = hash;
+                    } else if (posterUrl) {
+                      cardSpec.picture = posterUrl;
+                    }
                   }
                 } else if (c.mediaKind === 'image') {
                   const unwrappedImg = unwrapProxyUrl(c.previewSrc || '');
@@ -753,7 +763,23 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                     unwrappedImg,
                     c.mediaDataUrl || (c.previewSrc?.startsWith('data:') ? c.previewSrc : undefined)
                   );
-                  if (hash) cardSpec.image_hash = hash;
+                  if (hash) {
+                    cardSpec.image_hash = hash;
+                  } else if (firstVideoImageHash) {
+                    cardSpec.image_hash = firstVideoImageHash;
+                  } else if (firstVideoThumbUrl) {
+                    cardSpec.picture = firstVideoThumbUrl;
+                  }
+                } else {
+                  // Fallback for Card 2+ when user didn't upload a separate image: use Card 1's cover image (NOT a second video!)
+                  const fallbackImgUrl = unwrapProxyUrl(c.posterSrc || '') || firstVideoThumbUrl;
+                  if (firstVideoImageHash && !c.posterSrc) {
+                    cardSpec.image_hash = firstVideoImageHash;
+                  } else if (fallbackImgUrl) {
+                    const hash = await uploadAdImage(fallbackImgUrl);
+                    if (hash) cardSpec.image_hash = hash;
+                    else cardSpec.picture = fallbackImgUrl;
+                  }
                 }
 
                 mktAttachments.push(cardSpec);

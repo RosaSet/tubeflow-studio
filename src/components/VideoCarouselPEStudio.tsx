@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Facebook,
   Film,
   Globe,
@@ -241,16 +240,38 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       }
 
       const resolvedKind = data.mediaKind === 'image' ? 'image' : 'video';
-      updateCard(cardId, {
-        processing: false,
-        progress: 100,
-        errorText: '',
-        statusText: `${data.platform || platform} ${resolvedKind} ready`,
-        mediaKind: resolvedKind,
-        previewSrc: data.streamProxyUrl || data.thumbProxyUrl || '',
-        posterSrc: data.thumbProxyUrl || '',
-        embedPlatform: data.platform || platform,
-      });
+      const isCard1 = cards[0]?.id === cardId;
+      setCards((prev) =>
+        prev.map((c, idx) => {
+          if (c.id === cardId) {
+            return {
+              ...c,
+              processing: false,
+              progress: 100,
+              errorText: '',
+              statusText: `${data.platform || platform} ${resolvedKind} ready`,
+              mediaKind: resolvedKind,
+              previewSrc: data.streamProxyUrl || data.thumbProxyUrl || '',
+              posterSrc: data.thumbProxyUrl || '',
+              embedPlatform: data.platform || platform,
+            };
+          }
+          // Auto-fill Card 2 as an IMAGE from Card 1's thumbnail if Card 2 is still empty
+          if (isCard1 && idx === 1 && c.mediaKind === 'none' && data.thumbProxyUrl) {
+            return {
+              ...c,
+              mediaKind: 'image',
+              previewSrc: data.thumbProxyUrl,
+              videoUrl: 'Auto Image from Card 1',
+              statusText: 'Auto Image from Card 1',
+              errorText: '',
+              processing: false,
+              progress: 100,
+            };
+          }
+          return c;
+        })
+      );
 
       const extractedCaption = (data.caption || data.description || data.title || '').trim();
       const isGenericTitle = /^(Resolved Video|Facebook Video|Direct Video|Shared Post)$/i.test(
@@ -323,7 +344,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
     reader.readAsDataURL(file);
   };
 
-  // Card 2+ action: Take cover frame or clone video directly from Card 1
+  // Card 2+ action: Capture cover image frame from Card 1 video
   const takeFromCard1Video = (targetCardId: number, asFrameSnapshot: boolean) => {
     const card1 = cards[0];
     if (!card1 || card1.mediaKind === 'none') {
@@ -332,7 +353,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       return;
     }
 
-    // If Card 1 has a playable HTML5 <video>, capture a real frame snapshot using canvas
     if (asFrameSnapshot && card1.mediaKind === 'video') {
       const videoEl = videoRefs.current[card1.id];
       if (videoEl && videoEl.videoWidth > 0) {
@@ -347,13 +367,14 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             updateCard(targetCardId, {
               mediaKind: 'image',
               previewSrc: dataUrl,
-              videoUrl: `Frame from Card 1`,
-              statusText: 'Captured frame from Card 1',
+              mediaDataUrl: dataUrl,
+              videoUrl: 'Image captured from Card 1',
+              statusText: 'Image from Card 1',
               errorText: '',
               processing: false,
               progress: 100,
             });
-            onNotify('Captured cover frame from Card 1 video!');
+            onNotify('Captured cover image from Card 1 video!');
             return;
           }
         } catch {
@@ -364,18 +385,21 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         updateCard(targetCardId, {
           mediaKind: 'image',
           previewSrc: card1.posterSrc,
-          videoUrl: `Thumbnail from Card 1`,
-          statusText: 'Thumbnail from Card 1 video',
+          mediaDataUrl: undefined,
+          videoUrl: 'Thumbnail from Card 1',
+          statusText: 'Image from Card 1',
           errorText: '',
           processing: false,
           progress: 100,
         });
-        onNotify('Copied cover thumbnail from Card 1 video!');
+        onNotify('Copied cover image from Card 1 video!');
         return;
       }
+      onNotify('Waiting for Card 1 video frame to finish loading — try again in 1 second or Upload an image.');
+      return;
     }
 
-    // Otherwise clone Card 1's processed video/media directly into this card
+    // Clone Card 1 media if explicitly requested
     updateCard(targetCardId, {
       mediaKind: card1.mediaKind,
       previewSrc: card1.previewSrc,
@@ -383,12 +407,12 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       mediaDataUrl: card1.mediaDataUrl,
       videoUrl: card1.videoUrl,
       embedPlatform: card1.embedPlatform,
-      statusText: 'Synced from Card 1 video',
+      statusText: 'Synced from Card 1',
       errorText: '',
       processing: false,
       progress: 100,
     });
-    onNotify('Copied video from Card 1 into this card!');
+    onNotify('Copied media from Card 1 into this card!');
   };
 
   const addCard = () => {
@@ -798,7 +822,9 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     ) : (
                       <Film className="h-3.5 w-3.5" />
                     )}
-                    <span>Card {idx + 1}</span>
+                    <span>
+                      Card {idx + 1} ({idx === 0 ? 'Video' : 'Image'})
+                    </span>
                     {c.mediaKind !== 'none' && !c.processing && (
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     )}
@@ -836,11 +862,11 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     </button>
                   </div>
 
-                  {/* Special Quick Source Bar for Card 2+ (Take from Card 1 Video OR Upload) */}
+                  {/* Special Quick Source Bar for Card 2+ (Image Card: Capture from Card 1 Video OR Upload Image) */}
                   {activeCardIdx >= 1 && (
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-2.5">
                       <span className="text-[11px] font-bold text-violet-600 dark:text-violet-300">
-                        Card #{activeCardIdx + 1} Source:
+                        Card #{activeCardIdx + 1} (Image):
                       </span>
                       <button
                         type="button"
@@ -848,16 +874,18 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         className="inline-flex items-center gap-1 rounded-lg bg-violet-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-violet-600"
                       >
                         <Camera className="h-3 w-3" />
-                        <span>Capture from Card 1 Video</span>
+                        <span>Capture Image from Card 1</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => takeFromCard1Video(activeCard.id, false)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-violet-500/35 bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-500/15 dark:bg-white/10 dark:text-violet-200"
-                      >
-                        <Copy className="h-3 w-3" />
-                        <span>Clone Card 1 Video</span>
-                      </button>
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-violet-500/35 bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-500/15 dark:bg-white/10 dark:text-violet-200">
+                        <Upload className="h-3 w-3" />
+                        <span>Upload Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleMediaUpload(activeCard.id, e.target.files?.[0])}
+                        />
+                      </label>
                     </div>
                   )}
 
@@ -1180,6 +1208,43 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                             autoPlay
                             playsInline
                             crossOrigin="anonymous"
+                            onLoadedData={(e) => {
+                              // Auto-capture a real image frame for Card 2 if Card 2 has no custom image yet
+                              if (idx !== 0) return;
+                              const v = e.currentTarget;
+                              if (v.videoWidth <= 0 || v.videoHeight <= 0) return;
+                              setCards((prev) => {
+                                const card2 = prev[1];
+                                if (!card2 || (card2.mediaKind === 'image' && card2.mediaDataUrl)) return prev;
+                                if (card2.mediaKind !== 'none' && !card2.statusText.includes('Auto Image')) return prev;
+                                try {
+                                  const canvas = document.createElement('canvas');
+                                  canvas.width = v.videoWidth;
+                                  canvas.height = v.videoHeight;
+                                  const ctx = canvas.getContext('2d');
+                                  if (!ctx) return prev;
+                                  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+                                  const frameDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                                  return prev.map((item, i) =>
+                                    i === 1
+                                      ? {
+                                          ...item,
+                                          mediaKind: 'image',
+                                          previewSrc: frameDataUrl,
+                                          mediaDataUrl: frameDataUrl,
+                                          videoUrl: 'Auto Image from Card 1',
+                                          statusText: 'Auto Image from Card 1',
+                                          errorText: '',
+                                          processing: false,
+                                          progress: 100,
+                                        }
+                                      : item
+                                  );
+                                } catch {
+                                  return prev;
+                                }
+                              });
+                            }}
                             className="h-full w-full object-cover"
                           />
                         ) : card.mediaKind === 'image' && card.previewSrc ? (
