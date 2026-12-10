@@ -76,6 +76,7 @@ interface TubeFlowDb {
   payments: StoredPaymentRequest[];
   intents: StoredPaymentIntent[];
   activities: StoredActivityLog[];
+  telegramChatId?: string;
 }
 
 function hashPassword(password: string, salt?: string): { salt: string; hash: string } {
@@ -581,6 +582,23 @@ export function attachIntentKhqrMd5(refCode: string, md5: string) {
   saveDb(db);
 }
 
+export function saveTelegramAlertChatId(chatId: string | number) {
+  const idStr = String(chatId || '').trim();
+  if (!idStr) return;
+  const db = ensureDb();
+  if (db.telegramChatId !== idStr) {
+    db.telegramChatId = idStr;
+    saveDb(db);
+  }
+}
+
+export function getTelegramAlertChatId(): string | null {
+  const envId = process.env.TELEGRAM_CHAT_ID?.trim();
+  if (envId) return envId;
+  const db = ensureDb();
+  return db.telegramChatId || null;
+}
+
 export function approveIntentFromBakong(token: string, refCode: string, paidAmount: number) {
   const auth = getAuthenticatedUser(token);
   if (!auth) return { ok: false as const, error: 'Not authenticated' };
@@ -596,9 +614,10 @@ export function approveIntentFromBakong(token: string, refCode: string, paidAmou
     };
   }
   const nowMs = Date.now();
+  const paidAtIso = new Date(nowMs).toISOString();
   const until = new Date(nowMs + intent.durationDays * 24 * 60 * 60 * 1000).toISOString();
   intent.status = 'approved';
-  intent.approvedAt = new Date(nowMs).toISOString();
+  intent.approvedAt = paidAtIso;
   if (user.role !== 'admin') {
     user.paid = true;
     user.planTier = intent.planId;
@@ -606,10 +625,23 @@ export function approveIntentFromBakong(token: string, refCode: string, paidAmou
     user.paidUntil = until;
     user.paymentStatus = 'approved';
   }
-  user.lastActiveAt = new Date(nowMs).toISOString();
+  user.lastActiveAt = paidAtIso;
   pushActivity(db, user.email, user.name, 'Auto-Unlock (Bakong KHQR)', `${intent.planName} ($${paidAmount.toFixed(2)})`);
   saveDb(db);
-  return { ok: true as const, user: toPublicUser(user, token) };
+  return {
+    ok: true as const,
+    user: toPublicUser(user, token),
+    receipt: {
+      userName: user.name,
+      userEmail: user.email,
+      planName: intent.planName,
+      amount: paidAmount.toFixed(2),
+      durationDays: intent.durationDays,
+      paidAt: paidAtIso,
+      paidUntil: until,
+      refCode: intent.refCode,
+    },
+  };
 }
 
 export function getPaymentIntentStatus(token: string, refCode: string) {

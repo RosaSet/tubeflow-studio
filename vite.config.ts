@@ -14,10 +14,12 @@ import {
   getAdminDashboardData,
   getAuthenticatedUser,
   getPaymentIntentStatus,
+  getTelegramAlertChatId,
   loginAccount,
   processTelegramAbaMessage,
   recordActivity,
   registerAccount,
+  saveTelegramAlertChatId,
   submitPaymentRequest,
   toPublicUser,
 } from './server/adminStore';
@@ -350,6 +352,47 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           }
           const unlocked = approveIntentFromBakong(token, refCode, check.amount || 0);
           if (!unlocked.ok) return sendJson(res, 400, unlocked);
+
+          // Send formatted Khmer receipt alert to Telegram Group/Channel if configured
+          const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+          const alertChatId = getTelegramAlertChatId();
+          if (botToken && alertChatId && unlocked.receipt) {
+            const rc = unlocked.receipt;
+            const fmtDate = (iso: string) => {
+              const d = new Date(iso);
+              const pad = (n: number) => String(n).padStart(2, '0');
+              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            };
+            const fmtDayOnly = (iso: string) => {
+              const d = new Date(iso);
+              const pad = (n: number) => String(n).padStart(2, '0');
+              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+            };
+            const alertText = [
+              `🎉 <b>ទទួលបានការទូទាត់ជោគជ័យ — TubeFlow Studio</b>`,
+              `━━━━━━━━━━━━━━━━━━`,
+              `👤 <b>អតិថិជន៖</b> ${rc.userName}`,
+              `📧 <b>គណនី៖</b> <code>${rc.userEmail}</code>`,
+              `📦 <b>កញ្ចប់៖</b> <b>${rc.planName}</b> (${rc.durationDays} ថ្ងៃ)`,
+              `💵 <b>ទឹកប្រាក់៖</b> <b>$${rc.amount} USD</b> (Bakong KHQR)`,
+              `🔑 <b>កូដបញ្ជាក់៖</b> <code>${rc.refCode}</code>`,
+              `━━━━━━━━━━━━━━━━━━`,
+              `📅 <b>ថ្ងៃបើកសិទ្ធិ៖</b> ${fmtDate(rc.paidAt)}`,
+              `⏳ <b>ថ្ងៃផុតកំណត់៖</b> <b>${fmtDayOnly(rc.paidUntil)}</b>`,
+              `🔓 <b>ស្ថានភាព៖</b> បានដោះសោមុខងារស្វ័យប្រវត្តិ 100% ✅`,
+            ].join('\n');
+
+            fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: alertChatId,
+                text: alertText,
+                parse_mode: 'HTML',
+              }),
+            }).catch(() => {});
+          }
+
           return sendJson(res, 200, { ok: true, paid: true, user: unlocked.user });
         } catch (err) {
           return sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Verify failed' });
@@ -379,10 +422,24 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             | undefined;
           const text = msgObj?.text || msgObj?.caption || '';
           const chatId = msgObj?.chat?.id;
+          if (chatId) {
+            saveTelegramAlertChatId(chatId);
+          }
           const result = processTelegramAbaMessage(text);
           console.log('[TubeFlow ABA Webhook]', result.matched ? 'UNLOCKED' : result.reason, text.slice(0, 100));
 
           const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+          if (botToken && chatId && /^\/(start|connect)/i.test(text.trim())) {
+            fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: `✅ <b>ភ្ជាប់គ្រុបទទួលសារ TubeFlow Studio ជោគជ័យ!</b>\nរាល់ការទូទាត់តាម <b>Bakong KHQR</b> និង <b>ABA Pay</b> នឹងលោតសាររាយការណ៍ចូលទីនេះដោយស្វ័យប្រវត្តិ។\n<code>Chat ID: ${chatId}</code>`,
+                parse_mode: 'HTML',
+              }),
+            }).catch(() => {});
+          }
           if (result.matched && botToken && chatId) {
             const fmtDate = (iso: string) => {
               const d = new Date(iso);
