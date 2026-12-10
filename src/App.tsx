@@ -17,7 +17,6 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
-  TrendingUp,
   Video,
   Zap,
 } from 'lucide-react';
@@ -40,10 +39,9 @@ import {
 import { AuthScreen } from './components/AuthScreen';
 import { FacebookConnectModal } from './components/FacebookConnectModal';
 import { StudioShell } from './components/StudioSidebar';
-import { AffiliateChart } from './components/AffiliateChart';
 import { CommandPalette, StudioModals } from './components/StudioModals';
 import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
-import { AffiliateHubView, ContactView, PricingView, SchedulerView } from './components/SecondaryViews';
+import { ContactView, PricingView, SchedulerView } from './components/SecondaryViews';
 import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
@@ -446,11 +444,11 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('affiliate')}
+                    onClick={() => setModal({ kind: 'auto-reply' })}
                     className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
                   >
-                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Earn</div>
-                    <div className="font-display text-xl font-extrabold text-emerald-500">20%</div>
+                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Auto Reply</div>
+                    <div className="font-display text-xl font-extrabold text-emerald-500">{activeRuleCount}</div>
                   </button>
                 </div>
               </section>
@@ -562,17 +560,19 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setActiveTab('affiliate')}
+                    onClick={() => setModal({ kind: 'auto-reply' })}
                     className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
                   >
                     <div>
                       <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        Partner Commission
+                        Auto Reply Rules
                       </span>
-                      <div className="font-display mt-1 text-2xl font-extrabold text-emerald-500">20%</div>
+                      <div className="font-display mt-1 text-2xl font-extrabold text-emerald-500">
+                        {activeRuleCount}
+                      </div>
                     </div>
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                      <TrendingUp className="h-5 w-5" />
+                      <MessageCircleReply className="h-5 w-5" />
                     </span>
                   </button>
                 </div>
@@ -786,13 +786,6 @@ export default function App() {
                   </div>
                 </div>
               </section>
-
-              {/* ROW 4: AFFILIATE GROWTH & ANALYTICS */}
-              <AffiliateChart
-                isDark={isDark}
-                onOpenHub={() => setActiveTab('affiliate')}
-                onNotify={notify}
-              />
             </div>
           )}
 
@@ -807,7 +800,6 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'affiliate' && <AffiliateHubView onNotify={notify} />}
           {activeTab === 'pricing' && <PricingView onNotify={notify} />}
           {activeTab === 'contact' && <ContactView onNotify={notify} />}
         </main>

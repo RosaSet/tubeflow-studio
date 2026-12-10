@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Copy, Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import type { ScheduledPost } from '../types';
 
 interface SchedulerViewProps {
@@ -66,118 +66,6 @@ export const SchedulerView: React.FC<SchedulerViewProps> = ({ posts, onRemove, o
     )}
   </div>
 );
-
-interface AffiliateHubViewProps {
-  onNotify: (msg: string) => void;
-}
-
-export const AffiliateHubView: React.FC<AffiliateHubViewProps> = ({ onNotify }) => {
-  const copyVal = (text: string, label: string) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    onNotify(label);
-  };
-
-  return (
-    <div className="animate-fade-up space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="inline-block rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            Partner Program • Up to 20% Recurring
-          </span>
-          <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight">Affiliate Hub</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Invite creators, agencies, and page admins to TubeFlow and earn lifetime recurring commissions.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNotify('Payout request submitted! Processing via ABA / KHQR.')}
-          className="rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/25"
-        >
-          Request Payout
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
-        <div className="space-y-4 rounded-2xl border border-slate-900/10 bg-white/80 p-6 backdrop-blur-xl dark:border-slate-400/15 dark:bg-[#111829]/70">
-          <div>
-            <h3 className="font-display text-lg font-bold">Your Referral Assets</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Share your personal referral URL or custom discount coupon.
-            </p>
-          </div>
-          <div>
-            <span className="mb-1.5 block text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Referral URL
-            </span>
-            <div className="flex gap-2">
-              <input
-                readOnly
-                value="https://aff.tubeflow.io/ref-pk82m"
-                className="flex-1 rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 font-mono text-xs dark:border-slate-400/15 dark:bg-[#090d19]"
-              />
-              <button
-                type="button"
-                onClick={() => copyVal('https://aff.tubeflow.io/ref-pk82m', 'Affiliate URL copied!')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                Copy
-              </button>
-            </div>
-          </div>
-          <div>
-            <span className="mb-1.5 block text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Custom Coupon Code (10% Off)
-            </span>
-            <div className="flex gap-2">
-              <input
-                readOnly
-                value="SOKHA20"
-                className="flex-1 rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2.5 font-mono text-xs dark:border-slate-400/15 dark:bg-[#090d19]"
-              />
-              <button
-                type="button"
-                onClick={() => copyVal('SOKHA20', 'Coupon code SOKHA20 copied!')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                Copy
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-900/10 bg-white/80 p-6 backdrop-blur-xl dark:border-slate-400/15 dark:bg-[#111829]/70">
-          <h3 className="font-display mb-4 text-lg font-bold">Commission Tiers</h3>
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-4 py-3 dark:border-slate-400/15 dark:bg-white/[0.03]">
-              <div>
-                <div className="text-sm font-bold">Starter Partner</div>
-                <div className="text-xs text-slate-500">1–15 active referrals</div>
-              </div>
-              <span className="font-display text-xl font-extrabold text-emerald-500">15%</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3">
-              <div>
-                <div className="text-sm font-bold">Pro Ambassador</div>
-                <div className="text-xs text-slate-500 dark:text-slate-300">16+ active referrals</div>
-              </div>
-              <span className="font-display text-xl font-extrabold text-emerald-500">20%</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-4 py-3 dark:border-slate-400/15 dark:bg-white/[0.03]">
-              <div>
-                <div className="text-sm font-bold">Minimum Payout</div>
-                <div className="text-xs text-slate-500">ABA Pay, KHQR, Visa, USDT</div>
-              </div>
-              <span className="font-display text-xl font-extrabold text-emerald-500">$25</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 interface PricingViewProps {
   onNotify: (msg: string) => void;

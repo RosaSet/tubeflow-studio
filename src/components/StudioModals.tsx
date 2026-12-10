@@ -670,7 +670,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     { label: 'Scheduled Posts', group: 'More Tools', action: () => onSelectTab('scheduler') },
     { label: 'Delete Posts', group: 'More Tools', action: () => onOpenModal({ kind: 'delete-posts' }) },
     { label: 'Auto Reply Comments', group: 'More Tools', action: () => onOpenModal({ kind: 'auto-reply' }) },
-    { label: 'Affiliate Hub (Earn Money)', group: 'Navigation', action: () => onSelectTab('affiliate') },
   ];
 
   const q = query.trim().toLowerCase();

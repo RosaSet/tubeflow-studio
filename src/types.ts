@@ -1,4 +1,4 @@
-export type TabId = 'dashboard' | 'scheduler' | 'affiliate' | 'pricing' | 'contact';
+export type TabId = 'dashboard' | 'scheduler' | 'pricing' | 'contact';
 
 export interface AuthUser {
   name: string;

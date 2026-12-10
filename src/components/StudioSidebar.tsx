@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarClock,
   ChevronDown,
-  CircleDollarSign,
   CreditCard,
   Facebook,
   LayoutDashboard,
@@ -49,10 +48,6 @@ const TAB_TITLES: Record<TabId, { title: string; subtitle: string }> = {
   scheduler: {
     title: 'Publishing Queue',
     subtitle: 'Review and manage your scheduled cross-platform posts',
-  },
-  affiliate: {
-    title: 'Affiliate Hub',
-    subtitle: 'Track referrals, recurring commissions & payouts',
   },
   pricing: {
     title: 'Plans & Billing',
@@ -117,7 +112,6 @@ export const StudioShell: React.FC<StudioShellProps> = ({
       items: [
         { id: 'dashboard', label: 'Studio Home', icon: LayoutDashboard },
         { id: 'scheduler', label: 'Scheduler', icon: CalendarClock, badge: String(scheduleCount) },
-        { id: 'affiliate', label: 'Affiliate Hub', icon: CircleDollarSign, badge: '20%', badgeTone: 'green' },
       ],
     },
     {
@@ -449,14 +443,6 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                           onOpenModal({ kind: 'configurations' });
                         }}
                       />
-                      <AccountMenuItem
-                        icon={CircleDollarSign}
-                        iconColor="text-emerald-400"
-                        label="Earn Money"
-                        badge="20%"
-                        badgeTone="green"
-                        onClick={() => handleNav('affiliate')}
-                      />
 
                       <div className="my-1.5 h-px bg-slate-200 dark:bg-slate-700/60" />
 
@@ -516,10 +502,10 @@ export const StudioShell: React.FC<StudioShellProps> = ({
           </div>
 
           <MobileTab
-            icon={CircleDollarSign}
-            label="Earn"
-            active={activeTab === 'affiliate'}
-            onClick={() => handleNav('affiliate')}
+            icon={Tag}
+            label="Pricing"
+            active={activeTab === 'pricing'}
+            onClick={() => handleNav('pricing')}
           />
           <MobileTab
             icon={Menu}
