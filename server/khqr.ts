@@ -34,6 +34,7 @@ export interface GeneratedKhqr {
   md5: string;
   qrDataUrl: string;
   accountId: string;
+  merchantName: string;
 }
 
 /**
@@ -80,7 +81,7 @@ export async function generateDynamicBakongKhqr(params: {
     },
   });
 
-  return { khqrString, md5, qrDataUrl, accountId };
+  return { khqrString, md5, qrDataUrl, accountId, merchantName };
 }
 
 /**

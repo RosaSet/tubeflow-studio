@@ -279,7 +279,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [dynamicQrDataUrl, setDynamicQrDataUrl] = useState('');
-  const [bakongAccountId, setBakongAccountId] = useState('setrosa@bkrt');
+  const [khqrMerchantName, setKhqrMerchantName] = useState('SET ROSA');
   const [verifyingBakong, setVerifyingBakong] = useState(false);
   const [autoUnlocked, setAutoUnlocked] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -312,13 +312,13 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         (data: {
           ok?: boolean;
           intent?: { refCode: string };
-          khqr?: { qrDataUrl: string; accountId: string };
+          khqr?: { qrDataUrl: string; accountId: string; merchantName?: string };
         }) => {
           if (cancelled || !data.ok || !data.intent?.refCode) return;
           const code = data.intent.refCode;
           setRefCode(code);
           if (data.khqr?.qrDataUrl) setDynamicQrDataUrl(data.khqr.qrDataUrl);
-          if (data.khqr?.accountId) setBakongAccountId(data.khqr.accountId);
+          if (data.khqr?.merchantName) setKhqrMerchantName(data.khqr.merchantName);
 
         pollTimer = setInterval(() => {
           if (cancelled) return;
@@ -602,9 +602,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       </span>
                     </div>
                     <div className="border-b border-dashed border-slate-300 px-5 py-3 text-left">
-                      <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                        <span>SET ROSA • TubeFlow</span>
-                        <span className="font-mono text-[10.5px] text-rose-600">{bakongAccountId}</span>
+                      <div className="text-sm font-extrabold tracking-wide text-slate-900">
+                        {khqrMerchantName}
                       </div>
                       <div className="font-display mt-0.5 text-2xl font-extrabold text-slate-900">
                         ${selectedPlan.priceMonthly}.00{' '}
