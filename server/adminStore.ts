@@ -627,16 +627,41 @@ export function processTelegramAbaMessage(rawText: string) {
 
   if (refMatch) {
     const code = refMatch[1].toUpperCase();
-    targetIntent = activeIntents.find(
-      (it) => it.refCode.toUpperCase() === code && amount + 0.01 >= it.expectedAmount
-    );
+    const byCode = activeIntents.find((it) => it.refCode.toUpperCase() === code);
+    if (byCode) {
+      if (amount < byCode.expectedAmount) {
+        const missing = (byCode.expectedAmount - amount).toFixed(2);
+        pushActivity(
+          db,
+          byCode.userEmail,
+          byCode.userName,
+          'ទូទាត់មិនគ្រប់ចំនួន (មិនដោះសោ)',
+          `បាញ់ $${amount.toFixed(2)} / ត្រូវការ $${byCode.expectedAmount}.00 (ខ្វះ $${missing})`
+        );
+        saveDb(db);
+        return {
+          matched: false as const,
+          underpaid: true as const,
+          userName: byCode.userName,
+          userEmail: byCode.userEmail,
+          planName: byCode.planName,
+          paidAmount: amount.toFixed(2),
+          expectedAmount: byCode.expectedAmount.toFixed(2),
+          missingAmount: missing,
+          refCode: byCode.refCode,
+          reason: `Underpaid: received $${amount.toFixed(2)}, required $${byCode.expectedAmount.toFixed(2)}`,
+        };
+      }
+      targetIntent = byCode;
+    }
   }
 
-  // 2. Smart fallback: exact amount match ($3, $4, $5) against most recent active intent (< 15 min)
+  // 2. Smart fallback: exact amount match ($3.00, $4.00, $5.00) against most recent active intent (< 15 min)
   if (!targetIntent) {
     const recentMatches = activeIntents.filter(
       (it) =>
-        Math.abs(amount - it.expectedAmount) < 0.02 &&
+        amount >= it.expectedAmount &&
+        Math.abs(amount - it.expectedAmount) < 0.01 &&
         nowMs - new Date(it.createdAt).getTime() <= 15 * 60 * 1000
     );
     if (recentMatches.length >= 1) {

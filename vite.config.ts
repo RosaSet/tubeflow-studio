@@ -374,6 +374,27 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 parse_mode: 'HTML',
               }),
             }).catch(() => {});
+          } else if (!result.matched && 'underpaid' in result && result.underpaid && botToken && chatId) {
+            const warnText = [
+              `⚠️ <b>ទូទាត់មិនគ្រប់ចំនួន — មិនបានដោះសោទេ 🔒</b>`,
+              `━━━━━━━━━━━━━━━━━━`,
+              `👤 <b>អតិថិជន៖</b> ${result.userName}`,
+              `📧 <b>គណនី៖</b> <code>${result.userEmail}</code>`,
+              `📦 <b>កញ្ចប់៖</b> ${result.planName} ($${result.expectedAmount})`,
+              `💵 <b>ទឹកប្រាក់បានបាញ់៖</b> $${result.paidAmount} USD`,
+              `❌ <b>នៅខ្វះ៖</b> <b>$${result.missingAmount} USD</b>`,
+              `🔑 <b>កូដ៖</b> <code>${result.refCode}</code>`,
+            ].join('\n');
+
+            fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: warnText,
+                parse_mode: 'HTML',
+              }),
+            }).catch(() => {});
           }
           return sendJson(res, 200, { ok: true, ...result });
         } catch {
