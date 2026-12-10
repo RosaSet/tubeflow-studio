@@ -548,10 +548,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     </div>
 
                     <div className="relative z-10 my-4 flex w-full flex-col items-center">
-                      {!qrImgFailed ? (
+                      {!qrImgFailed && selectedPlan.khqrImage ? (
                         <img
-                          src="/aba-khqr.png"
-                          alt="ABA QR SET ROSA"
+                          src={selectedPlan.khqrImage}
+                          alt={`ABA QR SET ROSA $${selectedPlan.priceMonthly}`}
                           onError={() => setQrImgFailed(true)}
                           className="h-44 w-44 rounded-2xl bg-white object-contain p-2 shadow-xl"
                         />
@@ -583,18 +583,18 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       )}
                     </div>
 
-                    <button
-                      type="button"
+                    <a
+                      href={selectedPlan.abaPayLink}
+                      target="_blank"
+                      rel="noreferrer"
                       onClick={() => {
-                        navigator.clipboard?.writeText('016607801');
-                        onNotify(`បាន Copy លេខគណនី ABA (016607801) — សូមបាញ់ $${selectedPlan.priceMonthly}.00 ក្នុង ABA Mobile!`);
-                        window.location.href = 'abamobilebank://';
+                        onNotify(`កំពុងបើក ABA Pay Link ($${selectedPlan.priceMonthly}.00)...`);
                       }}
-                      className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-xs font-extrabold text-[#004466] shadow-md transition hover:bg-sky-50 active:scale-[0.98]"
+                      className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-xs font-extrabold text-[#004466] shadow-md transition hover:bg-sky-50 active:scale-[0.98]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>បើក ABA Mobile ទូទាត់ (${selectedPlan.priceMonthly}.00)</span>
-                    </button>
+                    </a>
                   </div>
                 ) : (
                   /* Authentic KHQR (Bakong) Card */
@@ -613,10 +613,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       </div>
                     </div>
                     <div className="flex flex-col items-center justify-center p-5">
-                      {!qrImgFailed ? (
+                      {!qrImgFailed && selectedPlan.khqrImage ? (
                         <img
-                          src="/aba-khqr.png"
-                          alt="KHQR Bakong SET ROSA"
+                          src={selectedPlan.khqrImage}
+                          alt={`KHQR Bakong SET ROSA $${selectedPlan.priceMonthly}`}
                           onError={() => setQrImgFailed(true)}
                           className="h-44 w-44 rounded-xl object-contain"
                         />
@@ -627,7 +627,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                           <span className="font-mono text-[11px] font-bold text-rose-600">016 607 801</span>
                         </div>
                       )}
-                      <div className="mt-3 flex flex-wrap justify-center gap-1 text-[9.5px] font-bold text-slate-500">
+                      <a
+                        href={selectedPlan.abaPayLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e1232e] py-2 text-[11px] font-extrabold text-white shadow-sm hover:brightness-110"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>បើកទូទាត់ភ្លាម (${selectedPlan.priceMonthly}.00)</span>
+                      </a>
+                      <div className="mt-2.5 flex flex-wrap justify-center gap-1 text-[9.5px] font-bold text-slate-500">
                         <span className="rounded bg-slate-100 px-1.5 py-0.5">ABA</span>
                         <span className="rounded bg-slate-100 px-1.5 py-0.5">ACLEDA</span>
                         <span className="rounded bg-slate-100 px-1.5 py-0.5">Wing</span>

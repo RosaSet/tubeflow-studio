@@ -22,6 +22,8 @@ export interface PlanTierDef {
   name: string;
   priceMonthly: number;
   priceLabel: string;
+  abaPayLink: string;
+  khqrImage?: string;
   headerBg: string;
   headerText: string;
   includesPrevLabel?: string;
@@ -35,6 +37,8 @@ export const PLAN_TIERS: PlanTierDef[] = [
     name: 'Standard',
     priceMonthly: 3,
     priceLabel: '$3/ខែ',
+    abaPayLink: 'https://pay.ababank.com/oRF8/aa430974',
+    khqrImage: '/khqr-3.png',
     headerBg: 'bg-[#c5c9d1]',
     headerText: 'text-white drop-shadow-sm',
     maxAutoReplyRules: 3,
@@ -55,6 +59,8 @@ export const PLAN_TIERS: PlanTierDef[] = [
     name: 'Advance',
     priceMonthly: 4,
     priceLabel: '$4/ខែ',
+    abaPayLink: 'https://pay.ababank.com/oRF8/hw6upl9e',
+    khqrImage: '/khqr-4.png',
     headerBg: 'bg-[#66d11d]',
     headerText: 'text-white',
     includesPrevLabel: 'រួមបញ្ចូលគ្រប់មុខងារក្នុងកញ្ចប់ Standard',
@@ -77,6 +83,8 @@ export const PLAN_TIERS: PlanTierDef[] = [
     name: 'Professional',
     priceMonthly: 5,
     priceLabel: '$5/ខែ',
+    abaPayLink: 'https://pay.ababank.com/oRF8/eyc36b2s',
+    khqrImage: '/khqr-5.png',
     headerBg: 'bg-[#00b5e5]',
     headerText: 'text-white',
     includesPrevLabel: 'រួមបញ្ចូលគ្រប់មុខងារក្នុងកញ្ចប់ Advance',
