@@ -2,9 +2,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Kantumruy Pro', 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.6;
+    overscroll-behavior-y: none;
   }
 
   h1, h2, h3, .font-display {
@@ -15,6 +21,14 @@
   code, kbd, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .bg-dot-grid {

@@ -346,9 +346,9 @@ export default function App() {
         onOpenLogin={() => setAuthModalOpen(true)}
         onLogout={handleLogout}
       >
-        <main className="mx-auto max-w-[1260px] px-4 py-7 sm:px-7">
+        <main className="mx-auto max-w-[1260px] px-3.5 py-4 sm:px-7 sm:py-7">
           {activeTab === 'dashboard' && (
-            <div className="animate-fade-up space-y-8">
+            <div className="animate-fade-up space-y-5 sm:space-y-8">
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
                 {/* Official TubeFlow Hero Banner + Quick Connect Bar */}
@@ -406,10 +406,10 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Quick action tiles */}
-                <div className="grid grid-cols-4 gap-2.5">
+                {/* Quick action tiles (App-like 4-up dock) */}
+                <div className="grid grid-cols-4 gap-2">
                   {[
-                    { label: 'Post PE', icon: Layers, tone: 'from-[#062592] to-[#dc0e28]', action: () => setPeStudioOpen(true) },
+                    { label: 'Post PE', icon: Layers, tone: 'from-[#2563eb] to-[#f43f5e]', action: () => setPeStudioOpen(true) },
                     { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('ផុស Reels', 'Facebook Pages') },
                     { label: 'រូបភាព', icon: ImageIcon, tone: 'from-cyan-500 to-blue-600', action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages') },
                     { label: 'អត្ថបទ', icon: PenSquare, tone: 'from-emerald-500 to-teal-600', action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages') },
@@ -418,14 +418,14 @@ export default function App() {
                       key={q.label}
                       type="button"
                       onClick={q.action}
-                      className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-900/10 bg-white/85 py-3 text-[11px] font-bold shadow-sm active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                      className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 py-3 text-[11px] font-bold shadow-sm transition active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                     >
                       <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md ${q.tone}`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ${q.tone}`}
                       >
                         <q.icon className="h-5 w-5" />
                       </span>
-                      <span>{q.label}</span>
+                      <span className="truncate">{q.label}</span>
                     </button>
                   ))}
                 </div>
@@ -587,10 +587,10 @@ export default function App() {
               </section>
 
               {/* ROW 2: FACEBOOK PAGE PUBLISHING DECK WITH CATEGORY FILTERS */}
-              <section className="rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <section className="rounded-[24px] border border-slate-900/[0.08] bg-white/85 p-4 shadow-sm backdrop-blur-xl sm:p-6 dark:border-white/[0.08] dark:bg-[#0d1221]/85">
+                <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div>
-                    <h2 className="font-display text-lg font-extrabold tracking-tight">
+                    <h2 className="font-display text-base font-extrabold tracking-tight sm:text-lg">
                       ឧបករណ៍ផុសចូលផេក Facebook
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -598,8 +598,8 @@ export default function App() {
                     </p>
                   </div>
 
-                  {/* Unique Category Filter Pills */}
-                  <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-900/10 bg-slate-100 p-1 dark:border-slate-400/15 dark:bg-[#080c17]">
+                  {/* Single-Line Swipeable Category Filter Pills on Phone */}
+                  <div className="no-scrollbar flex w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-900/10 bg-slate-100 p-1 sm:inline-flex sm:w-auto dark:border-white/10 dark:bg-[#070913]">
                     {(
                       [
                         { id: 'all', label: 'ទាំងអស់ (10)' },
@@ -612,9 +612,9 @@ export default function App() {
                         key={cat.id}
                         type="button"
                         onClick={() => setToolFilter(cat.id)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                           toolFilter === cat.id
-                            ? 'bg-gradient-to-r from-[#0a2a9c] to-[#dc0e28] text-white shadow-sm'
+                            ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-sm'
                             : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
@@ -633,22 +633,27 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group relative flex flex-col items-center gap-2.5 rounded-2xl border p-3.5 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] sm:flex-row sm:items-center sm:gap-3.5 sm:text-left ${
+                        className={`group relative flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3.5 sm:text-left ${
                           isPE
-                            ? 'border-indigo-500/45 bg-gradient-to-br from-indigo-500/12 to-rose-500/10 shadow-md shadow-indigo-500/10 hover:border-indigo-400'
-                            : 'border-slate-900/10 bg-white/85 hover:border-indigo-500/45 hover:shadow-md dark:border-slate-400/15 dark:bg-[#11192d]/85 dark:hover:bg-[#16203a]'
+                            ? 'border-blue-500/45 bg-gradient-to-br from-blue-500/12 via-indigo-500/10 to-rose-500/12 shadow-md shadow-blue-500/10 hover:border-blue-400'
+                            : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#11182c]/90 dark:hover:bg-[#16203a]'
                         }`}
                       >
+                        {isPE && (
+                          <span className="absolute top-2 right-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
+                            ពេញនិយម
+                          </span>
+                        )}
                         <div
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 sm:h-10 sm:w-10 ${ACCENT_ICON_STYLES[tool.accent]}`}
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-transform group-hover:scale-105 sm:h-10 sm:w-10 sm:rounded-xl ${ACCENT_ICON_STYLES[tool.accent]}`}
                         >
                           {renderPageToolIcon(tool.iconKey)}
                         </div>
                         <div className="w-full min-w-0 flex-1">
-                          <div className="truncate text-[13px] font-bold text-slate-900 sm:text-[13.5px] dark:text-white">
+                          <div className="line-clamp-2 text-[12.5px] leading-snug font-bold text-slate-900 sm:truncate sm:text-[13.5px] dark:text-white">
                             {tool.name}
                           </div>
-                          <div className="truncate text-[11px] text-slate-500 sm:text-[11.5px] dark:text-slate-400">
+                          <div className="mt-0.5 line-clamp-1 text-[10.5px] text-slate-500 sm:text-[11.5px] dark:text-slate-400">
                             {tool.subtitle}
                           </div>
                         </div>

@@ -297,21 +297,40 @@ export const StudioShell: React.FC<StudioShellProps> = ({
         {/* Clean Top Command Header */}
         <header className="sticky top-0 z-40 border-b border-slate-900/[0.08] bg-white/80 px-4 py-3 backdrop-blur-2xl sm:px-7 dark:border-white/[0.07] dark:bg-[#070913]/82">
           <div className="mx-auto flex max-w-[1260px] items-center justify-between gap-3">
-            {/* Left: Mobile Menu + Current Page Title */}
-            <div className="flex min-w-0 items-center gap-3">
+            {/* Left: Mobile Brand Mark + Desktop Page Title */}
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open sidebar"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 bg-slate-900/[0.04] text-slate-700 lg:hidden dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-200"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 bg-slate-900/[0.04] text-slate-700 active:scale-95 lg:hidden dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-200"
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <div className="min-w-0">
+
+              {/* Compact Native-App Brand on Phone */}
+              <button
+                type="button"
+                onClick={() => handleNav('dashboard')}
+                className="flex items-center gap-2 lg:hidden"
+              >
+                <img
+                  src="/tubeflow-icon.png"
+                  alt="TubeFlow"
+                  className="h-8 w-8 rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-900/10 dark:ring-white/15"
+                />
+                <span className="font-display text-base font-extrabold tracking-tight">
+                  <span className="text-[#0a2a9c] dark:text-blue-400">Tube</span>
+                  <span className="text-[#dc0e28] dark:text-rose-500">Flow</span>
+                </span>
+              </button>
+
+              {/* Desktop Page Title */}
+              <div className="hidden min-w-0 lg:block">
                 <h2 className="font-display truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                   {TAB_TITLES[activeTab].title}
                 </h2>
-                <p className="hidden truncate text-xs text-slate-500 md:block dark:text-slate-400">
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                   {TAB_TITLES[activeTab].subtitle}
                 </p>
               </div>
@@ -482,15 +501,18 @@ export const StudioShell: React.FC<StudioShellProps> = ({
           />
 
           {/* Center floating Post PE button */}
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center">
             <button
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-xl shadow-blue-600/35 ring-4 ring-white transition active:scale-95 dark:ring-[#080d1a]"
+              className="-mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-xl shadow-blue-600/40 ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
             </button>
+            <span className="mt-0.5 text-[10px] font-extrabold text-[#2563eb] dark:text-blue-400">
+              Post PE
+            </span>
           </div>
 
           <MobileTab

@@ -123,12 +123,13 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative w-full max-w-[440px] overflow-hidden rounded-[26px] border border-slate-900/15 bg-white p-6 shadow-2xl sm:p-7 dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="animate-fade-up relative w-full max-w-[440px] overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-7 dark:border-slate-400/20 dark:bg-[#0e1526]">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
         <button
           type="button"
           onClick={onClose}

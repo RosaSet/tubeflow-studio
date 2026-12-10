@@ -596,7 +596,11 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up flex h-[95dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[26px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="animate-fade-up flex h-[95dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
+        {/* Mobile Drag Handle Pill */}
+        <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
+          <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+        </div>
         {/* Top Studio Bar */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-900/10 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15">
           <div className="flex items-center gap-3">
@@ -1186,40 +1190,42 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               )}
             </div>
 
-            {/* Direct Publish Submit Button */}
-            <button
-              type="submit"
-              disabled={publishing}
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs font-bold text-white shadow-lg transition disabled:opacity-70 ${
-                publishStage === 'posted'
-                  ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
-                  : 'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] shadow-blue-600/30 hover:brightness-110'
-              }`}
-            >
-              {publishing ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>
-                    {publishMode === 'schedule' ? 'កំពុងកំណត់ម៉ោងផុស' : 'កំពុងផុស'} ({publishProgress}%)...
-                  </span>
-                </>
-              ) : publishStage === 'posted' ? (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>{publishMode === 'schedule' ? 'បានកំណត់ម៉ោងផុសរួចរាល់ ✓' : 'បានផុសជោគជ័យ ✓'}</span>
-                </>
-              ) : publishMode === 'schedule' ? (
-                <>
-                  <CalendarClock className="h-3.5 w-3.5" />
-                  <span>កំណត់ម៉ោងផុស Post PE ({cards.length} កាត)</span>
-                </>
-              ) : (
-                <>
-                  <Send className="h-3.5 w-3.5" />
-                  <span>ផុសចូលផេកឥឡូវ ({cards.length} កាត)</span>
-                </>
-              )}
-            </button>
+            {/* Direct Publish Submit Button (Sticky thumb-friendly bar on phone) */}
+            <div className="sticky bottom-0 -mx-4 border-t border-slate-900/10 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none dark:border-white/10 dark:bg-[#0e1526]/95 sm:dark:bg-transparent">
+              <button
+                type="submit"
+                disabled={publishing}
+                className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] disabled:opacity-70 sm:min-h-0 sm:rounded-xl sm:text-xs ${
+                  publishStage === 'posted'
+                    ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
+                    : 'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] shadow-blue-600/30 hover:brightness-110'
+                }`}
+              >
+                {publishing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin sm:h-3.5 sm:w-3.5" />
+                    <span>
+                      {publishMode === 'schedule' ? 'កំពុងកំណត់ម៉ោងផុស' : 'កំពុងផុស'} ({publishProgress}%)...
+                    </span>
+                  </>
+                ) : publishStage === 'posted' ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                    <span>{publishMode === 'schedule' ? 'បានកំណត់ម៉ោងផុសរួចរាល់ ✓' : 'បានផុសជោគជ័យ ✓'}</span>
+                  </>
+                ) : publishMode === 'schedule' ? (
+                  <>
+                    <CalendarClock className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                    <span>កំណត់ម៉ោងផុស Post PE ({cards.length} កាត)</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                    <span>ផុសចូលផេកឥឡូវ ({cards.length} កាត)</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* RIGHT: Live Facebook Video Carousel (Post PE) Preview */}
