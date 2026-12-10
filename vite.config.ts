@@ -341,12 +341,37 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
 
           const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
           if (result.matched && botToken && chatId) {
+            const fmtDate = (iso: string) => {
+              const d = new Date(iso);
+              const pad = (n: number) => String(n).padStart(2, '0');
+              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            };
+            const fmtDayOnly = (iso: string) => {
+              const d = new Date(iso);
+              const pad = (n: number) => String(n).padStart(2, '0');
+              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+            };
+            const alertText = [
+              `🎉 <b>ទទួលបានការទូទាត់ជោគជ័យ — TubeFlow Studio</b>`,
+              `━━━━━━━━━━━━━━━━━━`,
+              `👤 <b>អតិថិជន៖</b> ${result.userName}`,
+              `📧 <b>គណនី៖</b> <code>${result.userEmail}</code>`,
+              `📦 <b>កញ្ចប់៖</b> <b>${result.planName}</b> (${result.durationDays} ថ្ងៃ)`,
+              `💵 <b>ទឹកប្រាក់៖</b> <b>$${result.amount} USD</b> (ABA Pay)`,
+              `🔑 <b>កូដបញ្ជាក់៖</b> <code>${result.refCode}</code>`,
+              `━━━━━━━━━━━━━━━━━━`,
+              `📅 <b>ថ្ងៃបើកសិទ្ធិ៖</b> ${fmtDate(result.paidAt)}`,
+              `⏳ <b>ថ្ងៃផុតកំណត់៖</b> <b>${fmtDayOnly(result.paidUntil)}</b>`,
+              `🔓 <b>ស្ថានភាព៖</b> បានដោះសោមុខងារស្វ័យប្រវត្តិ 100% ✅`,
+            ].join('\n');
+
             fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 chat_id: chatId,
-                text: `✅ TubeFlow Auto-Unlock ជោគជ័យ!\n👤 ${result.userEmail}\n📦 ${result.planName} ($${result.amount})\n🔑 កូដ៖ ${result.refCode}`,
+                text: alertText,
+                parse_mode: 'HTML',
               }),
             }).catch(() => {});
           }

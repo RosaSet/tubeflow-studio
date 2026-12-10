@@ -682,9 +682,13 @@ export function processTelegramAbaMessage(rawText: string) {
 
   return {
     matched: true as const,
+    userName: user.name,
     userEmail: user.email,
     planName: targetIntent.planName,
     amount: amount.toFixed(2),
+    durationDays: targetIntent.durationDays,
+    paidAt: new Date(nowMs).toISOString(),
+    paidUntil: until,
     refCode: targetIntent.refCode,
   };
 }
