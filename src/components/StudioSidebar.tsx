@@ -479,12 +479,91 @@ export const StudioShell: React.FC<StudioShellProps> = ({
           </div>
         </header>
 
-        {/* Main Workspace Content */}
-        <div className="flex-1">{children}</div>
+        {/* Main Workspace Content (extra bottom padding on phones for the tab bar) */}
+        <div className="flex-1 pb-24 lg:pb-0">{children}</div>
       </div>
+
+      {/* ============ MOBILE-ONLY BOTTOM TAB BAR (App-like UI on phones) ============ */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 bg-white/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(2,6,23,0.12)] backdrop-blur-2xl lg:hidden dark:border-slate-400/15 dark:bg-[#080d1a]/92"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5 items-end">
+          <MobileTab
+            icon={LayoutDashboard}
+            label="Home"
+            active={activeTab === 'dashboard'}
+            onClick={() => handleNav('dashboard')}
+          />
+          <MobileTab
+            icon={CalendarClock}
+            label="Queue"
+            badge={scheduleCount > 0 ? String(scheduleCount) : undefined}
+            active={activeTab === 'scheduler'}
+            onClick={() => handleNav('scheduler')}
+          />
+
+          {/* Center floating Post PE button */}
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={onOpenPostPE}
+              aria-label="New Post PE Carousel"
+              className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#062592] via-[#1d4ed8] to-[#dc0e28] text-white shadow-xl shadow-blue-900/40 ring-4 ring-white transition active:scale-95 dark:ring-[#080d1a]"
+            >
+              <Layers className="h-6 w-6" />
+            </button>
+          </div>
+
+          <MobileTab
+            icon={CircleDollarSign}
+            label="Earn"
+            active={activeTab === 'affiliate'}
+            onClick={() => handleNav('affiliate')}
+          />
+          <MobileTab
+            icon={Menu}
+            label="More"
+            active={false}
+            onClick={() => setSidebarOpen(true)}
+          />
+        </div>
+      </nav>
     </div>
   );
 };
+
+interface MobileTabProps {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active: boolean;
+  badge?: string;
+  onClick: () => void;
+}
+
+const MobileTab: React.FC<MobileTabProps> = ({ icon: Icon, label, active, badge, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-bold transition active:scale-95 ${
+      active ? 'text-[#062592] dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
+    }`}
+  >
+    <span
+      className={`relative flex h-7 w-11 items-center justify-center rounded-full transition ${
+        active ? 'bg-[#062592]/12 dark:bg-blue-400/15' : ''
+      }`}
+    >
+      <Icon className={`h-5 w-5 ${active ? 'text-[#dc0e28] dark:text-[#ff4d64]' : ''}`} />
+      {badge && (
+        <span className="absolute -top-1 right-0.5 rounded-full bg-[#dc0e28] px-1.5 text-[9px] leading-4 font-bold text-white">
+          {badge}
+        </span>
+      )}
+    </span>
+    <span>{label}</span>
+  </button>
+);
 
 interface AccountMenuItemProps {
   icon: React.ComponentType<{ className?: string }>;

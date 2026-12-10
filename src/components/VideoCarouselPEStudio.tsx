@@ -114,6 +114,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [publishError, setPublishError] = useState('');
   const [publishedLinks, setPublishedLinks] = useState<{ pageName: string; postUrl: string; method: string }[]>([]);
   const [activeCardIdx, setActiveCardIdx] = useState(0);
+  const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
   const [cards, setCards] = useState<CarouselCardItem[]>([
     {
       id: 1,
@@ -566,28 +567,28 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/80 p-3 backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/80 p-0 backdrop-blur-md sm:items-center sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-[26px] border border-slate-900/15 bg-white shadow-2xl dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="animate-fade-up flex h-[95dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[26px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
         {/* Top Studio Bar */}
-        <div className="flex items-center justify-between gap-4 border-b border-slate-900/10 px-6 py-4 dark:border-slate-400/15">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-900/10 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-500/30 bg-violet-500/15 text-violet-500 dark:text-violet-400">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#062592]/30 bg-gradient-to-br from-[#062592]/15 to-[#dc0e28]/15 text-[#062592] sm:h-10 sm:w-10 dark:text-blue-400">
               <Layers className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  Post Video Carousels to Pages
+                <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
+                  Post Video Carousels
                 </h2>
-                <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-bold text-violet-600 dark:text-violet-300">
+                <span className="rounded-full bg-[#dc0e28]/15 px-2 py-0.5 text-[10.5px] font-bold text-[#dc0e28] dark:text-rose-400">
                   Post PE
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
                 Paste a video link to process &amp; preview, capture frames for Card 2, or upload media directly
               </p>
             </div>
@@ -596,9 +597,35 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Studio"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-900/10 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-400/20 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-900/10 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-400/20 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Mobile-only Edit / Preview Switcher */}
+        <div className="grid grid-cols-2 gap-1.5 border-b border-slate-900/10 bg-slate-50 p-2 lg:hidden dark:border-slate-400/15 dark:bg-[#090d18]">
+          <button
+            type="button"
+            onClick={() => setMobilePane('edit')}
+            className={`rounded-xl py-2 text-xs font-bold transition ${
+              mobilePane === 'edit'
+                ? 'bg-gradient-to-r from-[#062592] to-[#dc0e28] text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Edit Post PE
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane('preview')}
+            className={`rounded-xl py-2 text-xs font-bold transition ${
+              mobilePane === 'preview'
+                ? 'bg-gradient-to-r from-[#062592] to-[#dc0e28] text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Live FB Preview
           </button>
         </div>
 
@@ -608,7 +635,11 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           className="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[1.15fr_1fr]"
         >
           {/* LEFT: Builder Controls */}
-          <div className="space-y-5 border-b border-slate-900/10 p-6 lg:border-r lg:border-b-0 dark:border-slate-400/15">
+          <div
+            className={`space-y-5 border-b border-slate-900/10 p-4 sm:p-6 lg:block lg:border-r lg:border-b-0 dark:border-slate-400/15 ${
+              mobilePane === 'edit' ? 'block' : 'hidden'
+            }`}
+          >
             {/* Step 1: Connect Facebook -> Select Target Pages */}
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -1133,7 +1164,11 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           </div>
 
           {/* RIGHT: Live Facebook Video Carousel (Post PE) Preview */}
-          <div className="flex flex-col justify-center bg-slate-100/80 p-6 dark:bg-[#090d18]">
+          <div
+            className={`flex-col justify-center bg-slate-100/80 p-4 sm:p-6 lg:flex dark:bg-[#090d18] ${
+              mobilePane === 'preview' ? 'flex' : 'hidden'
+            }`}
+          >
             <div className="mb-3 flex items-center justify-between">
               <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
                 Live Facebook Post PE Preview

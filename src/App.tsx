@@ -44,7 +44,7 @@ import { AffiliateChart } from './components/AffiliateChart';
 import { CommandPalette, StudioModals } from './components/StudioModals';
 import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
 import { AffiliateHubView, ContactView, PricingView, SchedulerView } from './components/SecondaryViews';
-import { fetchRealFacebookConnection, parseFacebookOAuthHash } from './lib/facebookApi';
+import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
   blue: 'bg-blue-500/15 text-blue-600 border-blue-500/25 dark:text-blue-400',
@@ -284,6 +284,18 @@ export default function App() {
       setAuthModalOpen(true);
       return;
     }
+    // Already connected → open the Page selector
+    if (fbConnection) {
+      setFbModalOpen(true);
+      return;
+    }
+    // Not connected yet → jump straight into Facebook OAuth (same on phone & computer, no extra login panel)
+    const appId = getSavedMetaAppId();
+    if (/^\d{6,25}$/.test(appId)) {
+      notify('Opening Facebook...');
+      window.location.href = buildFacebookOAuthUrl(appId);
+      return;
+    }
     setFbModalOpen(true);
   };
 
@@ -342,9 +354,109 @@ export default function App() {
         <main className="mx-auto max-w-[1260px] px-4 py-7 sm:px-7">
           {activeTab === 'dashboard' && (
             <div className="animate-fade-up space-y-8">
-              {/* ROW 1: SIGNATURE TUBEFLOW BRAND SPOTLIGHT HERO */}
-              <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-                {/* Featured Post PE Hero Banner matching TubeFlow Royal Blue & Crimson Banner */}
+              {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
+              <section className="space-y-4 lg:hidden">
+                {/* Greeting + Facebook connect card */}
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#062592] via-[#0c1f6e] to-[#7a0f26] p-5 text-white shadow-xl shadow-blue-950/30">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-[#dc0e28]/45 blur-3xl"
+                  />
+                  <div className="relative z-10">
+                    <p className="text-xs font-semibold text-blue-100/80">
+                      {user ? `Hi, ${user.name.split(' ')[0]} 👋` : 'Welcome to TubeFlow 👋'}
+                    </p>
+                    <h1 className="font-display mt-1 text-xl leading-snug font-extrabold">
+                      Post Video Carousels to your Facebook Pages
+                    </h1>
+
+                    {fbConnection ? (
+                      <button
+                        type="button"
+                        onClick={handleRequestConnectFb}
+                        className="mt-4 flex w-full items-center justify-between rounded-2xl border border-white/20 bg-white/12 px-4 py-3 text-left backdrop-blur-md active:scale-[0.99]"
+                      >
+                        <span className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1877F2]">
+                            <Facebook className="h-5 w-5" />
+                          </span>
+                          <span>
+                            <span className="block text-sm font-bold">{fbConnection.profileName}</span>
+                            <span className="block text-[11px] text-emerald-300">
+                              {selectedFbPageCount} Pages ready to post
+                            </span>
+                          </span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 opacity-70" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={user ? handleRequestConnectFb : () => setAuthModalOpen(true)}
+                        className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#1877F2] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-black/30 active:scale-[0.99]"
+                      >
+                        <Facebook className="h-5 w-5" />
+                        <span>{user ? 'Connect Facebook' : 'Create Account / Login'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Quick action tiles */}
+                <div className="grid grid-cols-4 gap-2.5">
+                  {[
+                    { label: 'Post PE', icon: Layers, tone: 'from-[#062592] to-[#dc0e28]', action: () => setPeStudioOpen(true) },
+                    { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('Reels', 'Facebook Pages') },
+                    { label: 'Photo', icon: ImageIcon, tone: 'from-cyan-500 to-blue-600', action: () => openComposer('Photos', 'Facebook Pages') },
+                    { label: 'Text', icon: PenSquare, tone: 'from-emerald-500 to-teal-600', action: () => openComposer('Text, Link', 'Facebook Pages') },
+                  ].map((q) => (
+                    <button
+                      key={q.label}
+                      type="button"
+                      onClick={q.action}
+                      className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-900/10 bg-white/85 py-3 text-[11px] font-bold shadow-sm active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                    >
+                      <span
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md ${q.tone}`}
+                      >
+                        <q.icon className="h-5 w-5" />
+                      </span>
+                      <span>{q.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Stats strip */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('scheduler')}
+                    className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                  >
+                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Queue</div>
+                    <div className="font-display text-xl font-extrabold">{scheduledPosts.length}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRequestConnectFb}
+                    className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                  >
+                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Pages</div>
+                    <div className="font-display text-xl font-extrabold">{selectedFbPageCount}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('affiliate')}
+                    className="rounded-2xl border border-slate-900/10 bg-white/85 p-3 text-left active:scale-95 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                  >
+                    <div className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Earn</div>
+                    <div className="font-display text-xl font-extrabold text-emerald-500">20%</div>
+                  </button>
+                </div>
+              </section>
+
+              {/* ROW 1: SIGNATURE TUBEFLOW BRAND SPOTLIGHT HERO (desktop) */}
+              <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
                 <div className="relative overflow-hidden rounded-[26px] border border-[#062592]/30 bg-gradient-to-br from-[#062592] via-[#0c1f6e] to-[#4a0b24] p-6 text-white shadow-2xl shadow-blue-950/30 sm:p-7 xl:col-span-8">
                   {/* Top-right Crimson Ribbon Accent */}
                   <div
@@ -833,7 +945,7 @@ export default function App() {
       />
 
       {/* Toast Stack */}
-      <div className="fixed right-5 bottom-5 z-50 flex flex-col gap-2">
+      <div className="fixed right-4 bottom-24 left-4 z-50 flex flex-col items-end gap-2 sm:left-auto lg:right-5 lg:bottom-5">
         {toasts.map((t) => (
           <div
             key={t.id}

@@ -12,10 +12,14 @@ export const FB_OAUTH_SCOPES = [
   'ads_read',
 ].join(',');
 
+// Public Meta App ID (safe to expose — it is not a secret). Used as a fallback so the
+// "Connect Facebook" button redirects straight to Facebook on every device.
+const DEFAULT_META_APP_ID = '1471316438487630';
+
 export function getSavedMetaAppId(): string {
   const fromEnv = (import.meta.env.VITE_FACEBOOK_APP_ID as string | undefined)?.trim();
   if (fromEnv) return fromEnv;
-  return localStorage.getItem(APP_ID_STORAGE_KEY)?.trim() || '';
+  return localStorage.getItem(APP_ID_STORAGE_KEY)?.trim() || DEFAULT_META_APP_ID;
 }
 
 export function saveMetaAppId(appId: string) {
