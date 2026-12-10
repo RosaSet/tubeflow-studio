@@ -350,46 +350,55 @@ export default function App() {
             <div className="animate-fade-up space-y-8">
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
-                {/* Greeting + Facebook connect card */}
-                <div className="relative overflow-hidden rounded-3xl border border-blue-500/25 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#3b1230] p-5 text-white shadow-xl shadow-blue-950/35">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-12 -right-10 h-44 w-44 rounded-full bg-[#f43f5e]/40 blur-3xl"
-                  />
-                  <div className="relative z-10">
-                    <p className="text-xs font-semibold text-blue-100/80">
-                      {user ? `Hi, ${user.name.split(' ')[0]} 👋` : 'Welcome to TubeFlow 👋'}
-                    </p>
-                    <h1 className="font-display mt-1 text-xl leading-snug font-extrabold">
-                      Post Video Carousels to your Facebook Pages
-                    </h1>
+                {/* Official TubeFlow Hero Banner + Quick Connect Bar */}
+                <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white shadow-xl shadow-blue-950/15 dark:border-white/10 dark:bg-[#0d1221] dark:shadow-black/40">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-white">
+                    <img
+                      src="/tubeflow-banner.jpg"
+                      alt="TubeFlow Official Banner"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  <div className="border-t border-slate-900/[0.06] bg-white/95 p-3.5 dark:border-white/[0.08] dark:bg-[#0d1221]">
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        {user ? `Hi, ${user.name.split(' ')[0]} 👋` : 'Welcome to TubeFlow 👋'}
+                      </p>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                        Post PE Ready
+                      </span>
+                    </div>
 
                     {fbConnection ? (
                       <button
                         type="button"
                         onClick={handleRequestConnectFb}
-                        className="mt-4 flex w-full items-center justify-between rounded-2xl border border-white/20 bg-white/12 px-4 py-3 text-left backdrop-blur-md active:scale-[0.99]"
+                        className="flex w-full items-center justify-between rounded-2xl border border-blue-500/20 bg-blue-500/[0.07] px-3.5 py-2.5 text-left transition active:scale-[0.99] dark:border-blue-400/20 dark:bg-blue-500/10"
                       >
-                        <span className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1877F2]">
-                            <Facebook className="h-5 w-5" />
+                        <span className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-sm">
+                            <Facebook className="h-4 w-4" />
                           </span>
                           <span>
-                            <span className="block text-sm font-bold">{fbConnection.profileName}</span>
-                            <span className="block text-[11px] text-emerald-300">
+                            <span className="block text-xs font-extrabold text-slate-900 dark:text-white">
+                              {fbConnection.profileName}
+                            </span>
+                            <span className="block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                               {selectedFbPageCount} Pages ready to post
                             </span>
                           </span>
                         </span>
-                        <ChevronRight className="h-4 w-4 opacity-70" />
+                        <ChevronRight className="h-4 w-4 text-slate-400" />
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={user ? handleRequestConnectFb : () => setAuthModalOpen(true)}
-                        className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#1877F2] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-black/30 active:scale-[0.99]"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2563eb] py-3 text-sm font-extrabold text-white shadow-md shadow-blue-600/25 transition active:scale-[0.99]"
                       >
-                        <Facebook className="h-5 w-5" />
+                        <Facebook className="h-4 w-4" />
                         <span>{user ? 'Connect Facebook' : 'Create Account / Login'}</span>
                       </button>
                     )}
