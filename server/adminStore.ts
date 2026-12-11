@@ -73,6 +73,10 @@ export interface StoredUser {
   paymentStatus: 'none' | 'pending' | 'approved' | 'rejected';
   postsCount: number;
   postsByDay?: Record<string, number>;
+  resetCodeHash?: string;
+  resetExpiresAt?: number;
+  resetAttempts?: number;
+  resetRequestedAt?: number;
   connectedPagesCount: number;
   createdAt: string;
   lastActiveAt: string;
@@ -228,11 +232,22 @@ function ensureDb(): TubeFlowDb {
       lastActiveAt: now,
     });
     saveDb(db);
-  } else if (existingAdmin.role !== 'admin' || !existingAdmin.paid) {
-    existingAdmin.role = 'admin';
-    existingAdmin.paid = true;
-    existingAdmin.plan = 'Admin • គ្មានដែនកំណត់';
-    saveDb(db);
+  } else {
+    let changed = false;
+    if (existingAdmin.role !== 'admin' || !existingAdmin.paid) {
+      existingAdmin.role = 'admin';
+      existingAdmin.paid = true;
+      existingAdmin.plan = 'Admin • គ្មានដែនកំណត់';
+      changed = true;
+    }
+    // If ADMIN_PASSWORD env var is set, it is the source of truth for the admin password
+    if (process.env.ADMIN_PASSWORD?.trim() && !verifyPassword(DEFAULT_ADMIN_PASSWORD, existingAdmin.passwordSalt, existingAdmin.passwordHash)) {
+      const { salt, hash } = hashPassword(DEFAULT_ADMIN_PASSWORD);
+      existingAdmin.passwordSalt = salt;
+      existingAdmin.passwordHash = hash;
+      changed = true;
+    }
+    if (changed) saveDb(db);
   }
 
   return db;
@@ -398,6 +413,59 @@ export function loginAccount(emailRaw: string, password: string) {
 
   const token = createSessionToken(user.id, user.email, user.role);
   return { ok: true as const, user: toPublicUser(user, token) };
+}
+
+export function requestPasswordReset(emailRaw: string) {
+  const email = emailRaw.trim().toLowerCase();
+  const db = ensureDb();
+  const user = db.users.find((u) => u.email.toLowerCase() === email);
+  if (!user) return { ok: true as const, sent: false as const };
+  const now = Date.now();
+  if (user.resetRequestedAt && now - user.resetRequestedAt < 60 * 1000) {
+    return { ok: false as const, error: 'សូមរង់ចាំ ១ នាទី មុនស្នើសុំកូដម្ដងទៀត។' };
+  }
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  user.resetCodeHash = crypto.createHash('sha256').update(`${user.id}:${code}`).digest('hex');
+  user.resetExpiresAt = now + 30 * 60 * 1000;
+  user.resetAttempts = 0;
+  user.resetRequestedAt = now;
+  pushActivity(db, user.email, user.name, 'ស្នើសុំកំណត់ពាក្យសម្ងាត់ឡើងវិញ', 'កូដត្រូវបានផ្ញើទៅ Admin');
+  saveDb(db);
+  return { ok: true as const, sent: true as const, code, userName: user.name, userEmail: user.email };
+}
+
+export function resetPasswordWithCode(emailRaw: string, codeRaw: string, newPassword: string) {
+  const email = emailRaw.trim().toLowerCase();
+  const code = codeRaw.trim();
+  if (newPassword.length < 6) return { ok: false as const, error: 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៦ តួអក្សរ។' };
+  const db = ensureDb();
+  const user = db.users.find((u) => u.email.toLowerCase() === email);
+  const bad = { ok: false as const, error: 'កូដមិនត្រឹមត្រូវ ឬផុតកំណត់។ សូមស្នើសុំកូដថ្មី។' };
+  if (!user || !user.resetCodeHash || !user.resetExpiresAt) return bad;
+  if (Date.now() > user.resetExpiresAt || (user.resetAttempts || 0) >= 5) {
+    user.resetCodeHash = undefined;
+    user.resetExpiresAt = undefined;
+    saveDb(db);
+    return bad;
+  }
+  const given = crypto.createHash('sha256').update(`${user.id}:${code}`).digest('hex');
+  const ok =
+    given.length === user.resetCodeHash.length &&
+    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(user.resetCodeHash));
+  if (!ok) {
+    user.resetAttempts = (user.resetAttempts || 0) + 1;
+    saveDb(db);
+    return bad;
+  }
+  const { salt, hash } = hashPassword(newPassword);
+  user.passwordSalt = salt;
+  user.passwordHash = hash;
+  user.resetCodeHash = undefined;
+  user.resetExpiresAt = undefined;
+  user.resetAttempts = 0;
+  pushActivity(db, user.email, user.name, 'កំណត់ពាក្យសម្ងាត់ថ្មីជោគជ័យ', 'តាមរយៈកូដ Admin');
+  saveDb(db);
+  return { ok: true as const };
 }
 
 export function getAuthenticatedUser(token: string) {

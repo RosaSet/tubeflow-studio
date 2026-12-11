@@ -19,6 +19,8 @@ import {
   processTelegramAbaMessage,
   recordActivity,
   registerAccount,
+  requestPasswordReset,
+  resetPasswordWithCode,
   saveTelegramAlertChatId,
   submitPaymentRequest,
   toPublicUser,
@@ -295,6 +297,51 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           return sendJson(res, result.ok ? 200 : 401, result);
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Login failed' });
+        }
+      });
+
+      middlewares.use('/api/auth/forgot', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const r = requestPasswordReset(String(body.email || ''));
+          if (!r.ok) return sendJson(res, 429, r);
+          if (r.sent) {
+            const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+            const chatId = getTelegramAlertChatId();
+            if (botToken && chatId) {
+              fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  chat_id: chatId,
+                  parse_mode: 'HTML',
+                  text: [
+                    '🔐 <b>សំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ — TubeFlow</b>',
+                    `👤 ${r.userName}`,
+                    `📧 <code>${r.userEmail}</code>`,
+                    `🔑 កូដ៖ <code>${r.code}</code> (ផុតកំណត់ក្នុង ៣០ នាទី)`,
+                    'សូមផ្ញើកូដនេះទៅអតិថិជន បន្ទាប់ពីបញ្ជាក់អត្តសញ្ញាណ។',
+                  ].join('\n'),
+                }),
+              }).catch(() => {});
+            }
+          }
+          // Same response whether or not the account exists (no account enumeration)
+          return sendJson(res, 200, { ok: true });
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Request failed' });
+        }
+      });
+
+      middlewares.use('/api/auth/reset', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const r = resetPasswordWithCode(String(body.email || ''), String(body.code || ''), String(body.password || ''));
+          return sendJson(res, r.ok ? 200 : 400, r);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Reset failed' });
         }
       });
 

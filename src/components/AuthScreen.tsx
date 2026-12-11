@@ -23,7 +23,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onClose,
   onAuthSuccess,
 }) => {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin');
+  const [resetCode, setResetCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -47,8 +48,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     return { score: 4, label: 'រឹងមាំ', color: 'bg-emerald-500' };
   }, [password]);
 
-  const switchMode = (nextMode: 'signin' | 'signup') => {
+  const switchMode = (nextMode: 'signin' | 'signup' | 'forgot' | 'reset') => {
     setMode(nextMode);
+    setResetCode('');
     setError('');
     setInfoNotice('');
     setConfirmPassword('');
@@ -84,6 +86,74 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         return;
       }
       onAuthSuccess(data.user, `សូមស្វាគមន៍ត្រឡប់មកវិញ ${data.user.name}!`);
+    } catch {
+      setError('មានបញ្ហាការតភ្ជាប់ទៅ Server សូមព្យាយាមម្ដងទៀត។');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('សូមបញ្ចូលអាសយដ្ឋានអ៊ីមែលឱ្យបានត្រឹមត្រូវ។');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'មិនអាចស្នើសុំកូដបានទេ។');
+        return;
+      }
+      setMode('reset');
+      setInfoNotice('បានផ្ញើសំណើទៅ Admin ហើយ។ សូមទាក់ទង Admin ដើម្បីទទួលកូដ ៦ ខ្ទង់ (ផុតកំណត់ក្នុង ៣០ នាទី)។');
+    } catch {
+      setError('មានបញ្ហាការតភ្ជាប់ទៅ Server សូមព្យាយាមម្ដងទៀត។');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!/^\d{6}$/.test(resetCode.trim())) {
+      setError('កូដត្រូវមាន ៦ ខ្ទង់។');
+      return;
+    }
+    if (password.length < 6) {
+      setError('ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៦ តួអក្សរ។');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('ពាក្យសម្ងាត់ទាំង ២ មិនដូចគ្នាទេ។');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), code: resetCode.trim(), password }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'មិនអាចកំណត់ពាក្យសម្ងាត់បានទេ។');
+        return;
+      }
+      setMode('signin');
+      setPassword('');
+      setConfirmPassword('');
+      setResetCode('');
+      setInfoNotice('កំណត់ពាក្យសម្ងាត់ថ្មីជោគជ័យ! សូមចូលគណនីដោយពាក្យសម្ងាត់ថ្មី។');
     } catch {
       setError('មានបញ្ហាការតភ្ជាប់ទៅ Server សូមព្យាយាមម្ដងទៀត។');
     } finally {
@@ -170,7 +240,87 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
         </div>
 
-          {mode === 'signin' ? (
+          {mode === 'forgot' || mode === 'reset' ? (
+            /* ==================== FORGOT / RESET PASSWORD ==================== */
+            <div className="animate-fade-up">
+              <div className="mb-5">
+                <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  {mode === 'forgot' ? 'ភ្លេចពាក្យសម្ងាត់?' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}
+                </h1>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {mode === 'forgot'
+                    ? 'បញ្ចូលអ៊ីមែលរបស់អ្នក យើងនឹងផ្ញើសំណើទៅ Admin ដើម្បីផ្តល់កូដ ៦ ខ្ទង់។'
+                    : 'បញ្ចូលកូដ ៦ ខ្ទង់ពី Admin រួចកំណត់ពាក្យសម្ងាត់ថ្មី។'}
+                </p>
+              </div>
+              {error && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+              {infoNotice && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs font-medium text-indigo-600 dark:text-indigo-300">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{infoNotice}</span>
+                </div>
+              )}
+              <form onSubmit={mode === 'forgot' ? handleForgot : handleReset} className="space-y-4">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 py-2.5 px-4 text-sm text-slate-900 outline-none transition dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white"
+                />
+                {mode === 'reset' && (
+                  <>
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="កូដ ៦ ខ្ទង់"
+                      className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 py-2.5 px-4 text-sm text-slate-900 outline-none transition dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white text-center font-mono text-lg tracking-[0.5em]"
+                    />
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="ពាក្យសម្ងាត់ថ្មី"
+                      className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 py-2.5 px-4 text-sm text-slate-900 outline-none transition dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white"
+                    />
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="បញ្ជាក់ពាក្យសម្ងាត់ថ្មី"
+                      className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 py-2.5 px-4 text-sm text-slate-900 outline-none transition dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white"
+                    />
+                  </>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 disabled:opacity-60"
+                >
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  <span>{mode === 'forgot' ? 'ស្នើសុំកូដពី Admin' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}</span>
+                </button>
+                {mode === 'forgot' && (
+                  <button type="button" onClick={() => switchMode('reset')} className="w-full text-center text-xs font-semibold text-indigo-500">
+                    មានកូដរួចហើយ?
+                  </button>
+                )}
+                <button type="button" onClick={() => switchMode('signin')} className="w-full text-center text-xs font-semibold text-slate-500">
+                  ← ត្រឡប់ទៅចូលគណនី
+                </button>
+              </form>
+            </div>
+          ) : mode === 'signin' ? (
             /* ==================== SIGN IN FORM ==================== */
             <div className="animate-fade-up">
               <div className="mb-6">
@@ -229,9 +379,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     </label>
                     <button
                       type="button"
-                      onClick={() =>
-                        setInfoNotice('បានផ្ញើលីងកំណត់ពាក្យសម្ងាត់ថ្មីទៅអ៊ីមែលរបស់អ្នក។')
-                      }
+                      onClick={() => switchMode('forgot')}
                       className="text-xs font-semibold text-indigo-500 hover:text-indigo-400"
                     >
                       ភ្លេចពាក្យសម្ងាត់?

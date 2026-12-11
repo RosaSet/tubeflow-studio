@@ -420,6 +420,41 @@ export default function App() {
         onLogout={handleLogout}
       >
         <main className="mx-auto max-w-[1260px] px-3.5 py-4 sm:px-7 sm:py-7">
+          {/* Subscription expiry reminder */}
+          {(() => {
+            if (!user || user.role === 'admin' || !user.paidUntil) return null;
+            const msLeft = new Date(user.paidUntil).getTime() - Date.now();
+            if (Number.isNaN(msLeft)) return null;
+            const daysLeft = Math.ceil(msLeft / 86400000);
+            if (msLeft > 0 && daysLeft > 3) return null;
+            const expired = msLeft <= 0;
+            return (
+              <div
+                className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
+                  expired
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                }`}
+              >
+                <span>
+                  {expired
+                    ? '🔒 កញ្ចប់របស់អ្នកបានផុតកំណត់ហើយ — មុខងារត្រូវបានចាក់សោ។ សូមបន្តកញ្ចប់ដើម្បីប្រើបន្ត។'
+                    : `⏳ កញ្ចប់របស់អ្នកនឹងផុតកំណត់ក្នុង ${daysLeft} ថ្ងៃ (${new Date(user.paidUntil).toLocaleDateString()}) — បន្តកញ្ចប់ឥឡូវដើម្បីកុំឱ្យដាច់។`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaywallFeature('');
+                    setPaywallInitialPlan(null);
+                    setPaywallOpen(true);
+                  }}
+                  className="rounded-xl bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-4 py-2 font-extrabold text-white shadow-md"
+                >
+                  បន្តកញ្ចប់ឥឡូវ
+                </button>
+              </div>
+            );
+          })()}
           {activeTab === 'dashboard' && (
             <div className="animate-fade-up space-y-5 sm:space-y-8">
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
