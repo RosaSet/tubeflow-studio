@@ -78,6 +78,7 @@ export interface StoredUser {
   resetAttempts?: number;
   resetRequestedAt?: number;
   connectedPagesCount: number;
+  fbConnection?: unknown;
   createdAt: string;
   lastActiveAt: string;
 }
@@ -537,6 +538,27 @@ export function recordActivity(
   user.lastActiveAt = new Date().toISOString();
   pushActivity(db, user.email, user.name, action, detail);
   saveDb(db);
+}
+
+export function getUserFbConnection(token: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  return { ok: true as const, fbConnection: auth.user.fbConnection ?? null };
+}
+
+export function saveUserFbConnection(token: string, fbConnection: unknown) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  user.fbConnection = fbConnection ?? undefined;
+  const pagesLen =
+    fbConnection && typeof fbConnection === 'object' && Array.isArray((fbConnection as { pages?: unknown[] }).pages)
+      ? (fbConnection as { pages: unknown[] }).pages.length
+      : 0;
+  user.connectedPagesCount = pagesLen;
+  user.lastActiveAt = new Date().toISOString();
+  saveDb(db);
+  return { ok: true as const, fbConnection: user.fbConnection ?? null };
 }
 
 export function getAdminDashboardData(token: string) {

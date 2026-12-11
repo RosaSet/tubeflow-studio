@@ -531,8 +531,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           body: JSON.stringify({
             pageId: page.id,
             pageAccessToken: page.accessToken,
-            userAccessToken: fbConnection.userAccessToken,
-            adAccountId: fbConnection.adAccounts?.[0]?.id || '',
+            userAccessToken: page.ownerUserAccessToken || fbConnection.userAccessToken,
+            adAccountId: page.ownerAdAccountId || fbConnection.adAccounts?.[0]?.id || '',
             mode: 'pe-carousel',
             caption,
             ...(scheduledUnix ? { scheduledUnix } : {}),

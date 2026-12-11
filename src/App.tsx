@@ -159,6 +159,73 @@ function loadSession(): AuthUser | null {
   }
 }
 
+function mergeFacebookAccounts(
+  existing: FacebookConnection | null,
+  incoming: FacebookConnection
+): FacebookConnection {
+  const toAccountEntry = (c: FacebookConnection) => ({
+    profileId: c.profileId,
+    profileName: c.profileName,
+    profilePicture: c.profilePicture,
+    userAccessToken: c.userAccessToken,
+    mode: c.mode,
+    connectedAt: c.connectedAt,
+    pages: c.pages.map((p) => ({
+      ...p,
+      ownerProfileId: p.ownerProfileId || c.profileId,
+      ownerProfileName: p.ownerProfileName || c.profileName,
+      ownerUserAccessToken: p.ownerUserAccessToken || c.userAccessToken,
+      ownerAdAccountId: p.ownerAdAccountId || c.adAccounts?.[0]?.id || '',
+    })),
+    adAccounts: c.adAccounts,
+  });
+
+  const prevAccounts = existing
+    ? existing.accounts && existing.accounts.length > 0
+      ? existing.accounts
+      : [toAccountEntry(existing)]
+    : [];
+
+  const incomingEntry = toAccountEntry(incoming);
+  const nextAccounts = [
+    ...prevAccounts.filter((a) => a.profileId !== incomingEntry.profileId),
+    incomingEntry,
+  ];
+
+  // Merge all pages across connected FB accounts (deduplicate by page ID, latest token wins)
+  const pageMap = new Map<string, FacebookConnection['pages'][number]>();
+  for (const acc of nextAccounts) {
+    for (const p of acc.pages) {
+      pageMap.set(p.id, {
+        ...p,
+        ownerProfileId: p.ownerProfileId || acc.profileId,
+        ownerProfileName: p.ownerProfileName || acc.profileName,
+        ownerUserAccessToken: p.ownerUserAccessToken || acc.userAccessToken,
+        ownerAdAccountId: p.ownerAdAccountId || acc.adAccounts?.[0]?.id || '',
+      });
+    }
+  }
+  const mergedPages = Array.from(pageMap.values());
+  const prevSelected = existing?.selectedPageIds || [];
+  const incomingIds = incomingEntry.pages.map((p) => p.id);
+  const nextSelected = Array.from(new Set([...prevSelected, ...incomingIds])).filter((id) =>
+    pageMap.has(id)
+  );
+
+  const combinedName =
+    nextAccounts.length > 1
+      ? `${nextAccounts[0].profileName} + ${nextAccounts.length - 1} គណនីទៀត`
+      : incomingEntry.profileName;
+
+  return {
+    ...incoming,
+    profileName: combinedName,
+    pages: mergedPages,
+    selectedPageIds: nextSelected.length > 0 ? nextSelected : mergedPages.map((p) => p.id),
+    accounts: nextAccounts,
+  };
+}
+
 function loadFbConnection(email?: string): FacebookConnection | null {
   if (!email) return null;
   try {
@@ -215,7 +282,26 @@ export default function App() {
     }
   }, [isDark]);
 
-  // Refresh live paid / role status from backend on load
+  const persistFbToServer = useCallback((activeUser: AuthUser | null, conn: FacebookConnection | null) => {
+    if (!activeUser) return;
+    if (conn) {
+      localStorage.setItem(`${FB_CONN_KEY}-${activeUser.email.toLowerCase()}`, JSON.stringify(conn));
+    } else {
+      localStorage.removeItem(`${FB_CONN_KEY}-${activeUser.email.toLowerCase()}`);
+    }
+    if (activeUser.token) {
+      fetch('/api/fb/connection', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeUser.token}`,
+        },
+        body: JSON.stringify({ fbConnection: conn }),
+      }).catch(() => {});
+    }
+  }, []);
+
+  // Refresh live paid / role status AND synced Facebook Accounts/Pages from backend on load
   useEffect(() => {
     if (!user?.token) return;
     fetch('/api/auth/me', {
@@ -231,7 +317,22 @@ export default function App() {
       .catch(() => {
         // ignore offline check
       });
-  }, [user?.token]);
+
+    fetch('/api/fb/connection', {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ok?: boolean; fbConnection?: FacebookConnection | null } | null) => {
+        if (data?.ok && data.fbConnection && Array.isArray(data.fbConnection.pages)) {
+          setFbConnection(data.fbConnection);
+          localStorage.setItem(
+            `${FB_CONN_KEY}-${user.email.toLowerCase()}`,
+            JSON.stringify(data.fbConnection)
+          );
+        }
+      })
+      .catch(() => {});
+  }, [user?.token, user?.email]);
 
   // Handle real Facebook OAuth redirect callback
   useEffect(() => {
@@ -246,10 +347,12 @@ export default function App() {
     notify('Facebook authorized! Fetching your real Pages...');
     fetchRealFacebookConnection(accessToken, 'oauth')
       .then((conn) => {
-        setFbConnection(conn);
         const activeUser = loadSession();
+        const existingConn = activeUser ? loadFbConnection(activeUser.email) : null;
+        const merged = mergeFacebookAccounts(existingConn, conn);
+        setFbConnection(merged);
         if (activeUser) {
-          localStorage.setItem(`${FB_CONN_KEY}-${activeUser.email.toLowerCase()}`, JSON.stringify(conn));
+          persistFbToServer(activeUser, merged);
           if (activeUser.token) {
             fetch('/api/activity/log', {
               method: 'POST',
@@ -260,7 +363,7 @@ export default function App() {
               body: JSON.stringify({
                 action: 'ភ្ជាប់គណនី Facebook',
                 detail: `${conn.profileName} (${conn.pages.length} ផេក)`,
-                connectedPagesCount: conn.pages.length,
+                connectedPagesCount: merged.pages.length,
               }),
             }).catch(() => {});
           }
@@ -1022,15 +1125,11 @@ export default function App() {
         connection={fbConnection}
         onConnected={(conn) => {
           setFbConnection(conn);
-          if (user) {
-            localStorage.setItem(`${FB_CONN_KEY}-${user.email.toLowerCase()}`, JSON.stringify(conn));
-          }
+          persistFbToServer(user, conn);
         }}
         onDisconnect={() => {
           setFbConnection(null);
-          if (user) {
-            localStorage.removeItem(`${FB_CONN_KEY}-${user.email.toLowerCase()}`);
-          }
+          persistFbToServer(user, null);
         }}
         onNotify={notify}
       />

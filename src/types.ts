@@ -114,6 +114,21 @@ export interface FbPage {
   status: 'Connected' | 'Token Refresh';
   selected?: boolean;
   accessToken?: string;
+  ownerProfileId?: string;
+  ownerProfileName?: string;
+  ownerUserAccessToken?: string;
+  ownerAdAccountId?: string;
+}
+
+export interface ConnectedFbAccount {
+  profileId: string;
+  profileName: string;
+  profilePicture?: string;
+  userAccessToken: string;
+  mode: 'oauth' | 'graph-api';
+  connectedAt: string;
+  pages: FbPage[];
+  adAccounts?: FbAdAccount[];
 }
 
 export interface FbAdAccount {
@@ -131,6 +146,7 @@ export interface FacebookConnection {
   pages: FbPage[];
   selectedPageIds: string[];
   adAccounts?: FbAdAccount[];
+  accounts?: ConnectedFbAccount[];
 }
 
 export interface AutoReplyRule {

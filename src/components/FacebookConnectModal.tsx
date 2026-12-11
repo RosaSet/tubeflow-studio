@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Facebook,
   LogOut,
+  Plus,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -93,32 +94,113 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
   };
 
   const handleRealSync = async () => {
-    if (!connection?.userAccessToken) {
-      setError('No active Facebook Access Token found. Please reconnect Facebook.');
-      return;
-    }
+    if (!connection) return;
+    const accountList =
+      connection.accounts && connection.accounts.length > 0
+        ? connection.accounts
+        : [
+            {
+              profileId: connection.profileId,
+              profileName: connection.profileName,
+              profilePicture: connection.profilePicture,
+              userAccessToken: connection.userAccessToken,
+              mode: connection.mode,
+              connectedAt: connection.connectedAt,
+              pages: connection.pages,
+              adAccounts: connection.adAccounts,
+            },
+          ];
+
     setError('');
     setLoading(true);
     try {
-      const refreshed = await fetchRealFacebookConnection(
-        connection.userAccessToken,
-        connection.mode
-      );
-      const preservedSelected = refreshed.pages
-        .filter((p) => draftSelectedIds.includes(p.id))
-        .map((p) => p.id);
+      const refreshedAccounts = [];
+      for (const acc of accountList) {
+        if (!acc.userAccessToken) continue;
+        try {
+          const r = await fetchRealFacebookConnection(acc.userAccessToken, acc.mode);
+          refreshedAccounts.push({
+            profileId: r.profileId,
+            profileName: r.profileName,
+            profilePicture: r.profilePicture,
+            userAccessToken: r.userAccessToken,
+            mode: r.mode,
+            connectedAt: r.connectedAt,
+            adAccounts: r.adAccounts,
+            pages: r.pages.map((p) => ({
+              ...p,
+              ownerProfileId: r.profileId,
+              ownerProfileName: r.profileName,
+              ownerUserAccessToken: r.userAccessToken,
+              ownerAdAccountId: r.adAccounts?.[0]?.id || '',
+            })),
+          });
+        } catch {
+          refreshedAccounts.push(acc);
+        }
+      }
+      if (refreshedAccounts.length === 0) {
+        setError('No active Facebook Access Token found. Please reconnect Facebook.');
+        return;
+      }
+      const pageMap = new Map<string, FacebookConnection['pages'][number]>();
+      for (const acc of refreshedAccounts) {
+        for (const p of acc.pages) {
+          pageMap.set(p.id, p);
+        }
+      }
+      const allPages = Array.from(pageMap.values());
+      const preservedSelected = allPages.filter((p) => draftSelectedIds.includes(p.id)).map((p) => p.id);
+      const first = refreshedAccounts[0];
       const nextConn: FacebookConnection = {
-        ...refreshed,
-        selectedPageIds:
-          preservedSelected.length > 0 ? preservedSelected : refreshed.pages.map((p) => p.id),
+        ...connection,
+        profileId: first.profileId,
+        profileName:
+          refreshedAccounts.length > 1
+            ? `${first.profileName} + ${refreshedAccounts.length - 1} គណនីទៀត`
+            : first.profileName,
+        profilePicture: first.profilePicture,
+        userAccessToken: first.userAccessToken,
+        pages: allPages,
+        adAccounts: first.adAccounts,
+        accounts: refreshedAccounts,
+        selectedPageIds: preservedSelected.length > 0 ? preservedSelected : allPages.map((p) => p.id),
       };
       onConnected(nextConn);
-      onNotify(`Synced ${refreshed.pages.length} live Facebook Page(s).`);
+      onNotify(`បានទាញ ${allPages.length} ផេកពី ${refreshedAccounts.length} គណនី Facebook!`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to sync Facebook Pages.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRemoveSingleAccount = (profileId: string) => {
+    if (!connection) return;
+    const list = connection.accounts && connection.accounts.length > 0 ? connection.accounts : [];
+    const remaining = list.filter((a) => a.profileId !== profileId);
+    if (remaining.length === 0) {
+      onDisconnect();
+      onNotify('បានផ្ដាច់គណនី Facebook ហើយ។');
+      return;
+    }
+    const allPages = remaining.flatMap((a) => a.pages);
+    const pageIds = new Set(allPages.map((p) => p.id));
+    const nextSelected = (connection.selectedPageIds || []).filter((id) => pageIds.has(id));
+    const first = remaining[0];
+    onConnected({
+      ...connection,
+      profileId: first.profileId,
+      profileName:
+        remaining.length > 1 ? `${first.profileName} + ${remaining.length - 1} គណនីទៀត` : first.profileName,
+      profilePicture: first.profilePicture,
+      userAccessToken: first.userAccessToken,
+      adAccounts: first.adAccounts,
+      pages: allPages,
+      accounts: remaining,
+      selectedPageIds: nextSelected.length > 0 ? nextSelected : allPages.map((p) => p.id),
+    });
+    onNotify('បានដកគណនី Facebook ១ ចេញហើយ។');
   };
 
   return (
@@ -156,29 +238,68 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
-              <div className="flex items-center gap-3">
-                {connection.profilePicture ? (
-                  <img
-                    src={connection.profilePicture}
-                    alt={connection.profileName}
-                    className="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500/50"
-                  />
-                ) : (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
-                )}
-                <div>
-                  <div className="text-sm font-bold text-slate-900 dark:text-white">
-                    {connection.profileName}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-300">
-                    បានទាញ {connection.pages.length} ផេក • {connection.connectedAt}
-                  </div>
-                </div>
+            {/* Connected Facebook Accounts List (supports multiple FB accounts / shared friends) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500">
+                  គណនី Facebook ដែលបានភ្ជាប់ (
+                  {connection.accounts && connection.accounts.length > 0 ? connection.accounts.length : 1})
+                </span>
+                <button
+                  type="button"
+                  onClick={handleContinueWithFacebook}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2]/15 px-2.5 py-1 text-[11px] font-bold text-[#1877F2] hover:bg-[#1877F2]/25 dark:text-sky-300"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>បន្ថែមគណនី Facebook ថ្មី</span>
+                </button>
               </div>
-              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
-                បានភ្ជាប់
-              </span>
+              <div className="max-h-32 space-y-1.5 overflow-y-auto pr-1">
+                {(connection.accounts && connection.accounts.length > 0
+                  ? connection.accounts
+                  : [
+                      {
+                        profileId: connection.profileId,
+                        profileName: connection.profileName,
+                        profilePicture: connection.profilePicture,
+                        connectedAt: connection.connectedAt,
+                        pages: connection.pages,
+                      },
+                    ]
+                ).map((acc) => (
+                  <div
+                    key={acc.profileId}
+                    className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {acc.profilePicture ? (
+                        <img
+                          src={acc.profilePicture}
+                          alt={acc.profileName}
+                          className="h-7 w-7 rounded-full object-cover ring-2 ring-emerald-500/50"
+                        />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                      )}
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          {acc.profileName}
+                        </div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-300">
+                          {acc.pages.length} ផេក • {acc.connectedAt}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSingleAccount(acc.profileId)}
+                      className="rounded-lg px-2 py-1 text-[10.5px] font-bold text-rose-500 hover:bg-rose-500/15"
+                    >
+                      ដកចេញ
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="flex items-center justify-between pt-1">
@@ -233,7 +354,10 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                       </span>
                       <div>
                         <div className="text-sm font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                        <div className="text-xs text-slate-500">{p.followers} followers</div>
+                        <div className="text-xs text-slate-500">
+                          {p.followers} followers
+                          {p.ownerProfileName ? ` • គណនី៖ ${p.ownerProfileName}` : ''}
+                        </div>
                       </div>
                     </div>
                     <span

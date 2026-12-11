@@ -15,6 +15,7 @@ import {
   getAuthenticatedUser,
   getPaymentIntentStatus,
   getTelegramAlertChatId,
+  getUserFbConnection,
   loginAccount,
   processTelegramAbaMessage,
   recordActivity,
@@ -22,6 +23,7 @@ import {
   requestPasswordReset,
   resetPasswordWithCode,
   saveTelegramAlertChatId,
+  saveUserFbConnection,
   submitPaymentRequest,
   toPublicUser,
 } from './server/adminStore';
@@ -636,6 +638,24 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Submit payment failed' });
         }
+      });
+
+      middlewares.use('/api/fb/connection', async (req, res, next) => {
+        const token = extractBearerToken(req);
+        if (req.method === 'GET') {
+          const result = getUserFbConnection(token);
+          return sendJson(res, result.ok ? 200 : 401, result);
+        }
+        if (req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req);
+            const result = saveUserFbConnection(token, body.fbConnection ?? null);
+            return sendJson(res, result.ok ? 200 : 401, result);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Save FB failed' });
+          }
+        }
+        return next();
       });
 
       middlewares.use('/api/activity/log', async (req, res, next) => {
