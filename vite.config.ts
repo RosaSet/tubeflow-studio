@@ -11,10 +11,13 @@ import {
   approveIntentFromBakong,
   attachIntentKhqrMd5,
   createPaymentIntent,
+  createUserAutoReplyRule,
+  deleteUserAutoReplyRule,
   getAdminDashboardData,
   getAuthenticatedUser,
   getPaymentIntentStatus,
   getTelegramAlertChatId,
+  getUserAutoReplyRules,
   getUserFbConnection,
   loginAccount,
   processTelegramAbaMessage,
@@ -22,9 +25,12 @@ import {
   registerAccount,
   requestPasswordReset,
   resetPasswordWithCode,
+  runUserAutoReplyRuleNow,
   saveTelegramAlertChatId,
   saveUserFbConnection,
+  startAutoReplyWorker,
   submitPaymentRequest,
+  toggleUserAutoReplyRule,
   toPublicUser,
 } from './server/adminStore';
 import { checkBakongTransactionByMd5, generateDynamicBakongKhqr } from './server/khqr';
@@ -656,6 +662,99 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           }
         }
         return next();
+      });
+
+      startAutoReplyWorker();
+
+      middlewares.use('/api/fb/page-posts', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const pageId = String(body.pageId || '').trim();
+          const pageAccessToken = String(body.pageAccessToken || '').trim();
+          if (!pageId || !pageAccessToken) {
+            return sendJson(res, 400, { ok: false, error: 'Missing pageId or pageAccessToken' });
+          }
+          const url =
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/posts` +
+            `?fields=id,message,created_time,full_picture,permalink_url&limit=20` +
+            `&access_token=${encodeURIComponent(pageAccessToken)}`;
+          const r = await fetch(url);
+          const data = (await r.json()) as {
+            data?: { id: string; message?: string; created_time?: string; full_picture?: string; permalink_url?: string }[];
+            error?: { message?: string };
+          };
+          if (!r.ok || !Array.isArray(data.data)) {
+            return sendJson(res, 400, { ok: false, error: data.error?.message || 'មិនអាចទាញផុសពីផេកបានទេ។' });
+          }
+          return sendJson(res, 200, { ok: true, posts: data.data });
+        } catch (err) {
+          return sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Fetch posts failed' });
+        }
+      });
+
+      middlewares.use('/api/auto-reply/rules', async (req, res, next) => {
+        const token = extractBearerToken(req);
+        if (req.method === 'GET') {
+          const result = getUserAutoReplyRules(token);
+          return sendJson(res, result.ok ? 200 : 401, result);
+        }
+        if (req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req);
+            const result = await createUserAutoReplyRule(token, {
+              pageId: String(body.pageId || ''),
+              pageName: String(body.pageName || ''),
+              pageAccessToken: String(body.pageAccessToken || ''),
+              postId: String(body.postId || ''),
+              postPreview: String(body.postPreview || ''),
+              replyMessage: String(body.replyMessage || ''),
+              delaySeconds: Number(body.delaySeconds || 0),
+              replyAll: body.replyAll !== false,
+              keywords: typeof body.keywords === 'string' ? body.keywords : '',
+            });
+            return sendJson(res, result.ok ? 200 : 400, result);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Create rule failed' });
+          }
+        }
+        return next();
+      });
+
+      middlewares.use('/api/auto-reply/toggle', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = toggleUserAutoReplyRule(token, String(body.id || ''));
+          return sendJson(res, result.ok ? 200 : 400, result);
+        } catch {
+          return sendJson(res, 400, { ok: false, error: 'Toggle failed' });
+        }
+      });
+
+      middlewares.use('/api/auto-reply/delete', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = deleteUserAutoReplyRule(token, String(body.id || ''));
+          return sendJson(res, result.ok ? 200 : 400, result);
+        } catch {
+          return sendJson(res, 400, { ok: false, error: 'Delete failed' });
+        }
+      });
+
+      middlewares.use('/api/auto-reply/run-now', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = await runUserAutoReplyRuleNow(token, String(body.id || ''));
+          return sendJson(res, result.ok ? 200 : 400, result);
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Run failed' });
+        }
       });
 
       middlewares.use('/api/activity/log', async (req, res, next) => {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
+import { processSingleAutoReplyRule, type StoredAutoReplyRule } from './autoReplyEngine';
 
 export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'setrosa35@gmail.com').trim().toLowerCase();
 const DEFAULT_ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || 'admin123456').trim();
@@ -44,6 +45,7 @@ async function initPostgres() {
         payments: parsed.payments || [],
         intents: parsed.intents || [],
         activities: parsed.activities || [],
+        autoReplyRules: parsed.autoReplyRules || [],
         telegramChatId: parsed.telegramChatId,
       };
       console.log('[TubeFlow DB] Loaded from Postgres:', dbCache.users.length, 'users');
@@ -128,6 +130,7 @@ interface TubeFlowDb {
   payments: StoredPaymentRequest[];
   intents: StoredPaymentIntent[];
   activities: StoredActivityLog[];
+  autoReplyRules?: StoredAutoReplyRule[];
   telegramChatId?: string;
 }
 
@@ -559,6 +562,130 @@ export function saveUserFbConnection(token: string, fbConnection: unknown) {
   user.lastActiveAt = new Date().toISOString();
   saveDb(db);
   return { ok: true as const, fbConnection: user.fbConnection ?? null };
+}
+
+export function getUserAutoReplyRules(token: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const rules = (auth.db.autoReplyRules || [])
+    .filter((r) => r.userId === auth.user.id)
+    .map(({ pageAccessToken: _tok, repliedCommentIds: _ids, ...rest }) => rest);
+  return { ok: true as const, rules };
+}
+
+export async function createUserAutoReplyRule(
+  token: string,
+  payload: {
+    pageId: string;
+    pageName: string;
+    pageAccessToken: string;
+    postId: string;
+    postPreview: string;
+    replyMessage: string;
+    delaySeconds?: number;
+    replyAll?: boolean;
+    keywords?: string;
+  }
+) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  if (!payload.pageId || !payload.pageAccessToken || !payload.postId || !payload.replyMessage.trim()) {
+    return { ok: false as const, error: 'សូមជ្រើសរើសផេក ផុស និងសារឆ្លើយតបឱ្យបានគ្រប់គ្រាន់។' };
+  }
+  const rule: StoredAutoReplyRule = {
+    id: `ar_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    userId: user.id,
+    pageId: payload.pageId,
+    pageName: payload.pageName || 'Facebook Page',
+    pageAccessToken: payload.pageAccessToken,
+    postId: payload.postId.trim(),
+    postPreview: (payload.postPreview || payload.postId).slice(0, 140),
+    replyMessage: payload.replyMessage.trim(),
+    delaySeconds: Math.max(0, Number(payload.delaySeconds) || 0),
+    replyAll: payload.replyAll !== false,
+    keywords: (payload.keywords || '').trim(),
+    active: true,
+    repliedCommentIds: [],
+    repliedCount: 0,
+    createdAt: new Date().toISOString(),
+  };
+  if (!db.autoReplyRules) db.autoReplyRules = [];
+  db.autoReplyRules.unshift(rule);
+  pushActivity(db, user.email, user.name, 'បង្កើត Auto Reply Comment', `${rule.pageName} • ${rule.postPreview.slice(0, 45)}`);
+  saveDb(db);
+
+  // Trigger an immediate first scan
+  const check = await processSingleAutoReplyRule(rule);
+  if (check.changed) saveDb(db);
+
+  const { pageAccessToken: _t, repliedCommentIds: _i, ...safeRule } = rule;
+  return { ok: true as const, rule: safeRule, repliedNow: check.repliedNow };
+}
+
+export function toggleUserAutoReplyRule(token: string, ruleId: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const rule = (db.autoReplyRules || []).find((r) => r.id === ruleId && r.userId === user.id);
+  if (!rule) return { ok: false as const, error: 'រកមិនឃើញច្បាប់នេះទេ។' };
+  rule.active = !rule.active;
+  saveDb(db);
+  return { ok: true as const, active: rule.active };
+}
+
+export function deleteUserAutoReplyRule(token: string, ruleId: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  db.autoReplyRules = (db.autoReplyRules || []).filter((r) => !(r.id === ruleId && r.userId === user.id));
+  saveDb(db);
+  return { ok: true as const };
+}
+
+export async function runUserAutoReplyRuleNow(token: string, ruleId: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const rule = (db.autoReplyRules || []).find((r) => r.id === ruleId && r.userId === user.id);
+  if (!rule) return { ok: false as const, error: 'រកមិនឃើញច្បាប់នេះទេ។' };
+  const wasActive = rule.active;
+  rule.active = true;
+  const res = await processSingleAutoReplyRule(rule);
+  rule.active = wasActive;
+  if (res.changed) saveDb(db);
+  return {
+    ok: true as const,
+    repliedNow: res.repliedNow,
+    repliedCount: rule.repliedCount,
+    error: res.error,
+  };
+}
+
+let autoReplyTimer: ReturnType<typeof setInterval> | null = null;
+let autoReplyBusy = false;
+
+export function startAutoReplyWorker() {
+  if (autoReplyTimer) return;
+  autoReplyTimer = setInterval(async () => {
+    if (autoReplyBusy) return;
+    autoReplyBusy = true;
+    try {
+      const db = ensureDb();
+      const activeRules = (db.autoReplyRules || []).filter((r) => r.active);
+      if (activeRules.length === 0) return;
+      let anyChanged = false;
+      for (const rule of activeRules) {
+        const res = await processSingleAutoReplyRule(rule);
+        if (res.changed) anyChanged = true;
+      }
+      if (anyChanged) saveDb(db);
+    } catch {
+      // ignore worker cycle error
+    } finally {
+      autoReplyBusy = false;
+    }
+  }, 25_000);
 }
 
 export function getAdminDashboardData(token: string) {

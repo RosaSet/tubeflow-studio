@@ -42,6 +42,7 @@ import { VideoCarouselPEStudio } from './components/VideoCarouselPEStudio';
 import { ContactView, PricingView } from './components/SecondaryViews';
 import { AdminDashboard } from './components/AdminDashboard';
 import { PaywallModal } from './components/PaywallModal';
+import { AutoReplyModal } from './components/AutoReplyModal';
 import {
   canUserAccessTier,
   getRequiredTierForTool,
@@ -1158,6 +1159,15 @@ export default function App() {
           setUser(updatedUser);
           localStorage.setItem(SESSION_KEY, JSON.stringify(updatedUser));
         }}
+        onNotify={notify}
+      />
+
+      <AutoReplyModal
+        open={modal.kind === 'auto-reply'}
+        onClose={() => setModal({ kind: 'none' })}
+        user={user}
+        fbConnection={fbConnection}
+        onOpenConnectFb={handleRequestConnectFb}
         onNotify={notify}
       />
 

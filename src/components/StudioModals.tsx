@@ -21,9 +21,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
   onClose,
   fbConnection,
   onOpenConnectFb,
-  autoReplyRules,
-  onAddAutoReply,
-  onToggleAutoReply,
   onNotify,
 }) => {
   const fbPages = fbConnection
@@ -43,8 +40,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   });
-  const [newKeyword, setNewKeyword] = useState('');
-  const [newReply, setNewReply] = useState('');
 
   useEffect(() => {
     if (fbConnection) {
@@ -67,7 +62,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     }
   }, [modal]);
 
-  if (modal.kind === 'none') return null;
+  if (modal.kind === 'none' || modal.kind === 'auto-reply') return null;
 
   const togglePage = (name: string) => {
     setSelectedPages((prev) => (prev.includes(name) ? prev.filter((p) => p !== name) : [...prev, name]));
@@ -409,77 +404,6 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
             className="rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-rose-500/30"
           >
             Scan & Clean Posts
-          </button>
-        </div>
-      </div>
-    );
-  } else if (modal.kind === 'auto-reply') {
-    eyebrow = 'ENGAGEMENT AUTOMATION';
-    title = 'Auto Reply Comments';
-    content = (
-      <div className="space-y-4">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Automatically reply to comments and trigger inbox messages when viewers type specific keywords.
-        </p>
-        <div className="space-y-2">
-          {autoReplyRules.map((r) => (
-            <label
-              key={r.id}
-              className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-900/10 bg-slate-900/[0.03] px-3.5 py-2.5 dark:border-slate-400/15 dark:bg-white/[0.03]"
-            >
-              <div>
-                <div className="text-sm font-semibold">Keywords: {r.keyword}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">{r.reply}</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={r.active}
-                onChange={() => onToggleAutoReply(r.id)}
-                className="accent-emerald-500"
-              />
-            </label>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-3">
-          <input
-            type="text"
-            value={newKeyword}
-            onChange={(e) => setNewKeyword(e.target.value)}
-            placeholder="New trigger keywords (e.g. promo, discount, order)"
-            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
-          />
-          <input
-            type="text"
-            value={newReply}
-            onChange={(e) => setNewReply(e.target.value)}
-            placeholder="Auto reply message..."
-            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none dark:border-slate-400/15 dark:bg-[#090d19]"
-          />
-        </div>
-        <div className="flex justify-end gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold"
-          >
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (newKeyword.trim() && newReply.trim()) {
-                onAddAutoReply({ keyword: newKeyword.trim(), reply: newReply.trim(), active: true });
-                setNewKeyword('');
-                setNewReply('');
-                onNotify(`Auto-reply rule added for "${newKeyword.trim()}"`);
-              } else {
-                onNotify('Auto-reply settings saved');
-              }
-              onClose();
-            }}
-            className="rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 px-5 py-2 text-xs font-semibold text-white"
-          >
-            Save Rule
           </button>
         </div>
       </div>
