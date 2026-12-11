@@ -2,6 +2,10 @@ import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
@@ -39,6 +43,42 @@ import { checkBakongTransactionByMd5, generateDynamicBakongKhqr } from './server
 import { buildOtpEmail, buildReceiptEmail, isEmailConfigured, sendEmail } from './server/mailer';
 
 const execFileAsync = promisify(execFile);
+const localMergedVideos = new Map<string, string>();
+
+async function downloadMergedMp4(targetUrl: string): Promise<string | null> {
+  try {
+    const id = `vid_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const outPath = path.join(os.tmpdir(), `${id}.mp4`);
+    await execFileAsync(
+      'yt-dlp',
+      [
+        '-f',
+        'bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b[ext=mp4]/b',
+        '--merge-output-format',
+        'mp4',
+        '--no-playlist',
+        '--no-warnings',
+        '--socket-timeout',
+        '15',
+        '-o',
+        outPath,
+        targetUrl,
+      ],
+      { maxBuffer: 10 * 1024 * 1024, timeout: 60_000 }
+    );
+    if (fs.existsSync(outPath) && fs.statSync(outPath).size > 2000) {
+      localMergedVideos.set(id, outPath);
+      setTimeout(() => {
+        localMergedVideos.delete(id);
+        fs.unlink(outPath, () => {});
+      }, 60 * 60 * 1000);
+      return id;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 interface YtDlpFormat {
   format_id?: string;
@@ -128,15 +168,7 @@ function pickBestMp4Url(info: YtDlpInfo): string | null {
 
   if (combinedAny[0]?.url) return combinedAny[0].url;
 
-  // Fallback: info.url if present
-  if (info.url && /^https?:\/\//i.test(info.url)) return info.url;
-
-  // Last resort only: video-only MP4
-  const videoMp4 = formats
-    .filter((f) => isHttp(f) && f.ext === 'mp4' && hasVideo(f))
-    .sort((a, b) => (b.height || 0) - (a.height || 0));
-
-  if (videoMp4[0]?.url) return videoMp4[0].url;
+  // Never silently return a video-only stream without audio
   return null;
 }
 
@@ -229,7 +261,6 @@ function parseFacebookMediaFromHtml(
     /"hd_src":"(https?:[^"]+)"/i,
     /"sd_src":"(https?:[^"]+)"/i,
     /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
-    /"(https?:\\\/\\\/video[^"]+?\.mp4[^"]*)"/i,
   ];
   let foundVideo = '';
   for (const pat of patterns) {
@@ -1114,7 +1145,15 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               const mp4Url = pickBestMp4Url(info);
               const thumb = info.thumbnail || og?.image || '';
 
-              if (mp4Url) {
+              let streamProxyUrl = mp4Url ? `/api/proxy-media?url=${encodeURIComponent(mp4Url)}` : '';
+              if (!streamProxyUrl) {
+                const mergedId = await downloadMergedMp4(target);
+                if (mergedId) {
+                  streamProxyUrl = `/api/local-video?id=${encodeURIComponent(mergedId)}`;
+                }
+              }
+
+              if (streamProxyUrl) {
                 const autoCaption = (
                   info.description ||
                   og?.description ||
@@ -1130,7 +1169,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   caption: autoCaption,
                   platform: info.extractor_key || 'Facebook',
                   duration: info.duration || 0,
-                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(mp4Url)}`,
+                  streamProxyUrl,
                   thumbProxyUrl: thumb ? `/api/proxy-media?url=${encodeURIComponent(thumb)}` : '',
                 });
               }
@@ -1235,6 +1274,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           // Helper to extract raw URL if wrapped in /api/proxy-media?url=...
           const unwrapProxyUrl = (u: string): string => {
             if (!u) return '';
+            if (u.startsWith('/api/local-video?id=')) return u;
             if (u.startsWith('/api/proxy-media?url=')) {
               try {
                 return decodeURIComponent(u.slice('/api/proxy-media?url='.length));
@@ -1269,6 +1309,12 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 if (match) {
                   mimeType = match[1];
                   videoBuffer = Buffer.from(match[2], 'base64');
+                }
+              } else if (srcUrl && srcUrl.startsWith('/api/local-video?id=')) {
+                const vidId = decodeURIComponent(srcUrl.slice('/api/local-video?id='.length));
+                const filePath = localMergedVideos.get(vidId);
+                if (filePath && fs.existsSync(filePath)) {
+                  videoBuffer = fs.readFileSync(filePath);
                 }
               } else if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
                 const dl = await fetch(srcUrl, {
@@ -1344,6 +1390,12 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   mimeType = match[1];
                   imgBuffer = Buffer.from(match[2], 'base64');
                 }
+              } else if (srcUrl && srcUrl.startsWith('/api/local-video?id=')) {
+                const vidId = decodeURIComponent(srcUrl.slice('/api/local-video?id='.length));
+                const filePath = localMergedVideos.get(vidId);
+                if (filePath && fs.existsSync(filePath)) {
+                  videoBuffer = fs.readFileSync(filePath);
+                }
               } else if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
                 const dl = await fetch(srcUrl, {
                   headers: {
@@ -1403,6 +1455,13 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 if (dataUrl && dataUrl.startsWith('data:')) {
                   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
                   if (m) return { buf: Buffer.from(m[2], 'base64'), mime: m[1] };
+                }
+                if (srcUrl && srcUrl.startsWith('/api/local-video?id=')) {
+                  const vidId = decodeURIComponent(srcUrl.slice('/api/local-video?id='.length));
+                  const filePath = localMergedVideos.get(vidId);
+                  if (filePath && fs.existsSync(filePath)) {
+                    return { buf: fs.readFileSync(filePath), mime: 'video/mp4' };
+                  }
                 }
                 if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
                   const dl = await fetch(srcUrl, {
@@ -1968,6 +2027,35 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             error: err instanceof Error ? err.message : 'Publishing error.',
           });
         }
+      });
+
+      middlewares.use('/api/local-video', (req, res, next) => {
+        if (req.method !== 'GET') return next();
+        const parsed = new URL(req.url || '/', 'http://localhost');
+        const id = parsed.searchParams.get('id') || '';
+        const filePath = localMergedVideos.get(id);
+        if (!filePath || !fs.existsSync(filePath)) {
+          res.statusCode = 404;
+          res.end('Video expired');
+          return;
+        }
+        const stat = fs.statSync(filePath);
+        const range = req.headers.range;
+        res.setHeader('Content-Type', 'video/mp4');
+        res.setHeader('Accept-Ranges', 'bytes');
+        if (range) {
+          const m = range.match(/bytes=(\d+)-(\d*)/);
+          const start = m ? Number(m[1]) : 0;
+          const end = m && m[2] ? Math.min(Number(m[2]), stat.size - 1) : stat.size - 1;
+          res.statusCode = 206;
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          fs.createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+        res.statusCode = 200;
+        res.setHeader('Content-Length', String(stat.size));
+        fs.createReadStream(filePath).pipe(res);
       });
 
       // GET /api/proxy-media?url=...
