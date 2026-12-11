@@ -40,23 +40,47 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
   let changed = false;
   let repliedNow = 0;
   try {
-    const url =
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(rule.postId)}/comments` +
-      `?fields=id,message,from,created_time&order=chronological&limit=50` +
-      `&access_token=${encodeURIComponent(rule.pageAccessToken)}`;
-    const r = await fetch(url);
-    const data = (await r.json()) as { data?: GraphComment[]; error?: { message?: string } };
-    rule.lastCheckedAt = new Date().toISOString();
-
-    if (!r.ok || !Array.isArray(data.data)) {
-      const rawMsg = data.error?.message || `Graph API ${r.status}`;
-      if (rawMsg.includes('pages_read_user_content') || rawMsg.includes('pages_manage_engagement') || rawMsg.includes('(#10)')) {
-        rule.lastError = `ខ្វះសិទ្ធិ Facebook (pages_read_user_content / pages_manage_engagement) — សូមបើកសិទ្ធិនេះក្នុង Meta App រួចភ្ជាប់ Facebook ឡើងវិញម្ដងទៀត (${rawMsg})`;
-      } else {
-        rule.lastError = rawMsg;
+    let targetPostIds: string[] = [rule.postId];
+    if (rule.postId === 'ALL_POSTS') {
+      const postsUrl =
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(rule.pageId)}/posts` +
+        `?fields=id&limit=15&access_token=${encodeURIComponent(rule.pageAccessToken)}`;
+      const pr = await fetch(postsUrl);
+      const pData = (await pr.json()) as { data?: { id: string }[]; error?: { message?: string } };
+      if (!pr.ok || !Array.isArray(pData.data)) {
+        rule.lastCheckedAt = new Date().toISOString();
+        rule.lastError = pData.error?.message || `Graph API ${pr.status}`;
+        return { changed: true, repliedNow: 0, error: rule.lastError };
       }
-      return { changed: true, repliedNow: 0, error: rule.lastError };
+      targetPostIds = pData.data.map((p) => p.id).filter(Boolean);
+      if (targetPostIds.length === 0) {
+        rule.lastCheckedAt = new Date().toISOString();
+        return { changed: false, repliedNow: 0 };
+      }
     }
+
+    const allComments: GraphComment[] = [];
+    for (const pid of targetPostIds) {
+      const url =
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pid)}/comments` +
+        `?fields=id,message,from,created_time&order=chronological&limit=50` +
+        `&access_token=${encodeURIComponent(rule.pageAccessToken)}`;
+      const r = await fetch(url);
+      const data = (await r.json()) as { data?: GraphComment[]; error?: { message?: string } };
+      rule.lastCheckedAt = new Date().toISOString();
+
+      if (!r.ok || !Array.isArray(data.data)) {
+        const rawMsg = data.error?.message || `Graph API ${r.status}`;
+        if (rawMsg.includes('pages_read_user_content') || rawMsg.includes('pages_manage_engagement') || rawMsg.includes('(#10)')) {
+          rule.lastError = `ខ្វះសិទ្ធិ Facebook (pages_read_user_content / pages_manage_engagement) — សូមបើកសិទ្ធិនេះក្នុង Meta App រួចភ្ជាប់ Facebook ឡើងវិញម្ដងទៀត (${rawMsg})`;
+        } else {
+          rule.lastError = rawMsg;
+        }
+        return { changed: true, repliedNow: repliedNow, error: rule.lastError };
+      }
+      allComments.push(...data.data);
+    }
+
     if (rule.lastError) {
       rule.lastError = undefined;
       changed = true;
@@ -70,7 +94,7 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
       .map((k) => k.trim().toLowerCase())
       .filter(Boolean);
 
-    for (const c of data.data) {
+    for (const c of allComments) {
       if (!c.id || seen.has(c.id)) continue;
       // Skip comments authored by the Page itself
       if (c.from?.id && c.from.id === rule.pageId) {

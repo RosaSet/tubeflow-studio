@@ -183,7 +183,9 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
   const activePostId = customPostId.trim() || selectedPostId;
   const activePostObj = posts.find((p) => p.id === activePostId);
   const activePostPreview =
-    activePostObj?.message?.trim() || (customPostId.trim() ? `Post ID: ${customPostId.trim()}` : 'ផុស Facebook');
+    activePostId === 'ALL_POSTS'
+      ? 'គ្រប់ Content ទាំងអស់លើផេក (All Posts)'
+      : activePostObj?.message?.trim() || (customPostId.trim() ? `Post ID: ${customPostId.trim()}` : 'ផុស Facebook');
 
   const handleSaveRule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -460,7 +462,34 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                     <span>កំពុងទាញផុសពីផេក {selectedPage?.name}...</span>
                   </div>
                 ) : posts.length > 0 ? (
-                  <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPostId('ALL_POSTS');
+                        setCustomPostId('');
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
+                        selectedPostId === 'ALL_POSTS' && !customPostId.trim()
+                          ? 'border-emerald-500 bg-emerald-500/15'
+                          : 'border-emerald-500/30 bg-emerald-500/[0.06] hover:border-emerald-500/60'
+                      }`}
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-extrabold text-white">
+                        ALL
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-extrabold text-emerald-600 dark:text-emerald-300">
+                          🌟 គ្រប់ Content ទាំងអស់លើផេក (All Posts)
+                        </div>
+                        <div className="mt-0.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+                          ឆ្លើយតប &amp; ❤️ Love ដោយស្វ័យប្រវត្តិលើផុសថ្មីៗទាំងអស់ក្នុងផេកនេះ
+                        </div>
+                      </div>
+                      {selectedPostId === 'ALL_POSTS' && !customPostId.trim() && (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                      )}
+                    </button>
                     {posts.map((post) => {
                       const active = !customPostId.trim() && selectedPostId === post.id;
                       return (
