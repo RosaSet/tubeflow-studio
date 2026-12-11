@@ -56,15 +56,15 @@ import {
 import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
-  blue: 'bg-blue-500/15 text-blue-600 border-blue-500/25 dark:text-blue-400',
-  cyan: 'bg-cyan-500/15 text-cyan-600 border-cyan-500/25 dark:text-cyan-400',
-  indigo: 'bg-indigo-500/15 text-indigo-600 border-indigo-500/25 dark:text-indigo-400',
-  rose: 'bg-rose-500/15 text-rose-600 border-rose-500/25 dark:text-rose-400',
-  violet: 'bg-violet-500/15 text-violet-600 border-violet-500/25 dark:text-violet-400',
-  sky: 'bg-sky-500/15 text-sky-600 border-sky-500/25 dark:text-sky-400',
-  fuchsia: 'bg-fuchsia-500/15 text-fuchsia-600 border-fuchsia-500/25 dark:text-fuchsia-400',
-  amber: 'bg-amber-500/15 text-amber-600 border-amber-500/25 dark:text-amber-400',
-  emerald: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25 dark:text-emerald-400',
+  blue: 'bg-blue-600/12 text-blue-600 border-blue-600/25 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
+  cyan: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  indigo: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  rose: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  violet: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  sky: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  fuchsia: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  amber: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  emerald: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
 };
 
 type ToolCategory = 'all' | 'video' | 'photo' | 'live';
@@ -497,12 +497,10 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#f6f8fc] text-slate-900 transition-colors duration-300 dark:bg-[#070913] dark:text-slate-100">
-      {/* Refined Obsidian Sapphire & Electric Coral Ambient Glow */}
+      {/* Subtle Clean Ambient Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-44 left-52 h-[540px] w-[540px] rounded-full bg-[#2563eb]/16 blur-[140px] dark:bg-[#2563eb]/25" />
-        <div className="absolute top-1/3 -right-32 h-[480px] w-[480px] rounded-full bg-[#f43f5e]/12 blur-[140px] dark:bg-[#f43f5e]/16" />
-        <div className="absolute bottom-0 left-1/3 h-[380px] w-[380px] rounded-full bg-cyan-500/10 blur-[140px] dark:bg-cyan-500/12" />
-        <div className="bg-dot-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.42),transparent_85%)]" />
+        <div className="absolute -top-44 left-1/3 h-[480px] w-[480px] rounded-full bg-blue-600/8 blur-[140px] dark:bg-blue-600/15" />
+        <div className="bg-dot-grid absolute inset-0 opacity-55 [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.35),transparent_80%)]" />
       </div>
 
       {/* NEW UNIQUE SIDEBAR + COMMAND BAR STUDIO SHELL */}
@@ -636,22 +634,26 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Quick action tiles (App-like 4-up dock) */}
+                {/* Quick action tiles (App-like 4-up dock — calm monochrome + brand blue) */}
                 <div className="grid grid-cols-4 gap-2.5">
                   {[
-                    { label: 'Post PE', icon: Layers, tone: 'from-[#2563eb] to-[#f43f5e]', action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)) },
-                    { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('ផុស Reels', 'Facebook Pages') },
-                    { label: 'រូបភាព', icon: ImageIcon, tone: 'from-cyan-500 to-blue-600', action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages') },
-                    { label: 'អត្ថបទ', icon: PenSquare, tone: 'from-emerald-500 to-teal-600', action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages') },
+                    { label: 'Post PE', icon: Layers, primary: true, action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)) },
+                    { label: 'Reels', icon: Clapperboard, primary: false, action: () => openComposer('ផុស Reels', 'Facebook Pages') },
+                    { label: 'រូបភាព', icon: ImageIcon, primary: false, action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages') },
+                    { label: 'អត្ថបទ', icon: PenSquare, primary: false, action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages') },
                   ].map((q) => (
                     <button
                       key={q.label}
                       type="button"
                       onClick={q.action}
-                      className="flex flex-col items-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/95 py-3 text-[11px] font-extrabold shadow-sm transition hover:border-blue-500/35 active:scale-95 dark:border-white/[0.09] dark:bg-[#0d1221]/95"
+                      className="flex flex-col items-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/95 py-3 text-[11px] font-bold shadow-sm transition hover:border-blue-500/35 active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                     >
                       <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ring-1 ring-white/25 ${q.tone}`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${
+                          q.primary
+                            ? 'bg-[#2563eb] text-white'
+                            : 'border border-slate-900/10 bg-slate-100 text-slate-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200'
+                        }`}
                       >
                         <q.icon className="h-5 w-5" />
                       </span>
@@ -688,7 +690,7 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Mobile Quick Utilities Strip (History, Guide, Auto Reply, Clean) */}
+                {/* Mobile Quick Utilities Strip (Clean Unified Pills) */}
                 <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
                   <button
                     type="button"
@@ -699,41 +701,36 @@ export default function App() {
                       }
                       setHistoryOpen(true);
                     }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-blue-500/25 bg-blue-500/10 px-3 py-2 text-[11px] font-bold text-blue-600 dark:text-blue-300"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
                   >
-                    <History className="h-3.5 w-3.5" />
+                    <History className="h-3.5 w-3.5 text-blue-500" />
                     <span>ប្រវត្តិផុស</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3 py-2 text-[11px] font-bold text-indigo-600 dark:text-indigo-300"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
                   >
-                    <BookOpen className="h-3.5 w-3.5" />
+                    <BookOpen className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
                     <span>របៀបប្រើ</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-300"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
                     <span>លុបផុសចាស់ៗ</span>
                   </button>
                 </div>
               </section>
 
-              {/* ROW 1: SIGNATURE TUBEFLOW BRAND SPOTLIGHT HERO (desktop) */}
+              {/* ROW 1: CLEAN EXECUTIVE TUBEFLOW HERO (desktop) */}
               <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
-                <div className="relative overflow-hidden rounded-[28px] border border-blue-500/30 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#3b1230] p-6 text-white shadow-2xl shadow-blue-950/40 ring-1 ring-inset ring-white/10 sm:p-7 xl:col-span-8">
-                  {/* Top-right Electric Coral Accent */}
+                <div className="relative overflow-hidden rounded-[26px] border border-slate-800/80 bg-gradient-to-br from-[#0b1222] via-[#0f172a] to-[#16213e] p-6 text-white shadow-xl ring-1 ring-inset ring-white/10 sm:p-7 xl:col-span-8">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#f43f5e]/40 blur-3xl"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-cyan-400/25 blur-3xl"
+                    className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-blue-600/20 blur-3xl"
                   />
 
                   <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 md:grid-cols-[1.35fr_1fr]">
@@ -755,7 +752,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#dc0e28] to-[#f43f5e] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-rose-900/40 transition hover:-translate-y-0.5 hover:brightness-110"
+                          className="inline-flex items-center gap-2 rounded-2xl bg-[#2563eb] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-900/30 transition hover:-translate-y-0.5 hover:bg-[#1d4ed8]"
                         >
                           {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                           <span>បើកផ្ទាំងផុស Post PE</span>
@@ -878,7 +875,7 @@ export default function App() {
                         onClick={() => setToolFilter(cat.id)}
                         className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                           toolFilter === cat.id
-                            ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-sm'
+                            ? 'bg-slate-900 text-white shadow-sm dark:bg-[#2563eb] dark:text-white'
                             : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
@@ -901,17 +898,17 @@ export default function App() {
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
                         className={`group relative flex flex-col items-center gap-2.5 rounded-2xl border p-4 pt-6 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3.5 sm:pt-4 sm:text-left ${
                           isPE
-                            ? 'border-blue-500/45 bg-gradient-to-br from-blue-500/15 via-indigo-500/10 to-rose-500/15 shadow-md shadow-blue-500/15 hover:border-blue-400'
-                            : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/45 hover:shadow-lg hover:shadow-blue-500/10 dark:border-white/[0.08] dark:bg-white/[0.035] dark:hover:bg-white/[0.07]'
+                            ? 'border-blue-500/40 bg-blue-500/[0.06] shadow-sm hover:border-blue-500 dark:bg-blue-500/10'
+                            : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/40 hover:shadow-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]'
                         }`}
                       >
                         {toolLocked ? (
-                          <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-[9px] font-extrabold text-amber-600 dark:text-amber-300">
+                          <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-slate-500/15 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300">
                             <Lock className="h-2.5 w-2.5" />
                             <span>{getTierBadgeLabel(requiredTier)}</span>
                           </span>
                         ) : isPE ? (
-                          <span className="absolute top-2 right-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-2 py-0.5 text-[9px] font-extrabold text-white shadow-sm">
+                          <span className="absolute top-2 right-2 rounded-full bg-[#2563eb] px-2 py-0.5 text-[9px] font-bold text-white">
                             ពេញនិយម
                           </span>
                         ) : null}

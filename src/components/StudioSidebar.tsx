@@ -166,7 +166,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             setSidebarOpen(false);
             onOpenPostPE();
           }}
-          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-blue-600/30 transition hover:-translate-y-0.5 hover:brightness-110"
+          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2563eb] px-4 py-3 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-[#1d4ed8]"
         >
           <Layers className="h-4 w-4" />
           <span>បង្កើតផុស Post PE ថ្មី</span>
@@ -190,16 +190,16 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       onClick={() => handleNav(id)}
                       className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold transition ${
                         isActive
-                          ? 'bg-gradient-to-r from-[#062592]/15 via-blue-600/12 to-[#dc0e28]/12 text-[#062592] ring-1 ring-[#062592]/25 dark:from-[#062592]/45 dark:to-[#dc0e28]/25 dark:text-white dark:ring-blue-400/30'
+                          ? 'bg-blue-600/12 text-blue-700 ring-1 ring-blue-600/25 dark:bg-blue-500/15 dark:text-white dark:ring-blue-400/30'
                           : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
                       {isActive && (
-                        <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-blue-500 to-rose-500" />
+                        <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#2563eb]" />
                       )}
                       <Icon
                         className={`h-4 w-4 shrink-0 ${
-                          isActive ? 'text-[#dc0e28] dark:text-[#ff4d64]' : 'text-slate-400'
+                          isActive ? 'text-[#2563eb] dark:text-blue-400' : 'text-slate-400'
                         }`}
                       />
                       <span className="flex-1">{label}</span>
@@ -564,7 +564,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-[0_8px_24px_rgba(59,107,255,0.45)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
+              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-[#2563eb] text-white shadow-[0_8px_22px_rgba(37,99,235,0.4)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
               {isLocked && (
@@ -623,10 +623,10 @@ const MobileTab: React.FC<MobileTabProps> = ({ icon: Icon, label, active, badge,
   >
     <span
       className={`relative flex h-7 w-11 items-center justify-center rounded-full transition ${
-        active ? 'bg-gradient-to-r from-blue-500/15 to-rose-500/15 ring-1 ring-blue-500/20 dark:from-blue-400/20 dark:to-rose-400/20' : ''
+        active ? 'bg-blue-500/12 ring-1 ring-blue-500/20 dark:bg-blue-400/15' : ''
       }`}
     >
-      <Icon className={`h-5 w-5 ${active ? 'text-[#dc0e28] dark:text-[#ff4d64]' : ''}`} />
+      <Icon className={`h-5 w-5 ${active ? 'text-[#2563eb] dark:text-blue-400' : ''}`} />
       {badge && (
         <span className="absolute -top-1 right-0.5 rounded-full bg-[#dc0e28] px-1.5 text-[9px] leading-4 font-bold text-white">
           {badge}
