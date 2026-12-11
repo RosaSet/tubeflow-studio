@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Facebook,
   Film,
+  History,
   Image as ImageIcon,
   Layers,
   ListTree,
@@ -43,6 +44,7 @@ import { ContactView, PricingView } from './components/SecondaryViews';
 import { AdminDashboard } from './components/AdminDashboard';
 import { PaywallModal } from './components/PaywallModal';
 import { AutoReplyModal } from './components/AutoReplyModal';
+import { PostHistoryModal } from './components/PostHistoryModal';
 import {
   canUserAccessTier,
   getRequiredTierForTool,
@@ -252,6 +254,7 @@ export default function App() {
   const [fbModalOpen, setFbModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [peStudioOpen, setPeStudioOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
   const [paywallRequiredTier, setPaywallRequiredTier] = useState<'standard' | 'advance' | 'professional'>('standard');
@@ -997,6 +1000,34 @@ export default function App() {
                       </div>
                       <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          setAuthModalOpen(true);
+                          return;
+                        }
+                        setHistoryOpen(true);
+                      }}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
+                        <History className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">ប្រវត្តិផុស (Post History)</span>
+                          <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10.5px] font-bold text-blue-500">
+                            Facebook
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          មើលផុសទាំងអស់ដែលបានផុស ឬកំណត់ម៉ោងទុក
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
+                    </button>
                   </div>
                 </div>
               </section>
@@ -1169,6 +1200,12 @@ export default function App() {
         fbConnection={fbConnection}
         onOpenConnectFb={handleRequestConnectFb}
         onNotify={notify}
+      />
+
+      <PostHistoryModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        user={user}
       />
 
       {/* Toast Stack */}

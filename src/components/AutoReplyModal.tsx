@@ -32,6 +32,9 @@ interface ServerAutoReplyRule {
   replyAll: boolean;
   keywords: string;
   active: boolean;
+  autoLike?: boolean;
+  autoInbox?: boolean;
+  inboxMessage?: string;
   repliedCount: number;
   lastCheckedAt?: string;
   lastError?: string;
@@ -69,6 +72,11 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
   const [delaySeconds, setDelaySeconds] = useState<number>(10);
   const [replyAll, setReplyAll] = useState(true);
   const [keywords, setKeywords] = useState('');
+  const [autoLike, setAutoLike] = useState(true);
+  const [autoInbox, setAutoInbox] = useState(false);
+  const [inboxMessage, setInboxMessage] = useState(
+    'សួស្តី {name} 👋 នេះជាព័ត៌មានលម្អិត និងតម្លៃពិសេសសម្រាប់បង! សូមឆ្លើយតបមកវិញបើត្រូវការជំនួយ 🙏'
+  );
   const [saving, setSaving] = useState(false);
 
   const [rules, setRules] = useState<ServerAutoReplyRule[]>([]);
@@ -179,6 +187,9 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
           delaySeconds: Math.max(0, Number(delaySeconds) || 0),
           replyAll,
           keywords: replyAll ? '' : keywords.trim(),
+          autoLike,
+          autoInbox,
+          inboxMessage: autoInbox ? inboxMessage.trim() : '',
         }),
       });
       const d = (await r.json()) as {
@@ -526,6 +537,43 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                 </div>
               </div>
 
+              {/* 5. Auto Like + Auto Inbox (Private Reply) */}
+              <div className="space-y-2.5 rounded-2xl border border-slate-900/10 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+                <label className="flex cursor-pointer items-center justify-between gap-3">
+                  <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+                    ❤️ ចុច Like Comment អូតូ (Auto Like)
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={autoLike}
+                    onChange={(e) => setAutoLike(e.target.checked)}
+                    className="h-4 w-4 accent-rose-500"
+                  />
+                </label>
+
+                <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-slate-900/10 pt-2.5 dark:border-white/10">
+                  <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+                    📩 ផ្ញើសារចូល Messenger Inbox អូតូ (Private Reply)
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={autoInbox}
+                    onChange={(e) => setAutoInbox(e.target.checked)}
+                    className="h-4 w-4 accent-blue-500"
+                  />
+                </label>
+
+                {autoInbox && (
+                  <textarea
+                    rows={2}
+                    value={inboxMessage}
+                    onChange={(e) => setInboxMessage(e.target.value)}
+                    placeholder="សារដែលចង់ផ្ញើចូល Inbox របស់អ្នក Comment (ប្រើ {name} បាន)..."
+                    className="w-full rounded-xl border border-slate-900/15 bg-white p-2.5 text-xs outline-none dark:border-white/15 dark:bg-[#090d19]"
+                  />
+                )}
+              </div>
+
               <button
                 type="submit"
                 disabled={saving}
@@ -567,6 +615,16 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                           <span className="rounded-full bg-slate-500/15 px-2 py-0.5 text-[10px] text-slate-500">
                             ពន្យារ {r.delaySeconds}s • {r.replyAll ? 'គ្រប់ Comment' : r.keywords}
                           </span>
+                          {r.autoLike && (
+                            <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] text-rose-500">
+                              ❤️ Auto Like
+                            </span>
+                          )}
+                          {r.autoInbox && (
+                            <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] text-blue-500">
+                              📩 Auto Inbox
+                            </span>
+                          )}
                         </div>
                         <div className="mt-1 line-clamp-1 text-[11px] font-semibold text-slate-500">
                           ផុស៖ {r.postPreview}

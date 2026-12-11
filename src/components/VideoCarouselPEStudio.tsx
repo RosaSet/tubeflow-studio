@@ -559,6 +559,26 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             postUrl: data.postUrl,
             method: data.method || 'feed',
           });
+          try {
+            const sessRaw = localStorage.getItem('pulsepost_session_v1');
+            const tok = sessRaw ? (JSON.parse(sessRaw) as { token?: string }).token : '';
+            if (tok) {
+              fetch('/api/posts/history', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+                body: JSON.stringify({
+                  pageName: page.name,
+                  mode: 'Post PE (Video Carousel)',
+                  caption,
+                  postUrl: data.postUrl,
+                  scheduledAt: scheduledUnix ? new Date(scheduledUnix * 1000).toISOString() : undefined,
+                  status: scheduledUnix ? 'scheduled' : 'published',
+                }),
+              }).catch(() => {});
+            }
+          } catch {
+            // ignore history log failure
+          }
         } else {
           errors.push(`${page.name}: ${data.error || 'Publish failed'}`);
         }

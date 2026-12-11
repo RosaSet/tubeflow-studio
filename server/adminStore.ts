@@ -46,6 +46,7 @@ async function initPostgres() {
         intents: parsed.intents || [],
         activities: parsed.activities || [],
         autoReplyRules: parsed.autoReplyRules || [],
+        postHistory: parsed.postHistory || [],
         telegramChatId: parsed.telegramChatId,
       };
       console.log('[TubeFlow DB] Loaded from Postgres:', dbCache.users.length, 'users');
@@ -125,12 +126,26 @@ export interface StoredPaymentIntent {
   matchedMessage?: string;
 }
 
+export interface StoredPostHistoryItem {
+  id: string;
+  userId: string;
+  pageName: string;
+  mode: string;
+  caption: string;
+  postId?: string;
+  postUrl?: string;
+  scheduledAt?: string;
+  status: 'published' | 'scheduled';
+  createdAt: string;
+}
+
 interface TubeFlowDb {
   users: StoredUser[];
   payments: StoredPaymentRequest[];
   intents: StoredPaymentIntent[];
   activities: StoredActivityLog[];
   autoReplyRules?: StoredAutoReplyRule[];
+  postHistory?: StoredPostHistoryItem[];
   telegramChatId?: string;
 }
 
@@ -585,6 +600,9 @@ export async function createUserAutoReplyRule(
     delaySeconds?: number;
     replyAll?: boolean;
     keywords?: string;
+    autoLike?: boolean;
+    autoInbox?: boolean;
+    inboxMessage?: string;
   }
 ) {
   const auth = getAuthenticatedUser(token);
@@ -605,6 +623,9 @@ export async function createUserAutoReplyRule(
     delaySeconds: Math.max(0, Number(payload.delaySeconds) || 0),
     replyAll: payload.replyAll !== false,
     keywords: (payload.keywords || '').trim(),
+    autoLike: Boolean(payload.autoLike),
+    autoInbox: Boolean(payload.autoInbox),
+    inboxMessage: (payload.inboxMessage || '').trim(),
     active: true,
     repliedCommentIds: [],
     repliedCount: 0,
@@ -686,6 +707,47 @@ export function startAutoReplyWorker() {
       autoReplyBusy = false;
     }
   }, 25_000);
+}
+
+export function getUserPostHistory(token: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const items = (auth.db.postHistory || []).filter((p) => p.userId === auth.user.id);
+  return { ok: true as const, items };
+}
+
+export function addUserPostHistory(
+  token: string,
+  payload: {
+    pageName: string;
+    mode: string;
+    caption: string;
+    postId?: string;
+    postUrl?: string;
+    scheduledAt?: string;
+    status?: 'published' | 'scheduled';
+  }
+) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const item: StoredPostHistoryItem = {
+    id: `ph_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    userId: user.id,
+    pageName: payload.pageName || 'Facebook Page',
+    mode: payload.mode || 'Post',
+    caption: (payload.caption || '').slice(0, 160),
+    postId: payload.postId,
+    postUrl: payload.postUrl,
+    scheduledAt: payload.scheduledAt,
+    status: payload.status === 'scheduled' ? 'scheduled' : 'published',
+    createdAt: new Date().toISOString(),
+  };
+  if (!db.postHistory) db.postHistory = [];
+  db.postHistory.unshift(item);
+  if (db.postHistory.length > 500) db.postHistory = db.postHistory.slice(0, 500);
+  saveDb(db);
+  return { ok: true as const, item };
 }
 
 export function getAdminDashboardData(token: string) {

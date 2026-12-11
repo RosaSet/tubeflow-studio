@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  addUserPostHistory,
   adminResetUserPassword,
   adminReviewPaymentRequest,
   adminUpdateUserSubscription,
@@ -19,6 +20,7 @@ import {
   getTelegramAlertChatId,
   getUserAutoReplyRules,
   getUserFbConnection,
+  getUserPostHistory,
   loginAccount,
   processTelegramAbaMessage,
   recordActivity,
@@ -712,6 +714,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               delaySeconds: Number(body.delaySeconds || 0),
               replyAll: body.replyAll !== false,
               keywords: typeof body.keywords === 'string' ? body.keywords : '',
+              autoLike: Boolean(body.autoLike),
+              autoInbox: Boolean(body.autoInbox),
+              inboxMessage: typeof body.inboxMessage === 'string' ? body.inboxMessage : '',
             });
             return sendJson(res, result.ok ? 200 : 400, result);
           } catch (err) {
@@ -755,6 +760,32 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Run failed' });
         }
+      });
+
+      middlewares.use('/api/posts/history', async (req, res, next) => {
+        const token = extractBearerToken(req);
+        if (req.method === 'GET') {
+          const result = getUserPostHistory(token);
+          return sendJson(res, result.ok ? 200 : 401, result);
+        }
+        if (req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req);
+            const result = addUserPostHistory(token, {
+              pageName: String(body.pageName || ''),
+              mode: String(body.mode || 'Post'),
+              caption: String(body.caption || ''),
+              postId: typeof body.postId === 'string' ? body.postId : undefined,
+              postUrl: typeof body.postUrl === 'string' ? body.postUrl : undefined,
+              scheduledAt: typeof body.scheduledAt === 'string' ? body.scheduledAt : undefined,
+              status: body.status === 'scheduled' ? 'scheduled' : 'published',
+            });
+            return sendJson(res, result.ok ? 200 : 401, result);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Save history failed' });
+          }
+        }
+        return next();
       });
 
       middlewares.use('/api/activity/log', async (req, res, next) => {

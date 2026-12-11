@@ -139,10 +139,31 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                 });
                 const data = (await res.json()) as { ok?: boolean; postUrl?: string; error?: string };
                 if (res.ok && data.ok) {
+                  const finalUrl = data.postUrl || `https://www.facebook.com/${page.id}`;
                   okPages.push({
                     pageName: page.name,
-                    postUrl: data.postUrl || `https://www.facebook.com/${page.id}`,
+                    postUrl: finalUrl,
                   });
+                  try {
+                    const sessRaw = localStorage.getItem('pulsepost_session_v1');
+                    const tok = sessRaw ? (JSON.parse(sessRaw) as { token?: string }).token : '';
+                    if (tok) {
+                      fetch('/api/posts/history', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+                        body: JSON.stringify({
+                          pageName: page.name,
+                          mode: modal.toolName,
+                          caption: caption.trim(),
+                          postUrl: finalUrl,
+                          scheduledAt: scheduledUnix ? new Date(scheduledUnix * 1000).toISOString() : undefined,
+                          status: scheduledUnix ? 'scheduled' : 'published',
+                        }),
+                      }).catch(() => {});
+                    }
+                  } catch {
+                    // ignore
+                  }
                 } else {
                   errs.push(`${page.name}: ${data.error || 'Failed'}`);
                 }

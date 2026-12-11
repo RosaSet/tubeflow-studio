@@ -10,6 +10,9 @@ export interface StoredAutoReplyRule {
   delaySeconds: number;
   replyAll: boolean;
   keywords: string;
+  autoLike?: boolean;
+  autoInbox?: boolean;
+  inboxMessage?: string;
   active: boolean;
   repliedCommentIds: string[];
   repliedCount: number;
@@ -100,6 +103,27 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
         rule.repliedCount = (rule.repliedCount || 0) + 1;
         repliedNow += 1;
         changed = true;
+
+        // Optional: Auto Like the comment
+        if (rule.autoLike) {
+          const likeParams = new URLSearchParams();
+          likeParams.set('access_token', rule.pageAccessToken);
+          await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(c.id)}/likes`, {
+            method: 'POST',
+            body: likeParams,
+          }).catch(() => {});
+        }
+
+        // Optional: Auto Inbox (Private Reply to Messenger)
+        if (rule.autoInbox && rule.inboxMessage?.trim()) {
+          const inboxParams = new URLSearchParams();
+          inboxParams.set('access_token', rule.pageAccessToken);
+          inboxParams.set('message', rule.inboxMessage.replace(/\{name\}/gi, commenterName));
+          await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(c.id)}/private_replies`, {
+            method: 'POST',
+            body: inboxParams,
+          }).catch(() => {});
+        }
       } else if (postJson.error?.message) {
         rule.lastError = postJson.error.message;
         changed = true;
