@@ -529,7 +529,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-xl shadow-blue-600/40 ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
+              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-[0_8px_24px_rgba(59,107,255,0.45)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
               {isLocked && (
@@ -588,7 +588,7 @@ const MobileTab: React.FC<MobileTabProps> = ({ icon: Icon, label, active, badge,
   >
     <span
       className={`relative flex h-7 w-11 items-center justify-center rounded-full transition ${
-        active ? 'bg-[#062592]/12 dark:bg-blue-400/15' : ''
+        active ? 'bg-gradient-to-r from-blue-500/15 to-rose-500/15 ring-1 ring-blue-500/20 dark:from-blue-400/20 dark:to-rose-400/20' : ''
       }`}
     >
       <Icon className={`h-5 w-5 ${active ? 'text-[#dc0e28] dark:text-[#ff4d64]' : ''}`} />

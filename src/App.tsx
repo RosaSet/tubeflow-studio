@@ -563,21 +563,25 @@ export default function App() {
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
                 {/* Official TubeFlow Hero Banner + Quick Connect Bar */}
-                <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white shadow-xl shadow-blue-950/15 dark:border-white/10 dark:bg-[#0d1221] dark:shadow-black/40">
+                <div className="overflow-hidden rounded-[26px] border border-slate-900/10 bg-white/95 shadow-xl shadow-blue-950/15 backdrop-blur-xl dark:border-white/12 dark:bg-[#0d1221]/95 dark:shadow-black/50">
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-white">
                     <img
                       src="/tubeflow-banner.jpg"
                       alt="TubeFlow Official Banner"
                       className="h-full w-full object-cover"
                     />
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/65 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      Meta Official API
+                    </span>
                   </div>
 
-                  <div className="border-t border-slate-900/[0.06] bg-white/95 p-3.5 dark:border-white/[0.08] dark:bg-[#0d1221]">
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  <div className="border-t border-slate-900/[0.06] bg-white/95 p-4 dark:border-white/[0.08] dark:bg-[#0d1221]">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                         {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សូមស្វាគមន៍មកកាន់ TubeFlow 👋'}
                       </p>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 ring-1 ring-blue-500/20 dark:bg-blue-500/15 dark:text-blue-300">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                         រួចរាល់សម្រាប់ Post PE
                       </span>
@@ -587,11 +591,11 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleRequestConnectFb}
-                        className="flex w-full items-center justify-between rounded-2xl border border-blue-500/20 bg-blue-500/[0.07] px-3.5 py-2.5 text-left transition active:scale-[0.99] dark:border-blue-400/20 dark:bg-blue-500/10"
+                        className="flex w-full items-center justify-between rounded-2xl border border-blue-500/25 bg-gradient-to-r from-blue-500/[0.09] to-indigo-500/[0.06] px-3.5 py-3 text-left transition active:scale-[0.99] dark:border-blue-400/25 dark:from-blue-500/15 dark:to-indigo-500/10"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-sm">
-                            <Facebook className="h-4 w-4" />
+                        <span className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-md shadow-blue-600/30">
+                            <Facebook className="h-4.5 w-4.5" />
                           </span>
                           <span>
                             <span className="block text-xs font-extrabold text-slate-900 dark:text-white">
@@ -608,7 +612,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={user ? handleRequestConnectFb : () => setAuthModalOpen(true)}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#2563eb] py-3 text-sm font-extrabold text-white shadow-md shadow-blue-600/25 transition active:scale-[0.99]"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2] via-[#2563eb] to-[#4f46e5] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-blue-600/30 transition active:scale-[0.98]"
                       >
                         <Facebook className="h-4 w-4" />
                         <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី / បង្កើតគណនីថ្មី'}</span>
@@ -618,7 +622,7 @@ export default function App() {
                 </div>
 
                 {/* Quick action tiles (App-like 4-up dock) */}
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2.5">
                   {[
                     { label: 'Post PE', icon: Layers, tone: 'from-[#2563eb] to-[#f43f5e]', action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)) },
                     { label: 'Reels', icon: Clapperboard, tone: 'from-fuchsia-600 to-rose-500', action: () => openComposer('ផុស Reels', 'Facebook Pages') },
@@ -629,14 +633,14 @@ export default function App() {
                       key={q.label}
                       type="button"
                       onClick={q.action}
-                      className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 py-3 text-[11px] font-bold shadow-sm transition active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
+                      className="flex flex-col items-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/95 py-3 text-[11px] font-extrabold shadow-sm transition hover:border-blue-500/35 active:scale-95 dark:border-white/[0.09] dark:bg-[#0d1221]/95"
                     >
                       <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ${q.tone}`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ring-1 ring-white/25 ${q.tone}`}
                       >
                         <q.icon className="h-5 w-5" />
                       </span>
-                      <span className="truncate">{q.label}</span>
+                      <span className="truncate text-slate-700 dark:text-slate-200">{q.label}</span>
                     </button>
                   ))}
                 </div>
@@ -672,7 +676,7 @@ export default function App() {
 
               {/* ROW 1: SIGNATURE TUBEFLOW BRAND SPOTLIGHT HERO (desktop) */}
               <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
-                <div className="relative overflow-hidden rounded-[26px] border border-blue-500/25 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#3b1230] p-6 text-white shadow-2xl shadow-blue-950/35 sm:p-7 xl:col-span-8">
+                <div className="relative overflow-hidden rounded-[28px] border border-blue-500/30 bg-gradient-to-br from-[#0a1638] via-[#13255c] to-[#3b1230] p-6 text-white shadow-2xl shadow-blue-950/40 ring-1 ring-inset ring-white/10 sm:p-7 xl:col-span-8">
                   {/* Top-right Electric Coral Accent */}
                   <div
                     aria-hidden="true"
@@ -846,10 +850,10 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group relative flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3.5 sm:text-left ${
+                        className={`group relative flex flex-col items-center gap-2.5 rounded-2xl border p-4 pt-6 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3.5 sm:pt-4 sm:text-left ${
                           isPE
-                            ? 'border-blue-500/45 bg-gradient-to-br from-blue-500/12 via-indigo-500/10 to-rose-500/12 shadow-md shadow-blue-500/10 hover:border-blue-400'
-                            : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#11182c]/90 dark:hover:bg-[#16203a]'
+                            ? 'border-blue-500/45 bg-gradient-to-br from-blue-500/15 via-indigo-500/10 to-rose-500/15 shadow-md shadow-blue-500/15 hover:border-blue-400'
+                            : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/45 hover:shadow-lg hover:shadow-blue-500/10 dark:border-white/[0.08] dark:bg-white/[0.035] dark:hover:bg-white/[0.07]'
                         }`}
                       >
                         {toolLocked ? (
