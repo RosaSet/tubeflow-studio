@@ -529,7 +529,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   }`}
                 >
                   <img
-                    src="/bakong-icon.jpg"
+                    src="/bakong-icon.png"
                     alt="Bakong KHQR"
                     className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/15"
                   />

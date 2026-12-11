@@ -1141,7 +1141,7 @@ export default function App() {
                   <span>ABA PAY</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/10 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 shadow-sm dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200">
-                  <img src="/bakong-icon.jpg" alt="Bakong KHQR" className="h-4 w-6 rounded object-cover" />
+                  <img src="/bakong-icon.png" alt="Bakong KHQR" className="h-4 w-4 rounded object-cover" />
                   <span>BAKONG KHQR</span>
                 </span>
               </div>
