@@ -85,6 +85,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
   const [loadingRules, setLoadingRules] = useState(false);
   const [busyRuleId, setBusyRuleId] = useState('');
   const [missingPerms, setMissingPerms] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'create' | 'rules'>('create');
 
   useEffect(() => {
     if (!open || !fbConnection?.userAccessToken) {
@@ -240,6 +241,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
       }
       setRules((prev) => [d.rule!, ...prev]);
       setCustomPostId('');
+      setActiveTab('rules');
       onNotify(
         d.repliedNow && d.repliedNow > 0
           ? `✅ បើក Auto-Reply ជោគជ័យ! បានឆ្លើយតប ${d.repliedNow} Comment ភ្លាមៗ!`
@@ -349,9 +351,37 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
           </button>
         </div>
 
+        {/* Clean 2-Tab Navigation */}
+        <div className="flex items-center gap-2 border-b border-slate-900/10 bg-slate-50/70 px-5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
+          <button
+            type="button"
+            onClick={() => setActiveTab('create')}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition ${
+              activeTab === 'create'
+                ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/5'
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>បង្កើត Auto Reply ថ្មី</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('rules')}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition ${
+              activeTab === 'rules'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/5'
+            }`}
+          >
+            <MessageCircleReply className="h-3.5 w-3.5" />
+            <span>ច្បាប់កំពុងដំណើរការ ({rules.length})</span>
+          </button>
+        </div>
+
         {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          {pages.length === 0 ? (
+        <div className="flex-1 space-y-4 overflow-y-auto p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          {activeTab === 'create' && (pages.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-blue-500/35 bg-blue-500/[0.06] p-6 text-center">
               <Facebook className="mx-auto h-9 w-9 text-[#1877F2]" />
               <h3 className="mt-2 text-sm font-extrabold">មិនទាន់មានផេក Facebook ភ្ជាប់នៅឡើយទេ</h3>
@@ -434,8 +464,8 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
               </div>
 
               {/* 2. Pick Post / Content from Page */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
+              <div className="space-y-2.5 rounded-2xl border border-slate-900/10 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]">
+                <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
                     ២. ជ្រើសរើសផុស (Content) ដែលចង់ដាក់ Auto Reply
                   </label>
@@ -450,117 +480,159 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                   </button>
                 </div>
 
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPostId('ALL_POSTS');
+                      setCustomPostId('');
+                    }}
+                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                      selectedPostId === 'ALL_POSTS' && !customPostId.trim()
+                        ? 'border-emerald-500 bg-emerald-500/15 shadow-sm'
+                        : 'border-slate-900/10 bg-white hover:border-emerald-500/50 dark:border-white/10 dark:bg-[#090d19]'
+                    }`}
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-[10px] font-extrabold text-white">
+                      ALL
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-extrabold text-slate-900 dark:text-white">គ្រប់ Content ទាំងអស់</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">តបអូតូលើផុសថ្មីៗទាំងអស់</div>
+                    </div>
+                    {selectedPostId === 'ALL_POSTS' && !customPostId.trim() && (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedPostId === 'ALL_POSTS') {
+                        setSelectedPostId(posts[0]?.id || '');
+                      }
+                    }}
+                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                      selectedPostId !== 'ALL_POSTS' || customPostId.trim()
+                        ? 'border-blue-500 bg-blue-500/10 shadow-sm'
+                        : 'border-slate-900/10 bg-white hover:border-blue-500/50 dark:border-white/10 dark:bg-[#090d19]'
+                    }`}
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-500">
+                      <Facebook className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-extrabold text-slate-900 dark:text-white">ជ្រើសផុសជាក់លាក់ (១ ផុស)</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">រើសពីបញ្ជី ឬដាក់ Post ID</div>
+                    </div>
+                    {(selectedPostId !== 'ALL_POSTS' || customPostId.trim()) && (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-500" />
+                    )}
+                  </button>
+                </div>
+
                 {postsError && (
-                  <div className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
                     {postsError}
                   </div>
                 )}
 
-                {loadingPosts ? (
-                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-900/10 py-6 text-xs text-slate-500 dark:border-white/10">
-                    <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                    <span>កំពុងទាញផុសពីផេក {selectedPage?.name}...</span>
-                  </div>
-                ) : posts.length > 0 ? (
-                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedPostId('ALL_POSTS');
-                        setCustomPostId('');
-                      }}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-                        selectedPostId === 'ALL_POSTS' && !customPostId.trim()
-                          ? 'border-emerald-500 bg-emerald-500/15'
-                          : 'border-emerald-500/30 bg-emerald-500/[0.06] hover:border-emerald-500/60'
-                      }`}
-                    >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-xs font-extrabold text-white">
-                        ALL
+                {(selectedPostId !== 'ALL_POSTS' || customPostId.trim()) && (
+                  <>
+                    {loadingPosts ? (
+                      <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-900/10 py-5 text-xs text-slate-500 dark:border-white/10">
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                        <span>កំពុងទាញផុសពីផេក {selectedPage?.name}...</span>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-extrabold text-emerald-600 dark:text-emerald-300">
-                          🌟 គ្រប់ Content ទាំងអស់លើផេក (All Posts)
-                        </div>
-                        <div className="mt-0.5 text-[10.5px] text-slate-500 dark:text-slate-400">
-                          ឆ្លើយតប &amp; ❤️ Love ដោយស្វ័យប្រវត្តិលើផុសថ្មីៗទាំងអស់ក្នុងផេកនេះ
-                        </div>
+                    ) : posts.length > 0 ? (
+                      <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                        {posts.map((post) => {
+                          const active = !customPostId.trim() && selectedPostId === post.id;
+                          return (
+                            <button
+                              key={post.id}
+                              type="button"
+                              onClick={() => {
+                                setCustomPostId('');
+                                setSelectedPostId(post.id);
+                              }}
+                              className={`flex w-full items-center gap-2.5 rounded-xl border p-2 text-left transition ${
+                                active
+                                  ? 'border-blue-500 bg-blue-500/10'
+                                  : 'border-slate-900/10 bg-white hover:border-blue-500/40 dark:border-white/10 dark:bg-[#090d19]'
+                              }`}
+                            >
+                              {post.full_picture ? (
+                                <img
+                                  src={post.full_picture}
+                                  alt=""
+                                  className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-500">
+                                  <Facebook className="h-4 w-4" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-white">
+                                  {post.message?.trim() || '(ផុសរូបភាព / វីដេអូ គ្មានអក្សរ)'}
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">
+                                  {post.created_time ? new Date(post.created_time).toLocaleString() : post.id}
+                                </div>
+                              </div>
+                              {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-500" />}
+                            </button>
+                          );
+                        })}
                       </div>
-                      {selectedPostId === 'ALL_POSTS' && !customPostId.trim() && (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                      )}
-                    </button>
-                    {posts.map((post) => {
-                      const active = !customPostId.trim() && selectedPostId === post.id;
-                      return (
-                        <button
-                          key={post.id}
-                          type="button"
-                          onClick={() => {
-                            setCustomPostId('');
-                            setSelectedPostId(post.id);
-                          }}
-                          className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-                            active
-                              ? 'border-emerald-500 bg-emerald-500/10'
-                              : 'border-slate-900/10 bg-slate-50 hover:border-blue-500/40 dark:border-white/10 dark:bg-white/[0.03]'
-                          }`}
-                        >
-                          {post.full_picture ? (
-                            <img
-                              src={post.full_picture}
-                              alt=""
-                              className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-500">
-                              <Facebook className="h-4 w-4" />
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="line-clamp-2 text-xs font-bold text-slate-900 dark:text-white">
-                              {post.message?.trim() || '(ផុសរូបភាព / វីដេអូ គ្មានអក្សរ)'}
-                            </div>
-                            <div className="mt-0.5 text-[10px] text-slate-400">
-                              {post.created_time ? new Date(post.created_time).toLocaleString() : post.id}
-                            </div>
-                          </div>
-                          {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-slate-900/10 p-3 text-center text-xs text-slate-500 dark:border-white/10">
-                    មិនទាន់ឃើញផុសក្នុងផេកនេះទេ — បងអាចបញ្ចូល Post ID ខាងក្រោមបាន។
-                  </div>
-                )}
+                    ) : (
+                      <div className="rounded-xl border border-slate-900/10 p-3 text-center text-xs text-slate-500 dark:border-white/10">
+                        មិនទាន់ឃើញផុសក្នុងផេកនេះទេ — បងអាចបញ្ចូល Post ID ខាងក្រោមបាន។
+                      </div>
+                    )}
 
-                <input
-                  type="text"
-                  value={customPostId}
-                  onChange={(e) => setCustomPostId(e.target.value)}
-                  placeholder="ឬបិទភ្ជាប់ Post ID ដោយផ្ទាល់ (ឧ. 123456789_987654321)"
-                  className="mt-2 w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3 py-2 text-xs outline-none dark:border-white/10 dark:bg-[#090d19]"
-                />
+                    <input
+                      type="text"
+                      value={customPostId}
+                      onChange={(e) => setCustomPostId(e.target.value)}
+                      placeholder="ឬបិទភ្ជាប់ Post ID ដោយផ្ទាល់ (ឧ. 123456789_987654321)"
+                      className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none dark:border-white/10 dark:bg-[#090d19]"
+                    />
+                  </>
+                )}
               </div>
 
               {/* 3. Custom Reply Message */}
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
                     ៣. សារឆ្លើយតប Comment (Customize ដោយខ្លួនឯង)
                   </label>
-                  <span className="text-[10.5px] font-semibold text-emerald-500">
-                    ប្រើ {'{name}'} ដើម្បីហៅឈ្មោះអ្នក Comment
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {[
+                      { label: '+ ឈ្មោះ {name}', insert: '{name} ' },
+                      { label: '❤️', insert: '❤️' },
+                      { label: '🙏', insert: '🙏' },
+                      { label: '📩 ឆែក Inbox', insert: ' សូមឆែក Inbox បង 🙏' },
+                    ].map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => setReplyMessage((prev) => `${prev}${chip.insert}`)}
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-600 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <textarea
                   rows={3}
                   value={replyMessage}
                   onChange={(e) => setReplyMessage(e.target.value)}
-                  placeholder="សរសេរសារដែលចង់ Reply ទៅគ្រប់ Comment..."
-                  className="w-full rounded-xl border border-slate-900/15 bg-slate-100 p-3 text-xs leading-relaxed outline-none dark:border-white/15 dark:bg-[#090d19]"
+                  placeholder="សរសេរសារដែលចង់ Reply ទៅគ្រប់ Comment (ចុច '+ ឈ្មោះ {name}' ដើម្បីហៅឈ្មោះអ្នក Comment)..."
+                  className="w-full rounded-xl border border-slate-900/15 bg-slate-100 p-3 text-xs leading-relaxed outline-none focus:border-emerald-500 dark:border-white/15 dark:bg-[#090d19]"
                 />
               </div>
 
@@ -687,19 +759,34 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/25 hover:brightness-110 disabled:opacity-60"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                <span>រក្សាទុក &amp; បើក Auto Reply លើផុសនេះ</span>
+                <span>
+                  {activePostId === 'ALL_POSTS'
+                    ? 'រក្សាទុក & បើក Auto Reply គ្រប់ Content'
+                    : 'រក្សាទុក & បើក Auto Reply លើផុសនេះ'}
+                </span>
               </button>
             </form>
             </>
-          )}
+          ))}
 
           {/* Active Auto-Reply Rules List */}
-          <div className="space-y-2.5 border-t border-slate-900/10 pt-4 dark:border-white/10">
+          {activeTab === 'rules' && (
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
                 ច្បាប់ Auto Reply កំពុងដំណើរការ ({rules.length})
               </h3>
-              {loadingRules && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />}
+              <div className="flex items-center gap-2">
+                {loadingRules && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('create')}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-600 hover:bg-emerald-500/25 dark:text-emerald-300"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>បង្កើតថ្មី</span>
+                </button>
+              </div>
             </div>
 
             {rules.length === 0 ? (
@@ -783,6 +870,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>
