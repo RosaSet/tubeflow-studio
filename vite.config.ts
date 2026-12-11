@@ -26,6 +26,7 @@ import {
   toPublicUser,
 } from './server/adminStore';
 import { checkBakongTransactionByMd5, generateDynamicBakongKhqr } from './server/khqr';
+import { buildOtpEmail, isEmailConfigured, sendEmail } from './server/mailer';
 
 const execFileAsync = promisify(execFile);
 
@@ -306,29 +307,42 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const body = await readJsonBody(req);
           const r = requestPasswordReset(String(body.email || ''));
           if (!r.ok) return sendJson(res, 429, r);
+          const emailMode = isEmailConfigured();
           if (r.sent) {
+            let emailed = false;
+            if (emailMode) {
+              const mail = buildOtpEmail(r.userName, r.code);
+              const sent = await sendEmail({ to: r.userEmail, ...mail });
+              emailed = sent.ok;
+              if (!sent.ok) console.log('[TubeFlow Mail] OTP email failed:', sent.error);
+            }
             const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
             const chatId = getTelegramAlertChatId();
             if (botToken && chatId) {
-              fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  chat_id: chatId,
-                  parse_mode: 'HTML',
-                  text: [
+              // When the OTP was emailed, never leak the code to the group; only notify.
+              const lines = emailed
+                ? [
+                    '🔐 <b>សំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ — TubeFlow</b>',
+                    `📧 <code>${r.userEmail}</code>`,
+                    '✅ បានផ្ញើកូដ OTP ទៅអ៊ីមែលរបស់អតិថិជនហើយ។',
+                  ]
+                : [
                     '🔐 <b>សំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ — TubeFlow</b>',
                     `👤 ${r.userName}`,
                     `📧 <code>${r.userEmail}</code>`,
                     `🔑 កូដ៖ <code>${r.code}</code> (ផុតកំណត់ក្នុង ៣០ នាទី)`,
                     'សូមផ្ញើកូដនេះទៅអតិថិជន បន្ទាប់ពីបញ្ជាក់អត្តសញ្ញាណ។',
-                  ].join('\n'),
-                }),
+                  ];
+              fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, parse_mode: 'HTML', text: lines.join('\n') }),
               }).catch(() => {});
             }
+            return sendJson(res, 200, { ok: true, via: emailed ? 'email' : 'admin' });
           }
-          // Same response whether or not the account exists (no account enumeration)
-          return sendJson(res, 200, { ok: true });
+          // Same shape whether or not the account exists (no account enumeration)
+          return sendJson(res, 200, { ok: true, via: emailMode ? 'email' : 'admin' });
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Request failed' });
         }

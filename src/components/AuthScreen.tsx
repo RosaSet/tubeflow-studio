@@ -108,13 +108,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as { ok?: boolean; via?: string; error?: string };
       if (!res.ok || !data.ok) {
         setError(data.error || 'មិនអាចស្នើសុំកូដបានទេ។');
         return;
       }
       setMode('reset');
-      setInfoNotice('បានផ្ញើសំណើទៅ Admin ហើយ។ សូមទាក់ទង Admin ដើម្បីទទួលកូដ ៦ ខ្ទង់ (ផុតកំណត់ក្នុង ៣០ នាទី)។');
+      setInfoNotice(
+        data.via === 'email'
+          ? 'បានផ្ញើកូដ OTP ៦ ខ្ទង់ទៅអ៊ីមែលរបស់អ្នកហើយ។ សូមពិនិត្យ Inbox (និង Spam) កូដផុតកំណត់ក្នុង ៣០ នាទី។'
+          : 'បានផ្ញើសំណើទៅ Admin ហើយ។ សូមទាក់ទង Admin ដើម្បីទទួលកូដ ៦ ខ្ទង់ (ផុតកំណត់ក្នុង ៣០ នាទី)។'
+      );
     } catch {
       setError('មានបញ្ហាការតភ្ជាប់ទៅ Server សូមព្យាយាមម្ដងទៀត។');
     } finally {
@@ -249,8 +253,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </h1>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {mode === 'forgot'
-                    ? 'បញ្ចូលអ៊ីមែលរបស់អ្នក យើងនឹងផ្ញើសំណើទៅ Admin ដើម្បីផ្តល់កូដ ៦ ខ្ទង់។'
-                    : 'បញ្ចូលកូដ ៦ ខ្ទង់ពី Admin រួចកំណត់ពាក្យសម្ងាត់ថ្មី។'}
+                    ? 'បញ្ចូលអ៊ីមែលរបស់អ្នក យើងនឹងផ្ញើកូដ OTP ៦ ខ្ទង់ទៅអ៊ីមែលនោះ។'
+                    : 'បញ្ចូលកូដ OTP ៦ ខ្ទង់ រួចកំណត់ពាក្យសម្ងាត់ថ្មី។'}
                 </p>
               </div>
               {error && (
@@ -308,7 +312,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  <span>{mode === 'forgot' ? 'ស្នើសុំកូដពី Admin' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}</span>
+                  <span>{mode === 'forgot' ? 'ផ្ញើកូដ OTP ទៅអ៊ីមែល' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}</span>
                 </button>
                 {mode === 'forgot' && (
                   <button type="button" onClick={() => switchMode('reset')} className="w-full text-center text-xs font-semibold text-indigo-500">
