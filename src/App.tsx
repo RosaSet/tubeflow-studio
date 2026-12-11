@@ -775,23 +775,27 @@ export default function App() {
 
               {/* ROW 1: CLEAN EXECUTIVE TUBEFLOW HERO (desktop) */}
               <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
-                <div className="relative overflow-hidden rounded-[26px] border border-slate-800/80 bg-gradient-to-br from-[#0b1222] via-[#0f172a] to-[#16213e] p-6 text-white shadow-xl ring-1 ring-inset ring-white/10 sm:p-7 xl:col-span-8">
+                <div className="relative overflow-hidden rounded-[28px] border border-slate-800/80 bg-gradient-to-br from-[#0b1224] via-[#101a36] to-[#16244a] p-6 text-white shadow-xl ring-1 ring-inset ring-white/10 sm:p-7 xl:col-span-8">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-blue-600/20 blur-3xl"
+                    className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-indigo-500/15 blur-3xl"
                   />
 
-                  <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 md:grid-cols-[1.35fr_1fr]">
+                  <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 md:grid-cols-[1.4fr_0.95fr]">
                     <div className="flex flex-col justify-between gap-5">
                       <div>
-                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11.5px] font-semibold text-blue-100 backdrop-blur-md">
+                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-[11.5px] font-semibold text-blue-100 backdrop-blur-md">
                           <span className="h-2 w-2 animate-pulse rounded-full bg-[#ff3b53]" />
                           <span>TubeFlow Studio • ភ្ជាប់ផ្ទាល់ជាមួយ Meta API</span>
                         </div>
-                        <h1 className="font-display text-2xl leading-snug font-extrabold tracking-tight sm:text-3xl">
+                        <h1 className="font-display text-2xl leading-[1.3] font-extrabold tracking-tight sm:text-[28px]">
                           ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
                         </h1>
-                        <p className="mt-2 text-sm text-blue-100/85">
+                        <p className="mt-2.5 text-[13.5px] leading-relaxed text-blue-100/80">
                           គ្រាន់តែបិទភ្ជាប់លីងវីដេអូ ប្រព័ន្ធនឹងទាញវីដេអូ HD + Caption អូតូ បង្កើត Card 1 វីដេអូ &amp; Card 2 រូបភាព មានប៊ូតុង Follow ហើយផុស ឬកំណត់ម៉ោងផុសចូលផេកភ្លាម។
                         </p>
                       </div>
@@ -800,7 +804,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                          className="inline-flex items-center gap-2 rounded-2xl bg-[#2563eb] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-900/30 transition hover:-translate-y-0.5 hover:bg-[#1d4ed8]"
+                          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#3b82f6] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-900/40 transition hover:-translate-y-0.5 hover:brightness-110"
                         >
                           {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                           <span>បើកផ្ទាំងផុស Post PE</span>
@@ -810,7 +814,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleRequestConnectFb}
-                          className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20"
+                          className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/[0.08] px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
                         >
                           <Facebook className="h-4 w-4 text-sky-300" />
                           <span>
@@ -822,28 +826,28 @@ export default function App() {
                       </div>
 
                       {/* 3-Step Visual Workflow Strip */}
-                      <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-[11px]">
-                        <div className="rounded-xl bg-white/[0.05] px-3 py-2">
+                      <div className="grid grid-cols-3 gap-2.5 border-t border-white/10 pt-4 text-[11px]">
+                        <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
                           <div className="font-extrabold text-blue-300">១. បិទភ្ជាប់លីង</div>
-                          <div className="text-slate-300/80">ទាញ HD + Caption អូតូ</div>
+                          <div className="mt-0.5 text-slate-300/80">ទាញ HD + Caption អូតូ</div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.05] px-3 py-2">
+                        <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
                           <div className="font-extrabold text-blue-300">២. Post PE ឆ្លាតវៃ</div>
-                          <div className="text-slate-300/80">Card 1 វីដេអូ • Card 2 រូប</div>
+                          <div className="mt-0.5 text-slate-300/80">Card 1 វីដេអូ • Card 2 រូប</div>
                         </div>
-                        <div className="rounded-xl bg-white/[0.05] px-3 py-2">
+                        <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
                           <div className="font-extrabold text-blue-300">៣. ផុស &amp; Reply</div>
-                          <div className="text-slate-300/80">កំណត់ម៉ោង + Auto Inbox</div>
+                          <div className="mt-0.5 text-slate-300/80">កំណត់ម៉ោង + Auto Inbox</div>
                         </div>
                       </div>
                     </div>
 
                     {/* TubeFlow Official Brand Banner Card */}
-                    <div className="hidden overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl shadow-black/40 md:block">
+                    <div className="hidden overflow-hidden rounded-2xl border border-white/15 bg-white/95 p-1 shadow-2xl shadow-black/50 ring-1 ring-white/10 md:block">
                       <img
                         src="/tubeflow-banner.jpg"
                         alt="TubeFlow Official Brand Banner"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full rounded-xl object-cover"
                       />
                     </div>
                   </div>
@@ -960,29 +964,31 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group relative flex flex-col items-center gap-2.5 rounded-2xl border p-4 pt-6 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:flex-row sm:items-center sm:gap-3.5 sm:pt-4 sm:text-left ${
+                        className={`group flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] sm:p-4 ${
                           isPE
-                            ? 'border-blue-500/40 bg-blue-500/[0.06] shadow-sm hover:border-blue-500 dark:bg-blue-500/10'
+                            ? 'border-blue-500/45 bg-gradient-to-br from-blue-500/10 to-indigo-500/5 shadow-sm hover:border-blue-500 dark:bg-blue-500/10'
                             : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/40 hover:shadow-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]'
                         }`}
                       >
-                        {toolLocked ? (
-                          <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-slate-500/15 px-2 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-300">
-                            <Lock className="h-2.5 w-2.5" />
-                            <span>{getTierBadgeLabel(requiredTier)}</span>
-                          </span>
-                        ) : isPE ? (
-                          <span className="absolute top-2 right-2 rounded-full bg-[#2563eb] px-2 py-0.5 text-[9px] font-bold text-white">
-                            ពេញនិយម
-                          </span>
-                        ) : null}
-                        <div
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-transform group-hover:scale-105 sm:h-10 sm:w-10 sm:rounded-xl ${ACCENT_ICON_STYLES[tool.accent]}`}
-                        >
-                          {renderPageToolIcon(tool.iconKey)}
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 ${ACCENT_ICON_STYLES[tool.accent]}`}
+                          >
+                            {renderPageToolIcon(tool.iconKey)}
+                          </div>
+                          {toolLocked ? (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-slate-500/15 px-2 py-0.5 text-[9.5px] font-bold text-slate-600 dark:text-slate-300">
+                              <Lock className="h-2.5 w-2.5" />
+                              <span>{getTierBadgeLabel(requiredTier)}</span>
+                            </span>
+                          ) : isPE ? (
+                            <span className="shrink-0 whitespace-nowrap rounded-full bg-[#2563eb] px-2.5 py-0.5 text-[9.5px] font-bold text-white shadow-sm">
+                              ពេញនិយម
+                            </span>
+                          ) : null}
                         </div>
-                        <div className="w-full min-w-0 flex-1">
-                          <div className="line-clamp-2 text-[12.5px] leading-snug font-bold text-slate-900 sm:truncate sm:text-[13.5px] dark:text-white">
+                        <div className="w-full min-w-0">
+                          <div className="line-clamp-1 text-[12.5px] font-extrabold text-slate-900 sm:text-[13.5px] dark:text-white">
                             {tool.name}
                           </div>
                           <div className="mt-0.5 line-clamp-1 text-[10.5px] text-slate-500 sm:text-[11.5px] dark:text-slate-400">
@@ -1062,19 +1068,19 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-center gap-3">
+                  <div className="flex flex-1 flex-col justify-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left transition hover:border-rose-500/50 dark:border-white/[0.08] dark:bg-[#11182c]/85"
+                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left transition hover:border-rose-500/50 dark:border-white/[0.08] dark:bg-[#11182c]/85"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
                         <Trash2 className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">លុបផុសចាស់ៗ</span>
-                          <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-bold text-rose-500">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold">លុបផុសចាស់ៗ</span>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-500">
                             រហ័ស
                           </span>
                         </div>
@@ -1082,21 +1088,21 @@ export default function App() {
                           លុបផុសផ្សព្វផ្សាយចាស់ៗចេញពីផេកបានលឿន
                         </p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-rose-500" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-rose-500" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => requirePaidAccess('ឆ្លើយតប Comment ស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/85 p-3.5 text-left transition hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
                         <MessageCircleReply className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">ឆ្លើយតប Comment ស្វ័យប្រវត្តិ</span>
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold text-emerald-500">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold">ឆ្លើយតប Comment ស្វ័យប្រវត្តិ</span>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
                             {activeRuleCount} កំពុងបើក
                           </span>
                         </div>
@@ -1104,7 +1110,7 @@ export default function App() {
                           ឆ្លើយតប Comment និងផ្ញើសារតាមពាក្យគន្លឹះអូតូ
                         </p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
                     </button>
 
                     <button
@@ -1116,15 +1122,15 @@ export default function App() {
                         }
                         setHistoryOpen(true);
                       }}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/85 p-3.5 text-left transition hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
                         <History className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">ប្រវត្តិផុស (Post History)</span>
-                          <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10.5px] font-bold text-blue-500">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold">ប្រវត្តិផុស (Post History)</span>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-500">
                             Facebook
                           </span>
                         </div>
@@ -1132,21 +1138,21 @@ export default function App() {
                           មើលផុសទាំងអស់ដែលបានផុស ឬកំណត់ម៉ោងទុក
                         </p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setGuideOpen(true)}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-indigo-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/85 p-3.5 text-left transition hover:border-indigo-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
                         <BookOpen className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">ណែនាំរបៀបប្រើ (User Guide)</span>
-                          <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10.5px] font-bold text-indigo-500">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold">ណែនាំរបៀបប្រើ (User Guide)</span>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-500">
                             ៥ ជំហាន
                           </span>
                         </div>
@@ -1154,21 +1160,21 @@ export default function App() {
                           របៀបភ្ជាប់ផេក ផុស Post PE និង Auto Reply Comment
                         </p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDownloaderOpen(true)}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-blue-500/30 bg-blue-500/[0.05] p-4 text-left transition hover:border-blue-500 dark:bg-blue-500/10"
+                      className="group flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/[0.05] p-3.5 text-left transition hover:border-blue-500 dark:bg-blue-500/10"
                     >
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
                         <Download className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">ដោនឡូតវីដេអូ (FB / TikTok / IG)</span>
-                          <span className="rounded-full bg-[#2563eb] px-2 py-0.5 text-[10px] font-bold text-white">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold">ដោនឡូតវីដេអូ (FB / TikTok / IG)</span>
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[#2563eb] px-2.5 py-0.5 text-[10px] font-bold text-white">
                             HD MP4
                           </span>
                         </div>
@@ -1176,7 +1182,7 @@ export default function App() {
                           ទាញវីដេអូគ្មាន Logo + មានសម្លេង + Copy Caption
                         </p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
                     </button>
                   </div>
                 </div>
