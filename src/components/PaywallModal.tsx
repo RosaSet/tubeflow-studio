@@ -494,9 +494,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       : 'border-white/10 bg-white/[0.03] hover:border-white/25'
                   }`}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#005f7f] font-display text-xs font-extrabold tracking-tight text-white shadow-md ring-1 ring-white/15">
-                    ABA
-                  </span>
+                  <img
+                    src="/aba-icon.png"
+                    alt="ABA"
+                    className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/15"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-extrabold text-white">Pay with ABA</div>
                     <div className="truncate text-[11px] text-sky-200/80">
@@ -526,9 +528,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       : 'border-white/10 bg-white/[0.03] hover:border-white/25'
                   }`}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e1232e] font-display text-[11px] font-extrabold tracking-wide text-white shadow-md ring-1 ring-white/15">
-                    KHQR
-                  </span>
+                  <img
+                    src="/bakong-icon.jpg"
+                    alt="Bakong KHQR"
+                    className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/15"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-extrabold text-white">Pay with KHQR (Bakong)</div>
                     <div className="truncate text-[11px] text-rose-100/80">
@@ -566,9 +570,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     </div>
 
                     <div className="relative z-10 my-6 flex flex-col items-center space-y-2.5">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 font-display text-lg font-black tracking-tight text-white shadow-lg ring-1 ring-white/25 backdrop-blur-md">
-                        ABA
-                      </div>
+                      <img
+                        src="/aba-icon.png"
+                        alt="ABA Mobile"
+                        className="h-16 w-16 rounded-2xl object-cover shadow-lg ring-1 ring-white/25"
+                      />
                       <div className="font-display text-base font-extrabold text-white">
                         ទូទាត់ផ្ទាល់តាម ABA Mobile
                       </div>

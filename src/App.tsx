@@ -1135,15 +1135,14 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-              <div className="flex items-center gap-1.5">
-                <span className="rounded-md border border-sky-500/25 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-600 dark:text-sky-300">
-                  ABA PAY
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/10 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 shadow-sm dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200">
+                  <img src="/aba-icon.png" alt="ABA Pay" className="h-4 w-4 rounded object-cover" />
+                  <span>ABA PAY</span>
                 </span>
-                <span className="rounded-md border border-rose-500/25 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-600 dark:text-rose-300">
-                  KHQR
-                </span>
-                <span className="rounded-md border border-blue-500/25 bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-300">
-                  VISA
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/10 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 shadow-sm dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200">
+                  <img src="/bakong-icon.jpg" alt="Bakong KHQR" className="h-4 w-6 rounded object-cover" />
+                  <span>BAKONG KHQR</span>
                 </span>
               </div>
               <button type="button" onClick={() => setGuideOpen(true)} className="hover:text-indigo-500">
