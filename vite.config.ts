@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
+  addUserCardImage,
   addUserPostHistory,
   adminResetUserPassword,
   adminReviewPaymentRequest,
@@ -18,11 +19,13 @@ import {
   createPaymentIntent,
   createUserAutoReplyRule,
   deleteUserAutoReplyRule,
+  deleteUserCardImage,
   getAdminDashboardData,
   getAuthenticatedUser,
   getPaymentIntentStatus,
   getTelegramAlertChatId,
   getUserAutoReplyRules,
+  getUserCardImages,
   getUserFbConnection,
   getUserPostHistory,
   isLinkProtected,
@@ -744,6 +747,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const appSecret = (process.env.FACEBOOK_APP_SECRET || '').trim();
           if (!shortToken) return sendJson(res, 400, { ok: false, error: 'Missing accessToken' });
           if (!appSecret) {
+            console.log('[TubeFlow FB] FACEBOOK_APP_SECRET not set in env — token stays short-lived (~2h)');
             return sendJson(res, 200, { ok: true, accessToken: shortToken, longLived: false });
           }
           const url =
@@ -753,14 +757,43 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             `&client_secret=${encodeURIComponent(appSecret)}` +
             `&fb_exchange_token=${encodeURIComponent(shortToken)}`;
           const r = await fetch(url);
-          const d = (await r.json()) as { access_token?: string };
+          const d = (await r.json()) as { access_token?: string; error?: { message?: string } };
           if (r.ok && d.access_token) {
+            console.log('[TubeFlow FB] Upgraded token to 60-day Long-Lived + Permanent Page Tokens');
             return sendJson(res, 200, { ok: true, accessToken: d.access_token, longLived: true });
           }
+          console.log('[TubeFlow FB] Token exchange failed:', d.error?.message || r.status);
           return sendJson(res, 200, { ok: true, accessToken: shortToken, longLived: false });
         } catch {
           return sendJson(res, 200, { ok: false });
         }
+      });
+
+      middlewares.use('/api/user/card-images', async (req, res, next) => {
+        const token = extractBearerToken(req);
+        if (req.method === 'GET') {
+          const result = getUserCardImages(token);
+          return sendJson(res, result.ok ? 200 : 401, result);
+        }
+        if (req.method === 'POST') {
+          try {
+            const body = await readJsonBody(req);
+            const result = addUserCardImage(token, {
+              dataUrl: String(body.dataUrl || ''),
+              label: typeof body.label === 'string' ? body.label : undefined,
+            });
+            return sendJson(res, result.ok ? 200 : 400, result);
+          } catch (err) {
+            return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Save image failed' });
+          }
+        }
+        if (req.method === 'DELETE') {
+          const parsed = new URL(req.url || '/', 'http://localhost');
+          const id = parsed.searchParams.get('id') || '';
+          const result = deleteUserCardImage(token, id);
+          return sendJson(res, result.ok ? 200 : 401, result);
+        }
+        return next();
       });
 
       middlewares.use('/api/fb/connection', async (req, res, next) => {

@@ -118,6 +118,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
   const [protectLink, setProtectLink] = useState(true);
+  const [savedImages, setSavedImages] = useState<{ id: string; dataUrl: string; label: string }[]>([]);
   const [scheduleAt, setScheduleAt] = useState(() =>
     toLocalDateTimeInput(new Date(Date.now() + 30 * 60 * 1000))
   );
@@ -176,6 +177,25 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       setSelectedPages([]);
     }
   }, [fbConnection]);
+
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const raw = localStorage.getItem('pulsepost_session_v1');
+      const tok = raw ? (JSON.parse(raw) as { token?: string }).token : '';
+      if (!tok) return;
+      fetch('/api/user/card-images', {
+        headers: { Authorization: `Bearer ${tok}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { ok?: boolean; images?: { id: string; dataUrl: string; label: string }[] } | null) => {
+          if (d?.ok && Array.isArray(d.images)) setSavedImages(d.images);
+        })
+        .catch(() => {});
+    } catch {
+      // ignore
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -362,6 +382,28 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         embedPlatform: 'Direct',
       });
       onNotify(`${isVideo ? 'Video' : 'Photo'} "${file.name}" loaded!`);
+      if (!isVideo && dataUrl) {
+        try {
+          const raw = localStorage.getItem('pulsepost_session_v1');
+          const tok = raw ? (JSON.parse(raw) as { token?: string }).token : '';
+          if (tok) {
+            fetch('/api/user/card-images', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+              body: JSON.stringify({ dataUrl, label: file.name }),
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d: { ok?: boolean; image?: { id: string; dataUrl: string; label: string } } | null) => {
+                if (d?.ok && d.image) {
+                  setSavedImages((prev) => [d.image!, ...prev.filter((x) => x.id !== d.image!.id)].slice(0, 12));
+                }
+              })
+              .catch(() => {});
+          }
+        } catch {
+          // ignore
+        }
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -999,6 +1041,67 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                           onChange={(e) => handleMediaUpload(activeCard.id, e.target.files?.[0])}
                         />
                       </label>
+                    </div>
+                  )}
+
+                  {/* Saved Card 2 Image Library (persists across refresh & devices) */}
+                  {activeCardIdx >= 1 && savedImages.length > 0 && (
+                    <div className="space-y-1.5 rounded-xl border border-slate-900/10 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#111829]">
+                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-300">
+                        🖼️ រូបភាពដែលបាន Upload រក្សាទុក ({savedImages.length}) — ចុចជ្រើសប្រើ៖
+                      </div>
+                      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+                        {savedImages.map((img) => {
+                          const isUsed = activeCard.previewSrc === img.dataUrl || activeCard.mediaDataUrl === img.dataUrl;
+                          return (
+                            <div key={img.id} className="relative shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateCard(activeCard.id, {
+                                    mediaKind: 'image',
+                                    previewSrc: img.dataUrl,
+                                    mediaDataUrl: img.dataUrl,
+                                    videoUrl: img.label || 'Saved Image',
+                                    statusText: 'រូបភាពដែលបានរក្សាទុក',
+                                    errorText: '',
+                                    processing: false,
+                                    progress: 100,
+                                  });
+                                  onNotify(`បានជ្រើសរូបភាព "${img.label}" ដាក់លើ Card #${activeCardIdx + 1}`);
+                                }}
+                                className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition ${
+                                  isUsed ? 'border-[#2563eb] ring-2 ring-[#2563eb]/40' : 'border-transparent hover:border-blue-400'
+                                }`}
+                              >
+                                <img src={img.dataUrl} alt={img.label} className="h-full w-full object-cover" />
+                              </button>
+                              <button
+                                type="button"
+                                title="លុបរូបភាពនេះ"
+                                onClick={() => {
+                                  setSavedImages((prev) => prev.filter((x) => x.id !== img.id));
+                                  try {
+                                    const raw = localStorage.getItem('pulsepost_session_v1');
+                                    const tok = raw ? (JSON.parse(raw) as { token?: string }).token : '';
+                                    if (tok) {
+                                      fetch(`/api/user/card-images?id=${encodeURIComponent(img.id)}`, {
+                                        method: 'DELETE',
+                                        headers: { Authorization: `Bearer ${tok}` },
+                                      }).catch(() => {});
+                                    }
+                                  } catch {
+                                    // ignore
+                                  }
+                                }}
+                                className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 

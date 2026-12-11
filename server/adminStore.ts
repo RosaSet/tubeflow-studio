@@ -47,6 +47,7 @@ async function initPostgres() {
         activities: parsed.activities || [],
         autoReplyRules: parsed.autoReplyRules || [],
         postHistory: parsed.postHistory || [],
+        savedCardImages: parsed.savedCardImages || [],
         protectedLinks: parsed.protectedLinks || [],
         telegramChatId: parsed.telegramChatId,
       };
@@ -141,6 +142,14 @@ export interface StoredPostHistoryItem {
   createdAt: string;
 }
 
+export interface StoredCardImage {
+  id: string;
+  userId: string;
+  dataUrl: string;
+  label: string;
+  createdAt: string;
+}
+
 interface TubeFlowDb {
   users: StoredUser[];
   payments: StoredPaymentRequest[];
@@ -148,6 +157,7 @@ interface TubeFlowDb {
   activities: StoredActivityLog[];
   autoReplyRules?: StoredAutoReplyRule[];
   postHistory?: StoredPostHistoryItem[];
+  savedCardImages?: StoredCardImage[];
   protectedLinks?: string[];
   telegramChatId?: string;
 }
@@ -848,6 +858,55 @@ export function addUserPostHistory(
   if (db.postHistory.length > 500) db.postHistory = db.postHistory.slice(0, 500);
   saveDb(db);
   return { ok: true as const, item };
+}
+
+export function getUserCardImages(token: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const images = (auth.db.savedCardImages || []).filter((img) => img.userId === auth.user.id);
+  return { ok: true as const, images };
+}
+
+export function addUserCardImage(token: string, payload: { dataUrl: string; label?: string }) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const dataUrl = (payload.dataUrl || '').trim();
+  if (!dataUrl.startsWith('data:image/') || dataUrl.length > 2_500_000) {
+    return { ok: false as const, error: 'Invalid or too large image' };
+  }
+  if (!db.savedCardImages) db.savedCardImages = [];
+  // Avoid duplicate identical image
+  const existing = db.savedCardImages.find((x) => x.userId === user.id && x.dataUrl === dataUrl);
+  if (existing) return { ok: true as const, image: existing };
+
+  const item: StoredCardImage = {
+    id: `img_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+    userId: user.id,
+    dataUrl,
+    label: (payload.label || 'រូបភាព Card 2').slice(0, 60),
+    createdAt: new Date().toISOString(),
+  };
+  db.savedCardImages.unshift(item);
+  // Keep latest 12 images per user
+  const userImgs = db.savedCardImages.filter((x) => x.userId === user.id);
+  if (userImgs.length > 12) {
+    const dropIds = new Set(userImgs.slice(12).map((x) => x.id));
+    db.savedCardImages = db.savedCardImages.filter((x) => !dropIds.has(x.id));
+  }
+  saveDb(db);
+  return { ok: true as const, image: item };
+}
+
+export function deleteUserCardImage(token: string, imageId: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  db.savedCardImages = (db.savedCardImages || []).filter(
+    (x) => !(x.id === imageId && x.userId === user.id)
+  );
+  saveDb(db);
+  return { ok: true as const };
 }
 
 export function getAdminDashboardData(token: string) {
