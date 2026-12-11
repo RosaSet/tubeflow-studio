@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   ChevronRight,
   Clapperboard,
   ExternalLink,
@@ -45,6 +46,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { PaywallModal } from './components/PaywallModal';
 import { AutoReplyModal } from './components/AutoReplyModal';
 import { PostHistoryModal } from './components/PostHistoryModal';
+import { UserGuideModal } from './components/UserGuideModal';
 import {
   canUserAccessTier,
   getRequiredTierForTool,
@@ -255,6 +257,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [peStudioOpen, setPeStudioOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
   const [paywallRequiredTier, setPaywallRequiredTier] = useState<'standard' | 'advance' | 'professional'>('standard');
@@ -1028,6 +1031,28 @@ export default function App() {
                       </div>
                       <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setGuideOpen(true)}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left transition hover:border-indigo-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
+                        <BookOpen className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">ណែនាំរបៀបប្រើ (User Guide)</span>
+                          <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10.5px] font-bold text-indigo-500">
+                            ៥ ជំហាន
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          របៀបភ្ជាប់ផេក ផុស Post PE និង Auto Reply Comment
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                    </button>
                   </div>
                 </div>
               </section>
@@ -1082,6 +1107,9 @@ export default function App() {
                   VISA
                 </span>
               </div>
+              <button type="button" onClick={() => setGuideOpen(true)} className="hover:text-indigo-500">
+                របៀបប្រើ
+              </button>
               <button type="button" onClick={() => setActiveTab('pricing')} className="hover:text-indigo-500">
                 តម្លៃកញ្ចប់
               </button>
@@ -1206,6 +1234,14 @@ export default function App() {
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         user={user}
+      />
+
+      <UserGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onStartPostPE={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+        onConnectFb={handleRequestConnectFb}
+        onOpenPricing={() => setActiveTab('pricing')}
       />
 
       {/* Toast Stack */}
