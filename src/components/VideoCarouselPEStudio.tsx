@@ -835,8 +835,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   setCaption(e.target.value);
                   setCaptionAutoFilled(false);
                 }}
-                placeholder="Write or auto-extract caption from video link..."
-                className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+                placeholder="សរសេរ ឬទាញខ្លឹមសារផុស (Caption) ដោយស្វ័យប្រវត្តិពីលីង..."
+                className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#090d19]"
               />
               {/* Quick 1-Click Khmer Caption & Hashtag Templates */}
               <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
@@ -883,7 +883,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 <button
                   type="button"
                   onClick={addCard}
-                  className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-500 hover:text-white dark:text-indigo-300"
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-600/12 px-3 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-600 hover:text-white dark:text-blue-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>បន្ថែមកាត</span>
@@ -899,8 +899,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     onClick={() => setActiveCardIdx(idx)}
                     className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                       activeCardIdx === idx
-                        ? 'border-violet-500 bg-violet-500 text-white shadow-md shadow-violet-500/30'
-                        : 'border-slate-900/10 bg-slate-100 text-slate-600 hover:border-violet-500/40 dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-300'
+                        ? 'border-blue-600 bg-[#2563eb] text-white shadow-sm'
+                        : 'border-slate-900/10 bg-slate-100 text-slate-600 hover:border-blue-500/40 dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-300'
                     }`}
                   >
                     {c.processing ? (
@@ -925,7 +925,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 <div className="space-y-3 rounded-2xl border border-slate-900/10 bg-slate-50 p-4 dark:border-slate-400/15 dark:bg-[#0a101f]">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-violet-600 dark:text-violet-300">
+                      <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
                         កែសម្រួល Card #{activeCardIdx + 1}
                       </span>
                       {activeCard.statusText && (
@@ -952,19 +952,19 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
 
                   {/* Special Quick Source Bar for Card 2+ (Image Card: Capture from Card 1 Video OR Upload Image) */}
                   {activeCardIdx >= 1 && (
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-2.5">
-                      <span className="text-[11px] font-bold text-violet-600 dark:text-violet-300">
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-2.5">
+                      <span className="text-[11px] font-bold text-blue-600 dark:text-blue-300">
                         រូបភាព Card #{activeCardIdx + 1}:
                       </span>
                       <button
                         type="button"
                         onClick={() => takeFromCard1Video(activeCard.id, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-violet-500 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-violet-600"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#2563eb] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1d4ed8]"
                       >
                         <Camera className="h-3 w-3" />
                         <span>ចាប់រូបភាពពី Card 1</span>
                       </button>
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-violet-500/35 bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-500/15 dark:bg-white/10 dark:text-violet-200">
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/15 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-blue-500/40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
                         <Upload className="h-3 w-3" />
                         <span>Upload រូបភាព</span>
                         <input
@@ -1002,7 +1002,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       type="button"
                       disabled={activeCard.processing || !activeCard.videoUrl.trim()}
                       onClick={() => processVideoLink(activeCard.id, activeCard.videoUrl)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
                     >
                       {activeCard.processing ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1182,7 +1182,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     onClick={() => setPublishMode('now')}
                     className={`rounded-lg px-3 py-1 transition ${
                       publishMode === 'now'
-                        ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-sm'
+                        ? 'bg-[#2563eb] text-white shadow-sm'
                         : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                     }`}
                   >
@@ -1193,7 +1193,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     onClick={() => setPublishMode('schedule')}
                     className={`rounded-lg px-3 py-1 transition ${
                       publishMode === 'schedule'
-                        ? 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-sm'
+                        ? 'bg-[#2563eb] text-white shadow-sm'
                         : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                     }`}
                   >
@@ -1252,7 +1252,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] disabled:opacity-70 sm:min-h-0 sm:rounded-xl sm:text-xs ${
                   publishStage === 'posted'
                     ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
-                    : 'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] shadow-blue-600/30 hover:brightness-110'
+                    : 'bg-[#2563eb] shadow-blue-600/25 hover:bg-[#1d4ed8]'
                 }`}
               >
                 {publishing ? (
@@ -1290,7 +1290,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           >
             <div className="mb-3 flex items-center justify-between">
               <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                Live Facebook Post PE Preview
+                គំរូមើលជាមុន (Live Facebook Post PE)
               </span>
               <div className="flex gap-1">
                 <button
@@ -1497,6 +1497,34 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Pre-Flight Summary Checklist (fills right pane cleanly like a pro SaaS studio) */}
+            <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-900/10 bg-white p-3.5 text-xs dark:border-white/10 dark:bg-[#111829]">
+              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
+                <div className="text-[10px] font-bold text-slate-400">ផេកគោលដៅ</div>
+                <div className="mt-0.5 truncate font-bold text-slate-800 dark:text-slate-100">
+                  {selectedPages.length > 0 ? `${selectedPages.length} ផេក (${selectedPages[0]})` : 'មិនទាន់ជ្រើសផេក'}
+                </div>
+              </div>
+              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
+                <div className="text-[10px] font-bold text-slate-400">ពេលវេលាផុស</div>
+                <div className="mt-0.5 truncate font-bold text-slate-800 dark:text-slate-100">
+                  {publishMode === 'schedule' ? `កំណត់ម៉ោង (${scheduleAt.replace('T', ' ')})` : 'ផុសផ្ទាល់ឥឡូវ'}
+                </div>
+              </div>
+              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
+                <div className="text-[10px] font-bold text-slate-400">Card 1 (វីដេអូ)</div>
+                <div className={`mt-0.5 font-bold ${cards[0]?.mediaKind !== 'none' ? 'text-emerald-500' : 'text-amber-500'}`}>
+                  {cards[0]?.mediaKind !== 'none' ? 'រួចរាល់ ✓' : 'រង់ចាំវីដេអូ...'}
+                </div>
+              </div>
+              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
+                <div className="text-[10px] font-bold text-slate-400">Card 2 (រូបភាព)</div>
+                <div className={`mt-0.5 font-bold ${cards[1]?.mediaKind !== 'none' ? 'text-emerald-500' : 'text-slate-400'}`}>
+                  {cards[1]?.mediaKind !== 'none' ? 'រួចរាល់ ✓' : 'បង្កើតពី Card 1 អូតូ'}
                 </div>
               </div>
             </div>

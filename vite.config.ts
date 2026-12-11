@@ -996,12 +996,16 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             });
           }
 
-          // If Facebook explicitly requires login to read this link, tell the user clearly
-          if (ytDlpError.includes('only available for registered users')) {
+          // If Facebook explicitly requires login or returned 404 for a private/deleted share link, explain clearly in Khmer
+          const isFbLoginOr404 =
+            ytDlpError.includes('only available for registered users') ||
+            ytDlpError.includes('HTTP Error 404') ||
+            (og?.title && og.title.includes('ចូល ឬ'));
+          if (isFacebookLink && isFbLoginOr404) {
             return sendJson(res, 422, {
               ok: false,
               error:
-                'Facebook ទាមទារ Login ដើម្បីទាញវីដេអូពីលីងនេះ។ សូមសាកលីង Reel/Video Public ផ្សេង ឬចុច Upload MP4 ផ្ទាល់!',
+                'លីង Facebook នេះជាលីងឯកជន (Private / ទាមទារ Login) ឬត្រូវបានលុបចេញ — សូមប្រើលីង Public (សាធារណៈ) ឬចុច Upload MP4 ផ្ទាល់!',
             });
           }
 
