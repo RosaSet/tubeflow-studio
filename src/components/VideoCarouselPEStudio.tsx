@@ -213,7 +213,12 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       const res = await fetch('/api/resolve-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: cleanUrl }),
+        body: JSON.stringify({
+          url: cleanUrl,
+          fbPages: (fbConnection?.pages || [])
+            .filter((p) => Boolean(p.accessToken))
+            .map((p) => ({ id: p.id, accessToken: p.accessToken })),
+        }),
       });
 
       const data = (await res.json()) as {

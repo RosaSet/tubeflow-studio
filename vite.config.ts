@@ -243,6 +243,7 @@ async function extractFacebookDirectMediaFromHtml(
       /"hd_src":"(https?:[^"]+)"/i,
       /"sd_src":"(https?:[^"]+)"/i,
       /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
+      /"(https?:\\\/\\\/video[^"]+?\.mp4[^"]*)"/i,
     ];
     let foundVideo = '';
     for (const pat of patterns) {
@@ -941,6 +942,103 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               }
               if (directFb?.photoUrl && !fallbackPhotoUrl) {
                 fallbackPhotoUrl = directFb.photoUrl;
+              }
+            }
+          }
+
+          // Stage 1.8: Graph API Post PE / Carousel Resolver (when link belongs to user's connected Facebook Pages)
+          const fbPages = Array.isArray(body.fbPages)
+            ? (body.fbPages as { id?: string; accessToken?: string }[]).filter((p) => p.id && p.accessToken)
+            : [];
+          if (isFacebookLink && fbPages.length > 0) {
+            for (const target of urlsToTry) {
+              const storyMatch = target.match(/story_fbid=([^&]+)&id=(\d+)/i);
+              const postsMatch = target.match(/facebook\.com\/(\d+)\/posts\/([^/?#]+)/i);
+              const matchedPageId = storyMatch?.[2] || postsMatch?.[1] || '';
+              const matchedPostToken = storyMatch?.[1] || postsMatch?.[2] || '';
+              const candidatePages = matchedPageId
+                ? fbPages.filter((p) => p.id === matchedPageId)
+                : fbPages.slice(0, 5);
+
+              for (const pg of candidatePages) {
+                try {
+                  let postObj: {
+                    message?: string;
+                    attachments?: {
+                      data?: {
+                        target?: { id?: string };
+                        media?: { source?: string; image?: { src?: string } };
+                        subattachments?: {
+                          data?: {
+                            target?: { id?: string };
+                            media?: { source?: string; image?: { src?: string } };
+                          }[];
+                        };
+                      }[];
+                    };
+                  } | null = null;
+
+                  if (matchedPageId && matchedPostToken && /^\d+$/.test(matchedPostToken)) {
+                    const g = await fetch(
+                      `https://graph.facebook.com/v21.0/${pg.id}_${matchedPostToken}?fields=message,attachments{subattachments{media,target},media,target}&access_token=${encodeURIComponent(pg.accessToken!)}`
+                    );
+                    if (g.ok) postObj = (await g.json()) as typeof postObj;
+                  } else {
+                    const g = await fetch(
+                      `https://graph.facebook.com/v21.0/${pg.id}/posts?fields=id,permalink_url,message,attachments{subattachments{media,target},media,target}&limit=20&access_token=${encodeURIComponent(pg.accessToken!)}`
+                    );
+                    if (g.ok) {
+                      const list = (await g.json()) as { data?: ({ permalink_url?: string; id?: string } & NonNullable<typeof postObj>)[] };
+                      const found = list.data?.find((item) =>
+                        urlsToTry.some(
+                          (u) =>
+                            (item.permalink_url && u.includes(item.permalink_url.replace(/^https?:\/\/(www\.)?/, ''))) ||
+                            (matchedPostToken && item.permalink_url?.includes(matchedPostToken)) ||
+                            (item.id && u.includes(item.id.split('_')[1] || item.id))
+                        )
+                      );
+                      if (found) postObj = found;
+                    }
+                  }
+
+                  const att0 = postObj?.attachments?.data?.[0];
+                  const sub0 = att0?.subattachments?.data?.[0];
+                  const sub1 = att0?.subattachments?.data?.[1];
+                  const vidId = sub0?.target?.id || att0?.target?.id || '';
+                  let vidUrl = sub0?.media?.source || att0?.media?.source || '';
+                  let thumbUrl =
+                    sub1?.media?.image?.src ||
+                    sub0?.media?.image?.src ||
+                    att0?.media?.image?.src ||
+                    '';
+
+                  if (!vidUrl && vidId) {
+                    const vr = await fetch(
+                      `https://graph.facebook.com/v21.0/${encodeURIComponent(vidId)}?fields=source,picture&access_token=${encodeURIComponent(pg.accessToken!)}`
+                    );
+                    if (vr.ok) {
+                      const vd = (await vr.json()) as { source?: string; picture?: string };
+                      if (vd.source) vidUrl = vd.source;
+                      if (!thumbUrl && vd.picture) thumbUrl = vd.picture;
+                    }
+                  }
+
+                  if (vidUrl) {
+                    const autoCaption = (postObj?.message || og?.description || '').trim();
+                    return sendJson(res, 200, {
+                      ok: true,
+                      mediaKind: 'video',
+                      title: 'Facebook Post PE Video',
+                      description: autoCaption,
+                      caption: autoCaption,
+                      platform: 'Facebook Post PE',
+                      streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(vidUrl)}`,
+                      thumbProxyUrl: thumbUrl ? `/api/proxy-media?url=${encodeURIComponent(thumbUrl)}` : '',
+                    });
+                  }
+                } catch {
+                  // try next page
+                }
               }
             }
           }
