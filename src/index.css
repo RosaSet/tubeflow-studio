@@ -54,3 +54,141 @@
 .animate-fade-up {
   animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* =====================================================================
+   TubeFlow Design System v2 — global polish (applies to every screen)
+   ===================================================================== */
+:root {
+  --tf-coral: #ff4d6d;
+  --tf-sapphire: #3b6bff;
+  --tf-violet: #8b5cf6;
+  --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html { color-scheme: light dark; }
+html.dark { color-scheme: dark; }
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Ambient aurora glow behind the whole app */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 36rem at 8% -10%, rgba(59, 107, 255, 0.16), transparent 60%),
+    radial-gradient(48rem 30rem at 100% 0%, rgba(255, 77, 109, 0.13), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(139, 92, 246, 0.10), transparent 60%);
+}
+
+::selection { background: rgba(59, 107, 255, 0.35); color: #fff; }
+
+/* Slim modern scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.35) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+/* Accessible, beautiful focus ring */
+:focus-visible {
+  outline: 2px solid var(--tf-sapphire);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 107, 255, 0.25);
+  border-color: rgba(59, 107, 255, 0.7) !important;
+}
+
+/* Buttons & links: smooth, tactile */
+button, a, input, textarea, select {
+  transition: transform 0.18s var(--tf-ease), box-shadow 0.22s var(--tf-ease),
+    background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+button:not(:disabled):active, a[class*="rounded"]:active { transform: scale(0.97); }
+button[class*="bg-gradient"]:not(:disabled):hover,
+a[class*="bg-gradient"]:hover {
+  filter: brightness(1.08) saturate(1.05);
+  box-shadow: 0 10px 28px -8px rgba(255, 77, 109, 0.45);
+}
+button:disabled { cursor: not-allowed; }
+
+/* Cards: gentle lift on hover */
+[class*="rounded-2xl"][class*="shadow-sm"],
+[class*="rounded-[22px]"][class*="shadow"] {
+  transition: transform 0.25s var(--tf-ease), box-shadow 0.25s var(--tf-ease), border-color 0.25s ease;
+}
+[class*="rounded-2xl"][class*="shadow-sm"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45);
+  border-color: rgba(59, 107, 255, 0.35);
+}
+
+/* Modals & overlays: fade + scale in with blurred backdrop */
+@keyframes tfFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tfPopIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tfSheetUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+[class*="fixed"][class*="inset-0"] {
+  animation: tfFadeIn 0.2s ease-out;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+[class*="fixed"][class*="inset-0"] > [class*="rounded"] { animation: tfPopIn 0.32s var(--tf-ease); }
+@media (max-width: 640px) {
+  [class*="fixed"][class*="inset-0"] > [class*="rounded"] { animation: tfSheetUp 0.35s var(--tf-ease); }
+}
+
+/* Staggered entrance for grids/lists */
+@keyframes tfRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.grid > *, ul > li { animation: tfRise 0.45s var(--tf-ease) backwards; }
+.grid > *:nth-child(2), ul > li:nth-child(2) { animation-delay: 0.04s; }
+.grid > *:nth-child(3), ul > li:nth-child(3) { animation-delay: 0.08s; }
+.grid > *:nth-child(4), ul > li:nth-child(4) { animation-delay: 0.12s; }
+.grid > *:nth-child(5), ul > li:nth-child(5) { animation-delay: 0.16s; }
+.grid > *:nth-child(6), ul > li:nth-child(6) { animation-delay: 0.20s; }
+
+/* Gradient text helper + premium shimmer for CTAs */
+.text-gradient-brand {
+  background: linear-gradient(90deg, var(--tf-sapphire), var(--tf-violet), var(--tf-coral));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@keyframes tfShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+button[class*="from-"][class*="to-"]:not(:disabled) { position: relative; overflow: hidden; }
+button[class*="from-"][class*="to-"]:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: tfShimmer 3.6s linear infinite;
+  pointer-events: none;
+}
+
+/* Inputs: roomier, softer */
+input, textarea, select { border-radius: 12px; }
+img { -webkit-user-drag: none; }
+
+/* Mobile native feel: safe areas + comfortable tap targets */
+@media (max-width: 640px) {
+  button, a[class*="rounded"] { min-height: 40px; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
