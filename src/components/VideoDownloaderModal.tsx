@@ -64,7 +64,8 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
             .map((p) => ({ id: p.id, accessToken: p.accessToken })),
         }),
       });
-      const d = (await r.json()) as {
+      const rawText = await r.text();
+      let d: {
         ok?: boolean;
         error?: string;
         mediaKind?: 'video' | 'image';
@@ -74,7 +75,13 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
         platform?: string;
         streamProxyUrl?: string;
         thumbProxyUrl?: string;
-      };
+      } = {};
+      try {
+        d = JSON.parse(rawText);
+      } catch {
+        setError('Server កំពុងមមាញឹក ឬទាញលីងនេះយូរពេក (Timeout) — សូមសាកល្បងម្ដងទៀត!');
+        return;
+      }
       if (!r.ok || !d.ok) {
         setError(d.error || 'មិនអាចទាញវីដេអូពីលីងនេះបានទេ។');
         return;

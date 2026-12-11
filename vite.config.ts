@@ -236,8 +236,8 @@ async function resolveShareLinkMetadata(rawUrl: string): Promise<OgMetadata | nu
 async function runYtDlp(targetUrl: string): Promise<YtDlpInfo> {
   const { stdout } = await execFileAsync(
     'yt-dlp',
-    ['-J', '--no-playlist', '--no-warnings', '--socket-timeout', '15', targetUrl],
-    { maxBuffer: 25 * 1024 * 1024, timeout: 28_000 }
+    ['-J', '--no-playlist', '--no-warnings', '--socket-timeout', '8', targetUrl],
+    { maxBuffer: 25 * 1024 * 1024, timeout: 14_000 }
   );
   return JSON.parse(stdout) as YtDlpInfo;
 }
@@ -1208,6 +1208,43 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             }
           }
 
+          // Stage 2.1: TikTok public API fallback (TikWM, no watermark, fast <2s)
+          const isTikTok =
+            cleanInputUrl.toLowerCase().includes('tiktok.com') ||
+            (og?.finalUrl || '').toLowerCase().includes('tiktok.com');
+          if (isTikTok) {
+            try {
+              const tikRes = await fetch('https://www.tikwm.com/api/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ url: og?.finalUrl || cleanInputUrl, hd: '1' }),
+                signal: AbortSignal.timeout(7000),
+              });
+              const tikData = (await tikRes.json()) as {
+                code?: number;
+                data?: { hdplay?: string; play?: string; cover?: string; title?: string };
+              };
+              const tikVideo = tikData.data?.hdplay || tikData.data?.play;
+              if (tikData.code === 0 && tikVideo) {
+                const cap = (tikData.data?.title || og?.description || '').trim();
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: cap || 'TikTok Video',
+                  description: cap,
+                  caption: cap,
+                  platform: 'TikTok',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(tikVideo)}`,
+                  thumbProxyUrl: tikData.data?.cover
+                    ? `/api/proxy-media?url=${encodeURIComponent(tikData.data.cover)}`
+                    : '',
+                });
+              }
+            } catch {
+              // continue
+            }
+          }
+
           // Stage 2.2: Instagram Embed Fallback (works on datacenter IPs when yt-dlp is rate-limited)
           const igMatch = cleanInputUrl.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
           if (igMatch?.[1]) {
@@ -1285,13 +1322,15 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             });
           }
 
-          // Stage 3: Fallback to OpenGraph video/image (only if not just a page avatar)
-          const isPageAvatarOnly =
-            og?.image &&
-            og.image.includes('lookaside.fbsbx.com') &&
-            candidateUrl.includes('permalink.php');
+          // Stage 3: Fallback to OpenGraph video/image (only if not just a page avatar or generic platform splash!)
+          const isGenericPlatformSplash =
+            !og?.video &&
+            (/visit tiktok to discover/i.test(og?.title || '') ||
+              /log in|sign up|ចូល ឬ/i.test(og?.title || '') ||
+              (og?.image || '').includes('tiktok-obj') ||
+              (og?.image || '').includes('lookaside.fbsbx.com'));
 
-          if (og && (og.video || (og.image && !isPageAvatarOnly))) {
+          if (og && !isGenericPlatformSplash && (og.video || og.image)) {
             const hasVideo = Boolean(og.video);
             const autoCaption = (og.description || og.title || '').trim();
             return sendJson(res, 200, {

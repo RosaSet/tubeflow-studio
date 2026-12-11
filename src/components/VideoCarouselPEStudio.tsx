@@ -222,7 +222,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         }),
       });
 
-      const data = (await res.json()) as {
+      const rawText = await res.text();
+      let data: {
         ok?: boolean;
         error?: string;
         mediaKind?: 'video' | 'image';
@@ -232,7 +233,12 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         platform?: string;
         streamProxyUrl?: string;
         thumbProxyUrl?: string;
-      };
+      } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error('Server កំពុងមមាញឹក ឬទាញលីងនេះយូរពេក (Timeout) — សូមសាកម្ដងទៀត ឬចុច Upload MP4!');
+      }
 
       clearTimeout(step1);
       clearTimeout(step2);
