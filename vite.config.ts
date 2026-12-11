@@ -147,6 +147,7 @@ interface OgMetadata {
   description: string;
   image: string;
   video: string;
+  directMedia?: { videoUrl: string; thumbUrl: string; photoUrl: string; videoId: string } | null;
 }
 
 function unwrapFacebookLoginUrl(rawUrl: string): string {
@@ -191,6 +192,7 @@ async function resolveShareLinkMetadata(rawUrl: string): Promise<OgMetadata | nu
       description: matchMeta('og:description'),
       image: matchMeta('og:image'),
       video: matchMeta('og:video:secure_url') || matchMeta('og:video:url') || matchMeta('og:video'),
+      directMedia: parseFacebookMediaFromHtml(html),
     };
   } catch {
     return null;
@@ -214,68 +216,77 @@ function unescapeFbJsonUrl(raw: string): string {
     .replace(/&amp;/g, '&');
 }
 
+function parseFacebookMediaFromHtml(
+  html: string
+): { videoUrl: string; thumbUrl: string; photoUrl: string; videoId: string } | null {
+  const patterns = [
+    /"browser_native_hd_url":"(https?:[^"]+)"/i,
+    /"browser_native_sd_url":"(https?:[^"]+)"/i,
+    /"playable_url_quality_hd":"(https?:[^"]+)"/i,
+    /"playable_url":"(https?:[^"]+)"/i,
+    /"hd_src_no_ratelimit":"(https?:[^"]+)"/i,
+    /"sd_src_no_ratelimit":"(https?:[^"]+)"/i,
+    /"hd_src":"(https?:[^"]+)"/i,
+    /"sd_src":"(https?:[^"]+)"/i,
+    /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
+    /"(https?:\\\/\\\/video[^"]+?\.mp4[^"]*)"/i,
+  ];
+  let foundVideo = '';
+  for (const pat of patterns) {
+    const m = html.match(pat);
+    if (m?.[1]) {
+      foundVideo = unescapeFbJsonUrl(m[1]);
+      break;
+    }
+  }
+  const vidIdMatch =
+    html.match(/"video_id":"(\d{8,22})"/i) ||
+    html.match(/\/videos\/(\d{8,22})/i) ||
+    html.match(/\/reel\/(\d{8,22})/i);
+  const videoId = vidIdMatch?.[1] || '';
+
+  const thumbMatch =
+    html.match(/"preferred_thumbnail":\{"image":\{"uri":"(https?:[^"]+)"/i) ||
+    html.match(/"thumbnailImage":\{"uri":"(https?:[^"]+)"/i) ||
+    html.match(/property="og:image"\s+content="(https?:[^"]+)"/i);
+  const thumbUrl = thumbMatch?.[1] ? unescapeFbJsonUrl(thumbMatch[1]) : '';
+
+  const photoMatch =
+    html.match(/"viewer_image":\{"height":\d+,"width":\d+,"uri":"(https?:[^"]+)"/i) ||
+    html.match(/"photo_image":\{"uri":"(https?:[^"]+)"/i) ||
+    html.match(/"image":\{"uri":"(https?:\\\/\\\/scontent[^"]+)"/i);
+  const photoUrl = photoMatch?.[1] ? unescapeFbJsonUrl(photoMatch[1]) : '';
+
+  if (!foundVideo && !videoId && !photoUrl) return null;
+  return { videoUrl: foundVideo, thumbUrl, photoUrl, videoId };
+}
+
 async function extractFacebookDirectMediaFromHtml(
   targetUrl: string
 ): Promise<{ videoUrl: string; thumbUrl: string; photoUrl: string; videoId: string } | null> {
-  try {
-    const cleanUrl = unwrapFacebookLoginUrl(targetUrl);
-    const resp = await fetch(cleanUrl, {
-      redirect: 'follow',
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate',
-        'Sec-Fetch-Site': 'none',
-        'Upgrade-Insecure-Requests': '1',
-      },
-    });
-    const html = await resp.text();
-    const patterns = [
-      /"browser_native_hd_url":"(https?:[^"]+)"/i,
-      /"browser_native_sd_url":"(https?:[^"]+)"/i,
-      /"playable_url_quality_hd":"(https?:[^"]+)"/i,
-      /"playable_url":"(https?:[^"]+)"/i,
-      /"hd_src_no_ratelimit":"(https?:[^"]+)"/i,
-      /"sd_src_no_ratelimit":"(https?:[^"]+)"/i,
-      /"hd_src":"(https?:[^"]+)"/i,
-      /"sd_src":"(https?:[^"]+)"/i,
-      /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
-      /"(https?:\\\/\\\/video[^"]+?\.mp4[^"]*)"/i,
-    ];
-    let foundVideo = '';
-    for (const pat of patterns) {
-      const m = html.match(pat);
-      if (m?.[1]) {
-        foundVideo = unescapeFbJsonUrl(m[1]);
-        break;
-      }
+  const cleanUrl = unwrapFacebookLoginUrl(targetUrl);
+  const userAgents = [
+    'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+  ];
+  for (const ua of userAgents) {
+    try {
+      const resp = await fetch(cleanUrl, {
+        redirect: 'follow',
+        headers: {
+          'User-Agent': ua,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      });
+      const html = await resp.text();
+      const parsed = parseFacebookMediaFromHtml(html);
+      if (parsed) return parsed;
+    } catch {
+      // try next UA
     }
-    const vidIdMatch =
-      html.match(/"video_id":"(\d{8,22})"/i) ||
-      html.match(/\/videos\/(\d{8,22})/i) ||
-      html.match(/\/reel\/(\d{8,22})/i);
-    const videoId = vidIdMatch?.[1] || '';
-
-    const thumbMatch =
-      html.match(/"preferred_thumbnail":\{"image":\{"uri":"(https?:[^"]+)"/i) ||
-      html.match(/"thumbnailImage":\{"uri":"(https?:[^"]+)"/i) ||
-      html.match(/property="og:image"\s+content="(https?:[^"]+)"/i);
-    const thumbUrl = thumbMatch?.[1] ? unescapeFbJsonUrl(thumbMatch[1]) : '';
-
-    const photoMatch =
-      html.match(/"viewer_image":\{"height":\d+,"width":\d+,"uri":"(https?:[^"]+)"/i) ||
-      html.match(/"photo_image":\{"uri":"(https?:[^"]+)"/i) ||
-      html.match(/"image":\{"uri":"(https?:\\\/\\\/scontent[^"]+)"/i);
-    const photoUrl = photoMatch?.[1] ? unescapeFbJsonUrl(photoMatch[1]) : '';
-
-    if (!foundVideo && !videoId && !photoUrl) return null;
-    return { videoUrl: foundVideo, thumbUrl, photoUrl, videoId };
-  } catch {
-    return null;
   }
+  return null;
 }
 
 function extractBearerToken(req: IncomingMessage): string {
@@ -945,6 +956,30 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           // Stage 1.5 (Fast path for Facebook /share/p/, /posts/, /share/r/, /share/v/, /reel/):
           // Directly extract HD MP4 stream & video_id from canonical og:url HTML (works even when yt-dlp rejects /posts/ or /share/p/)
           if (isFacebookLink) {
+            if (og?.directMedia?.videoUrl) {
+              const autoCaption = (og.description || og.title || '').trim();
+              return sendJson(res, 200, {
+                ok: true,
+                mediaKind: 'video',
+                title: og.title || 'Facebook Video',
+                description: autoCaption,
+                caption: autoCaption,
+                platform: 'Facebook',
+                streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(og.directMedia.videoUrl)}`,
+                thumbProxyUrl: og.directMedia.thumbUrl
+                  ? `/api/proxy-media?url=${encodeURIComponent(og.directMedia.thumbUrl)}`
+                  : og.image && !og.image.includes('lookaside.fbsbx.com')
+                  ? `/api/proxy-media?url=${encodeURIComponent(og.image)}`
+                  : '',
+              });
+            }
+            if (og?.directMedia?.videoId) {
+              const watchUrl = `https://www.facebook.com/watch/?v=${og.directMedia.videoId}`;
+              if (!urlsToTry.includes(watchUrl)) urlsToTry.unshift(watchUrl);
+            }
+            if (og?.directMedia?.photoUrl && !fallbackPhotoUrl) {
+              fallbackPhotoUrl = og.directMedia.photoUrl;
+            }
             for (const target of urlsToTry) {
               const directFb = await extractFacebookDirectMediaFromHtml(target);
               if (directFb?.videoUrl) {
@@ -1126,6 +1161,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const isFbLoginOr404 =
             ytDlpError.includes('only available for registered users') ||
             ytDlpError.includes('HTTP Error 404') ||
+            ytDlpError.includes('facebook.com/login') ||
             (og?.title && og.title.includes('ចូល ឬ'));
           if (isFacebookLink && isFbLoginOr404) {
             return sendJson(res, 422, {
