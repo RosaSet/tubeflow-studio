@@ -167,9 +167,27 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
           }).catch(() => {});
         }
       } else if (postJson.error?.message) {
-        rule.lastError = postJson.error.message;
-        changed = true;
+        const msg = postJson.error.message;
+        const isAuthOrPerm =
+          msg.includes('(#10)') ||
+          msg.includes('(#190)') ||
+          msg.includes('pages_read_user_content') ||
+          msg.includes('pages_manage_engagement') ||
+          msg.toLowerCase().includes('session has expired');
+        if (isAuthOrPerm) {
+          rule.lastError = msg;
+          changed = true;
+        } else {
+          // Single unreplyable/deleted/restricted comment — mark seen so we don't loop on it
+          seen.add(c.id);
+          changed = true;
+        }
       }
+    }
+
+    if (repliedNow > 0 && rule.lastError) {
+      rule.lastError = undefined;
+      changed = true;
     }
 
     if (changed) {
