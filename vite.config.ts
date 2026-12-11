@@ -328,7 +328,49 @@ function extractBearerToken(req: IncomingMessage): string {
   return '';
 }
 
+const authRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(req: IncomingMessage, bucketPrefix: string, maxReq: number, windowMs: number): boolean {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = fwd || req.socket?.remoteAddress || 'unknown';
+  const key = `${bucketPrefix}:${ip}`;
+  const now = Date.now();
+  const existing = authRateBuckets.get(key);
+  if (!existing || now > existing.resetAt) {
+    authRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    if (authRateBuckets.size > 5000) authRateBuckets.clear();
+    return true;
+  }
+  existing.count += 1;
+  return existing.count <= maxReq;
+}
+
 function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
+      // Global Security Headers + Brute-Force Rate Limiting
+      middlewares.use((req, res, next) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+        const urlPath = (req.url || '').split('?')[0];
+        if (
+          req.method === 'POST' &&
+          (urlPath.startsWith('/api/auth/login') ||
+            urlPath.startsWith('/api/auth/register') ||
+            urlPath.startsWith('/api/auth/forgot') ||
+            urlPath.startsWith('/api/auth/reset'))
+        ) {
+          if (!checkRateLimit(req, 'auth', 25, 5 * 60 * 1000)) {
+            return sendJson(res, 429, {
+              ok: false,
+              error: 'សំណើច្រើនពេក — សូមរង់ចាំ ៥ នាទី មុនព្យាយាមម្ដងទៀត។',
+            });
+          }
+        }
+        return next();
+      });
+
       // ================= AUTH, PAYMENT & ADMIN API =================
       middlewares.use('/api/auth/register', async (req, res, next) => {
         if (req.method !== 'POST') return next();
