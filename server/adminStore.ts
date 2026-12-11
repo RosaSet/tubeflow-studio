@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import pg from 'pg';
 
 export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'setrosa35@gmail.com').trim().toLowerCase();
 const DEFAULT_ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || 'admin123456').trim();
@@ -10,6 +11,51 @@ const TOKEN_SECRET =
 
 const DB_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DB_DIR, 'tubeflow-db.json');
+
+// ---------- Optional Supabase / Postgres persistence (set DATABASE_URL) ----------
+const DATABASE_URL = (process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || '').trim();
+let pgPool: pg.Pool | null = null;
+let pgChain: Promise<unknown> = Promise.resolve();
+
+function persistToPostgres(db: TubeFlowDb) {
+  if (!pgPool) return;
+  const pool = pgPool;
+  const json = JSON.stringify(db);
+  pgChain = pgChain
+    .then(() =>
+      pool.query(
+        'INSERT INTO tubeflow_state (id, data, updated_at) VALUES (1, $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()',
+        [json]
+      )
+    )
+    .catch((err) => console.log('[TubeFlow DB] Postgres save failed:', err instanceof Error ? err.message : err));
+}
+
+async function initPostgres() {
+  if (!DATABASE_URL) return;
+  try {
+    pgPool = new pg.Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 });
+    await pgPool.query('CREATE TABLE IF NOT EXISTS tubeflow_state (id int PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz DEFAULT now())');
+    const r = await pgPool.query('SELECT data FROM tubeflow_state WHERE id = 1');
+    if (r.rows[0]?.data) {
+      const parsed = r.rows[0].data as Partial<TubeFlowDb>;
+      dbCache = {
+        users: parsed.users || [],
+        payments: parsed.payments || [],
+        intents: parsed.intents || [],
+        activities: parsed.activities || [],
+        telegramChatId: parsed.telegramChatId,
+      };
+      console.log('[TubeFlow DB] Loaded from Postgres:', dbCache.users.length, 'users');
+    } else {
+      console.log('[TubeFlow DB] Postgres empty - seeding from local state');
+      persistToPostgres(ensureDb());
+    }
+  } catch (err) {
+    console.log('[TubeFlow DB] Postgres init failed, using local file:', err instanceof Error ? err.message : err);
+    pgPool = null;
+  }
+}
 
 export type PlanTierKey = 'free' | 'standard' | 'advance' | 'professional';
 
@@ -135,7 +181,10 @@ function deriveInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+let dbCache: TubeFlowDb | null = null;
+
 function ensureDb(): TubeFlowDb {
+  if (dbCache) return dbCache;
   if (!fs.existsSync(DB_DIR)) {
     fs.mkdirSync(DB_DIR, { recursive: true });
   }
@@ -154,6 +203,8 @@ function ensureDb(): TubeFlowDb {
       db = { users: [], payments: [], intents: [], activities: [] };
     }
   }
+
+  dbCache = db;
 
   // Ensure Admin account (setrosa35@gmail.com) always exists & has admin role
   const existingAdmin = db.users.find((u) => u.email.toLowerCase() === ADMIN_EMAIL);
@@ -188,10 +239,14 @@ function ensureDb(): TubeFlowDb {
 }
 
 function saveDb(db: TubeFlowDb) {
-  if (!fs.existsSync(DB_DIR)) {
-    fs.mkdirSync(DB_DIR, { recursive: true });
+  dbCache = db;
+  try {
+    if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
+    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  } catch {
+    /* read-only FS is fine when Postgres is configured */
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  persistToPostgres(db);
 }
 
 function normalizeUserAccess(u: StoredUser): boolean {
@@ -809,3 +864,5 @@ export function processTelegramAbaMessage(rawText: string) {
     refCode: targetIntent.refCode,
   };
 }
+
+await initPostgres();
