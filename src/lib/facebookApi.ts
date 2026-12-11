@@ -92,9 +92,24 @@ export async function fetchRealFacebookConnection(
   userAccessToken: string,
   mode: 'oauth' | 'graph-api'
 ): Promise<FacebookConnection> {
-  const token = userAccessToken.trim();
+  let token = userAccessToken.trim();
   if (!token) {
     throw new Error('Missing Facebook Access Token.');
+  }
+
+  // Upgrade short-lived OAuth token to 60-day Long-Lived Token (+ Never-Expiring Page Tokens) if FACEBOOK_APP_SECRET is set
+  try {
+    const ex = await fetch('/api/fb/exchange-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: token }),
+    });
+    if (ex.ok) {
+      const exData = (await ex.json()) as { ok?: boolean; accessToken?: string };
+      if (exData.ok && exData.accessToken) token = exData.accessToken;
+    }
+  } catch {
+    // fallback to original token
   }
 
   const meRes = await fetch(

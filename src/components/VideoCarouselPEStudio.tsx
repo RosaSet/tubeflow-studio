@@ -1169,8 +1169,21 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             )}
 
             {publishError && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
-                {publishError}
+              <div className="space-y-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
+                <div>{publishError}</div>
+                {(publishError.includes('expired') || publishError.includes('validating access token')) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenConnectFb();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1877F2] px-3 py-1.5 text-[11px] font-bold text-white shadow hover:bg-[#166fe5]"
+                  >
+                    <Facebook className="h-3.5 w-3.5" />
+                    <span>សិទ្ធិ Facebook ផុតកំណត់ — ចុចភ្ជាប់ឡើងវិញ</span>
+                  </button>
+                )}
               </div>
             )}
 

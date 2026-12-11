@@ -649,6 +649,34 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         }
       });
 
+      middlewares.use('/api/fb/exchange-token', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const shortToken = String(body.accessToken || '').trim();
+          const appId = (process.env.VITE_FACEBOOK_APP_ID || '1471316438487630').trim();
+          const appSecret = (process.env.FACEBOOK_APP_SECRET || '').trim();
+          if (!shortToken) return sendJson(res, 400, { ok: false, error: 'Missing accessToken' });
+          if (!appSecret) {
+            return sendJson(res, 200, { ok: true, accessToken: shortToken, longLived: false });
+          }
+          const url =
+            `https://graph.facebook.com/v21.0/oauth/access_token` +
+            `?grant_type=fb_exchange_token` +
+            `&client_id=${encodeURIComponent(appId)}` +
+            `&client_secret=${encodeURIComponent(appSecret)}` +
+            `&fb_exchange_token=${encodeURIComponent(shortToken)}`;
+          const r = await fetch(url);
+          const d = (await r.json()) as { access_token?: string };
+          if (r.ok && d.access_token) {
+            return sendJson(res, 200, { ok: true, accessToken: d.access_token, longLived: true });
+          }
+          return sendJson(res, 200, { ok: true, accessToken: shortToken, longLived: false });
+        } catch {
+          return sendJson(res, 200, { ok: false });
+        }
+      });
+
       middlewares.use('/api/fb/connection', async (req, res, next) => {
         const token = extractBearerToken(req);
         if (req.method === 'GET') {
