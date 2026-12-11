@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Facebook, Loader2, Search, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CalendarClock, CheckCircle2, Facebook, ImagePlus, Loader2, Search, Trash2, X } from 'lucide-react';
 import type { AuthUser, AutoReplyRule, FacebookConnection, ModalState, TabId } from '../types';
 import { PAGE_TOOLS, SOCIAL_PLATFORMS } from '../data/studioData';
 
@@ -30,6 +30,8 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     : [];
   const [caption, setCaption] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
+  const [uploadedImage, setUploadedImage] = useState<{ dataUrl: string; name: string } | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
   const [publishing, setPublishing] = useState(false);
   const [publishDoneLinks, setPublishDoneLinks] = useState<{ pageName: string; postUrl: string }[]>([]);
@@ -56,6 +58,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     if (modal.kind === 'composer') {
       setCaption('');
       setMediaUrl('');
+      setUploadedImage(null);
       setPublishErr('');
       setPublishDoneLinks([]);
       setPublishing(false);
@@ -108,8 +111,9 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
 
             setPublishing(true);
             const toolLower = modal.toolName.toLowerCase();
+            const effectiveMedia = uploadedImage?.dataUrl || mediaUrl.trim();
             const publishKind =
-              toolLower.includes('photo') || modal.toolName.includes('រូបភាព')
+              uploadedImage?.dataUrl || toolLower.includes('photo') || modal.toolName.includes('រូបភាព')
                 ? 'photo'
                 : toolLower.includes('video') ||
                   toolLower.includes('reel') ||
@@ -133,7 +137,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                     pageAccessToken: page.accessToken,
                     mode: publishKind,
                     caption: caption.trim(),
-                    mediaUrl: mediaUrl.trim(),
+                    mediaUrl: effectiveMedia,
                     ...(scheduledUnix ? { scheduledUnix } : {}),
                   }),
                 });
@@ -195,7 +199,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
           </label>
           <textarea
             rows={3}
-            required
+            required={!uploadedImage && !mediaUrl.trim()}
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder="សរសេរខ្លឹមសារផុស, Hashtags ឬសារផ្សព្វផ្សាយរបស់អ្នក..."
@@ -205,15 +209,73 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-            លីងរូបភាព ឬវីដេអូ (ស្រេចចិត្ត)
+            រូបភាព ឬលីងវីដេអូ (Upload ពីឧបករណ៍ ឬបិទភ្ជាប់លីង)
           </label>
-          <input
-            type="text"
-            value={mediaUrl}
-            onChange={(e) => setMediaUrl(e.target.value)}
-            placeholder="https://... លីងវីដេអូ ឬរូបភាព"
-            className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={mediaUrl}
+              onChange={(e) => {
+                setMediaUrl(e.target.value);
+                if (e.target.value.trim()) setUploadedImage(null);
+              }}
+              placeholder="https://... លីងវីដេអូ ឬរូបភាព"
+              className="min-w-0 flex-1 rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+            />
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                if (file.size > 8 * 1024 * 1024) {
+                  onNotify('រូបភាពធំពេក (សូមជ្រើសក្រោម 8MB)។');
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+                  if (dataUrl) {
+                    setUploadedImage({ dataUrl, name: file.name });
+                    setMediaUrl('');
+                  }
+                };
+                reader.readAsDataURL(file);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/15 px-3 py-2.5 text-xs font-extrabold text-indigo-600 transition hover:bg-indigo-500/25 dark:text-indigo-300"
+            >
+              <ImagePlus className="h-4 w-4" />
+              <span>Upload រូបភាព</span>
+            </button>
+          </div>
+          {uploadedImage && (
+            <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-slate-900/10 bg-slate-100/80 p-2 dark:border-white/10 dark:bg-white/[0.04]">
+              <img
+                src={uploadedImage.dataUrl}
+                alt={uploadedImage.name}
+                className="h-14 w-14 rounded-lg object-cover border border-white/10"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{uploadedImage.name}</p>
+                <p className="text-[11px] text-emerald-500 font-semibold">✓ រួចរាល់សម្រាប់ផុសជាមួយ Caption</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUploadedImage(null)}
+                title="លុបរូបភាព"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         <div>

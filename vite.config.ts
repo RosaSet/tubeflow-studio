@@ -2172,17 +2172,37 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             });
           }
 
-          // 3. Photo publishing
+          // 3. Photo publishing (supports both http(s) URL and uploaded data:image/... base64)
           if (mode === 'photo' && directUrl) {
-            const photoParams = new URLSearchParams();
-            photoParams.set('access_token', pageAccessToken);
-            photoParams.set('url', directUrl);
-            if (caption) photoParams.set('caption', caption);
-            if (scheduledTime) {
-              photoParams.set('published', 'false');
-              photoParams.set('scheduled_publish_time', String(scheduledTime));
+            let pRes: Response;
+            if (directUrl.startsWith('data:image/')) {
+              const m = directUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+              if (!m) {
+                return sendJson(res, 400, { ok: false, error: 'Invalid uploaded image format.' });
+              }
+              const mime = m[1];
+              const buf = Buffer.from(m[2], 'base64');
+              const ext = mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'jpg';
+              const form = new FormData();
+              form.append('access_token', pageAccessToken);
+              form.append('source', new Blob([buf], { type: mime }), `upload.${ext}`);
+              if (caption) form.append('caption', caption);
+              if (scheduledTime) {
+                form.append('published', 'false');
+                form.append('scheduled_publish_time', String(scheduledTime));
+              }
+              pRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: form });
+            } else {
+              const photoParams = new URLSearchParams();
+              photoParams.set('access_token', pageAccessToken);
+              photoParams.set('url', directUrl);
+              if (caption) photoParams.set('caption', caption);
+              if (scheduledTime) {
+                photoParams.set('published', 'false');
+                photoParams.set('scheduled_publish_time', String(scheduledTime));
+              }
+              pRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: photoParams });
             }
-            const pRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: photoParams });
             const pData = (await pRes.json()) as {
               id?: string;
               post_id?: string;
