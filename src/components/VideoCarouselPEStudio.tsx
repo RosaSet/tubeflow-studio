@@ -1275,12 +1275,12 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 ) : publishMode === 'schedule' ? (
                   <>
                     <CalendarClock className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                    <span>កំណត់ម៉ោងផុស Post PE ({cards.length} កាត)</span>
+                    <span>ផុសឥឡូវ (តាមកាលវិភាគ)</span>
                   </>
                 ) : (
                   <>
                     <Send className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                    <span>ផុសចូលផេកឥឡូវ ({cards.length} កាត)</span>
+                    <span>ផុសឥឡូវ</span>
                   </>
                 )}
               </button>
