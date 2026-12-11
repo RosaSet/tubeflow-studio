@@ -105,15 +105,44 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNotify }) => {
         <div className="space-y-4 rounded-2xl border border-slate-900/10 bg-white/80 p-6 backdrop-blur-xl dark:border-slate-400/15 dark:bg-[#111829]/70">
           <h3 className="font-display text-lg font-bold">បណ្ដាញទំនាក់ទំនងផ្ទាល់</h3>
           <div className="divide-y divide-slate-200 dark:divide-slate-700/60">
-            <div className="flex items-center gap-3 py-3.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-xs font-extrabold text-blue-500">
-                TG
-              </span>
-              <div>
-                <div className="text-sm font-bold">Telegram ជំនួយ</div>
-                <div className="text-xs text-slate-500">@TubeFlowSupport • ឆ្លើយតបលឿន</div>
+            <a
+              href="https://t.me/set_rosa"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-3 py-3.5 transition hover:opacity-90"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-xs font-extrabold text-blue-500">
+                  TG
+                </span>
+                <div>
+                  <div className="text-sm font-bold">ឆាតជាមួយ Admin Support</div>
+                  <div className="text-xs text-slate-500">@set_rosa • ឆ្លើយតបលឿន ២៤/៧</div>
+                </div>
               </div>
-            </div>
+              <span className="shrink-0 rounded-full bg-blue-500/15 px-3 py-1 text-[11px] font-bold text-blue-500">
+                ឆាតឥឡូវ →
+              </span>
+            </a>
+            <a
+              href="https://t.me/tubeflow_post"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-3 py-3.5 transition hover:opacity-90"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-xs font-extrabold text-cyan-500">
+                  GR
+                </span>
+                <div>
+                  <div className="text-sm font-bold">ក្រុម Telegram TubeFlow</div>
+                  <div className="text-xs text-slate-500">t.me/tubeflow_post • ព័ត៌មាន &amp; គន្លឹះប្រើប្រាស់</div>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-500">
+                ចូលក្រុម →
+              </span>
+            </a>
             <div className="flex items-center gap-3 py-3.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-xs font-extrabold text-violet-500">
                 EM
