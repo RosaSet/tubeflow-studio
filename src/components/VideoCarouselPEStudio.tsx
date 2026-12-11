@@ -795,9 +795,19 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                               : 'border-slate-900/10 bg-slate-50 text-slate-600 hover:border-slate-400/40 dark:border-slate-400/15 dark:bg-white/[0.03] dark:text-slate-400'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <div className="truncate font-bold">{p.name}</div>
-                            <div className="text-[11px] opacity-75">{p.followers} followers</div>
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <img
+                              src={
+                                p.pictureUrl ||
+                                `https://graph.facebook.com/v21.0/${p.id}/picture?type=normal`
+                              }
+                              alt={p.name}
+                              className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-white/15"
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate font-bold">{p.name}</div>
+                              <div className="text-[11px] opacity-75">{p.followers} followers</div>
+                            </div>
                           </div>
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
@@ -1353,9 +1363,24 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#242526] text-[#e4e6eb] shadow-2xl">
               {/* Post Header */}
               <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-xs font-bold text-white ring-2 ring-blue-500">
-                  {displayPageName.slice(0, 2).toUpperCase()}
-                </div>
+                {(() => {
+                  const activePg = fbPages.find((p) => p.name === displayPageName) || fbPages[0];
+                  const avatarSrc = activePg
+                    ? activePg.pictureUrl ||
+                      `https://graph.facebook.com/v21.0/${activePg.id}/picture?type=normal`
+                    : '';
+                  return avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt={displayPageName}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-blue-500"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-xs font-bold text-white ring-2 ring-blue-500">
+                      {displayPageName.slice(0, 2).toUpperCase()}
+                    </div>
+                  );
+                })()}
                 <div className="leading-tight">
                   <div className="text-[13.5px]">
                     <strong className="font-semibold text-white">{displayPageName}</strong>{' '}

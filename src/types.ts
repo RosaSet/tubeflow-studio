@@ -114,6 +114,7 @@ export interface FbPage {
   status: 'Connected' | 'Token Refresh';
   selected?: boolean;
   accessToken?: string;
+  pictureUrl?: string;
   ownerProfileId?: string;
   ownerProfileName?: string;
   ownerUserAccessToken?: string;

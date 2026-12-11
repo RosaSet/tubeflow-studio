@@ -82,6 +82,7 @@ interface GraphAccountItem {
   name: string;
   fan_count?: number;
   access_token?: string;
+  picture?: { data?: { url?: string } };
 }
 
 function formatFollowers(count?: number): string {
@@ -131,7 +132,7 @@ export async function fetchRealFacebookConnection(
 
   const allAccountItems: GraphAccountItem[] = [];
   let nextUrl: string | undefined =
-    `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,name,fan_count,access_token&limit=100&access_token=${encodeURIComponent(token)}`;
+    `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,name,fan_count,access_token,picture.type(normal)&limit=100&access_token=${encodeURIComponent(token)}`;
 
   while (nextUrl) {
     const pagesRes = await fetch(nextUrl);
@@ -157,6 +158,7 @@ export async function fetchRealFacebookConnection(
     followers: formatFollowers(p.fan_count),
     status: 'Connected',
     accessToken: p.access_token,
+    pictureUrl: p.picture?.data?.url || `https://graph.facebook.com/${GRAPH_VERSION}/${p.id}/picture?type=normal`,
   }));
 
   if (pages.length === 0) {
