@@ -40,6 +40,7 @@ import {
   saveUserFbConnection,
   startAutoReplyWorker,
   submitPaymentRequest,
+  syncUserAutoReplyTokens,
   togglePostHistoryProtection,
   toggleUserAutoReplyRule,
   toPublicUser,
@@ -903,10 +904,25 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         try {
           const token = extractBearerToken(req);
           const body = await readJsonBody(req);
-          const result = await runUserAutoReplyRuleNow(token, String(body.id || ''));
+          const freshToken = typeof body.pageAccessToken === 'string' ? body.pageAccessToken : undefined;
+          const result = await runUserAutoReplyRuleNow(token, String(body.id || ''), freshToken);
           return sendJson(res, result.ok ? 200 : 400, result);
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Run failed' });
+        }
+      });
+
+      middlewares.use('/api/auto-reply/sync-tokens', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const pageTokens =
+            body.pageTokens && typeof body.pageTokens === 'object' ? (body.pageTokens as Record<string, string>) : {};
+          const result = syncUserAutoReplyTokens(token, pageTokens);
+          return sendJson(res, result.ok ? 200 : 400, result);
+        } catch {
+          return sendJson(res, 400, { ok: false, error: 'Sync failed' });
         }
       });
 

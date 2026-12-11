@@ -137,7 +137,18 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
   useEffect(() => {
     if (!open) return;
     loadRules();
-  }, [open, loadRules]);
+    if (user?.token && pages.length > 0) {
+      const pageTokens: Record<string, string> = {};
+      for (const p of pages) {
+        if (p.id && p.accessToken) pageTokens[p.id] = p.accessToken;
+      }
+      fetch('/api/auto-reply/sync-tokens', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        body: JSON.stringify({ pageTokens }),
+      }).catch(() => {});
+    }
+  }, [open, loadRules, user?.token, pages]);
 
   useEffect(() => {
     if (!open || !selectedPage) return;
@@ -236,10 +247,12 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
     if (!user?.token) return;
     setBusyRuleId(id);
     try {
+      const targetRule = rules.find((x) => x.id === id);
+      const freshPage = targetRule ? pages.find((p) => p.id === targetRule.pageId) : undefined;
       const r = await fetch('/api/auto-reply/run-now', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, pageAccessToken: freshPage?.accessToken || '' }),
       });
       const d = (await r.json()) as { ok?: boolean; repliedNow?: number; repliedCount?: number; error?: string };
       if (d.ok) {

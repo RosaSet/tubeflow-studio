@@ -677,23 +677,45 @@ export function deleteUserAutoReplyRule(token: string, ruleId: string) {
   return { ok: true as const };
 }
 
-export async function runUserAutoReplyRuleNow(token: string, ruleId: string) {
+export async function runUserAutoReplyRuleNow(token: string, ruleId: string, freshPageAccessToken?: string) {
   const auth = getAuthenticatedUser(token);
   if (!auth) return { ok: false as const, error: 'Not authenticated' };
   const { db, user } = auth;
   const rule = (db.autoReplyRules || []).find((r) => r.id === ruleId && r.userId === user.id);
   if (!rule) return { ok: false as const, error: 'រកមិនឃើញច្បាប់នេះទេ។' };
+  let tokenUpdated = false;
+  if (freshPageAccessToken && freshPageAccessToken.trim() && freshPageAccessToken.trim() !== rule.pageAccessToken) {
+    rule.pageAccessToken = freshPageAccessToken.trim();
+    tokenUpdated = true;
+  }
   const wasActive = rule.active;
   rule.active = true;
   const res = await processSingleAutoReplyRule(rule);
   rule.active = wasActive;
-  if (res.changed) saveDb(db);
+  if (res.changed || tokenUpdated) saveDb(db);
   return {
     ok: true as const,
     repliedNow: res.repliedNow,
     repliedCount: rule.repliedCount,
     error: res.error,
   };
+}
+
+export function syncUserAutoReplyTokens(token: string, pageTokens: Record<string, string>) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  let updated = 0;
+  for (const rule of db.autoReplyRules || []) {
+    if (rule.userId !== user.id) continue;
+    const fresh = typeof pageTokens[rule.pageId] === 'string' ? pageTokens[rule.pageId].trim() : '';
+    if (fresh && fresh !== rule.pageAccessToken) {
+      rule.pageAccessToken = fresh;
+      updated++;
+    }
+  }
+  if (updated > 0) saveDb(db);
+  return { ok: true as const, updated };
 }
 
 let autoReplyTimer: ReturnType<typeof setInterval> | null = null;
