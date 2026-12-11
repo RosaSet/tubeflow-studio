@@ -27,6 +27,9 @@ export interface AdminUserRecord {
   paidUntil: string | null;
   paymentStatus: 'none' | 'pending' | 'approved' | 'rejected';
   postsCount: number;
+  postsToday?: number;
+  posts7d?: number;
+  postsByDay?: Record<string, number>;
   connectedPagesCount: number;
   createdAt: string;
   lastActiveAt: string;

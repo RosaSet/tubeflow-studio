@@ -26,6 +26,7 @@ export interface StoredUser {
   paidUntil: string | null;
   paymentStatus: 'none' | 'pending' | 'approved' | 'rejected';
   postsCount: number;
+  postsByDay?: Record<string, number>;
   connectedPagesCount: number;
   createdAt: string;
   lastActiveAt: string;
@@ -233,8 +234,20 @@ export function toPublicUser(u: StoredUser, token?: string) {
   };
 }
 
+// Phnom Penh (UTC+7) calendar day key: YYYY-MM-DD
+function dayKey(ms = Date.now()): string {
+  return new Date(ms + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export function toAdminUserRow(u: StoredUser) {
+  const byDay = u.postsByDay || {};
+  const todayKey = dayKey();
+  let posts7d = 0;
+  for (let i = 0; i < 7; i++) posts7d += byDay[dayKey(Date.now() - i * 86400000)] || 0;
   return {
+    postsToday: byDay[todayKey] || 0,
+    posts7d,
+    postsByDay: byDay,
     id: u.id,
     name: u.name,
     email: u.email,
@@ -387,6 +400,13 @@ export function recordActivity(
   const { db, user } = auth;
   if (opts?.incrementPosts) {
     user.postsCount = (user.postsCount || 0) + opts.incrementPosts;
+    const byDay = user.postsByDay || {};
+    const k = dayKey();
+    byDay[k] = (byDay[k] || 0) + opts.incrementPosts;
+    // keep only the last 92 days
+    const keys = Object.keys(byDay).sort();
+    while (keys.length > 92) delete byDay[keys.shift() as string];
+    user.postsByDay = byDay;
   }
   if (typeof opts?.connectedPagesCount === 'number') {
     user.connectedPagesCount = opts.connectedPagesCount;

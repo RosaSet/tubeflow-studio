@@ -173,6 +173,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
   const paidCount = users.filter((u) => u.paid && u.role !== 'admin').length;
   const lockedCount = users.filter((u) => !u.paid && u.role !== 'admin').length;
   const totalPosts = users.reduce((sum, u) => sum + (u.postsCount || 0), 0);
+  const postsTodayTotal = users.reduce((sum, u) => sum + (u.postsToday || 0), 0);
+
+  // Monthly signups (last 6 months) computed from persisted createdAt
+  const monthlySignups = (() => {
+    const now = new Date();
+    const rows: { key: string; label: string; count: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      rows.push({
+        key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+        label: `ខែ ${d.getMonth() + 1}/${d.getFullYear()}`,
+        count: 0,
+      });
+    }
+    for (const u of users) {
+      if (u.role === 'admin') continue;
+      const c = new Date(u.createdAt);
+      const key = `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}`;
+      const row = rows.find((r) => r.key === key);
+      if (row) row.count += 1;
+    }
+    return rows;
+  })();
+  const maxSignup = Math.max(1, ...monthlySignups.map((r) => r.count));
+  const newThisMonth = monthlySignups[monthlySignups.length - 1]?.count || 0;
+  const activeThisMonth = users.filter((u) => {
+    if (u.role === 'admin') return false;
+    const d = new Date(u.lastActiveAt);
+    const n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+  }).length;
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -205,6 +236,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
           { label: 'បានទូទាត់ (បើកសិទ្ធិ)', value: paidCount, icon: Unlock, tone: 'text-emerald-500 bg-emerald-500/15' },
           { label: 'មិនទាន់ទូទាត់ (ចាក់សោ)', value: lockedCount, icon: Lock, tone: 'text-rose-500 bg-rose-500/15' },
           { label: 'ផុសសរុបទាំងអស់', value: totalPosts, icon: Activity, tone: 'text-violet-500 bg-violet-500/15' },
+          { label: 'ផុសថ្ងៃនេះ (គ្រប់ User)', value: postsTodayTotal, icon: Activity, tone: 'text-amber-500 bg-amber-500/15' },
+          { label: 'User ថ្មីខែនេះ', value: newThisMonth, icon: Users, tone: 'text-sky-500 bg-sky-500/15' },
+          { label: 'User ប្រើប្រាស់ខែនេះ', value: activeThisMonth, icon: Users, tone: 'text-teal-500 bg-teal-500/15' },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -220,6 +254,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
           </div>
         ))}
       </div>
+
+      {/* Monthly signups chart (persisted in server DB — survives refresh) */}
+      <section className="rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0d1221]/90">
+        <div className="mb-3 text-xs font-extrabold">📈 User ចុះឈ្មោះថ្មីក្នុងមួយខែ (៦ ខែចុងក្រោយ)</div>
+        <div className="space-y-2">
+          {monthlySignups.map((r) => (
+            <div key={r.key} className="flex items-center gap-3 text-[11px]">
+              <span className="w-24 shrink-0 font-bold text-slate-500">{r.label}</span>
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-500/15">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-blue-500 to-rose-500"
+                  style={{ width: `${(r.count / maxSignup) * 100}%` }}
+                />
+              </div>
+              <span className="w-8 shrink-0 text-right font-extrabold">{r.count}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Auto-Unlock Telegram Bot Status Card */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-4 dark:bg-blue-500/10">
@@ -379,7 +432,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
                   {u.paidUntil ? ` • ផុតកំណត់ ${new Date(u.paidUntil).toLocaleDateString()}` : ''}
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  ផេកភ្ជាប់៖ {u.connectedPagesCount} • ផុសសរុប៖ {u.postsCount} • សកម្មចុងក្រោយ៖{' '}
+                  ផេកភ្ជាប់៖ {u.connectedPagesCount} • ផុសថ្ងៃនេះ៖ <b className="text-amber-500">{u.postsToday || 0}</b> • ៧ថ្ងៃ៖ {u.posts7d || 0} • សរុប៖ {u.postsCount} • សកម្មចុងក្រោយ៖{' '}
                   {new Date(u.lastActiveAt).toLocaleString()}
                 </div>
               </div>
