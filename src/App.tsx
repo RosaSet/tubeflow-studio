@@ -524,6 +524,14 @@ export default function App() {
         onOpenCmd={() => setCmdOpen(true)}
         onOpenPostPE={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
         onQuickCreate={() => openComposer('អត្ថបទ & លីង', 'Facebook Pages')}
+        onOpenHistory={() => {
+          if (!user) {
+            setAuthModalOpen(true);
+            return;
+          }
+          setHistoryOpen(true);
+        }}
+        onOpenGuide={() => setGuideOpen(true)}
         onOpenModal={setModal}
         onOpenConnectFb={handleRequestConnectFb}
         onOpenLogin={() => setAuthModalOpen(true)}
@@ -677,6 +685,40 @@ export default function App() {
                       <div className="font-display text-xl font-extrabold text-emerald-500">{activeRuleCount}</div>
                     </div>
                     <MessageCircleReply className="h-5 w-5 text-emerald-500" />
+                  </button>
+                </div>
+
+                {/* Mobile Quick Utilities Strip (History, Guide, Auto Reply, Clean) */}
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!user) {
+                        setAuthModalOpen(true);
+                        return;
+                      }
+                      setHistoryOpen(true);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-blue-500/25 bg-blue-500/10 px-3 py-2 text-[11px] font-bold text-blue-600 dark:text-blue-300"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    <span>ប្រវត្តិផុស</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGuideOpen(true)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3 py-2 text-[11px] font-bold text-indigo-600 dark:text-indigo-300"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>របៀបប្រើ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>លុបផុសចាស់ៗ</span>
                   </button>
                 </div>
               </section>

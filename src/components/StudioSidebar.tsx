@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   ChevronDown,
   CreditCard,
   Facebook,
+  History,
   LayoutDashboard,
   Layers,
   Lock,
@@ -34,6 +36,8 @@ interface StudioShellProps {
   onOpenCmd: () => void;
   onOpenPostPE: () => void;
   onQuickCreate: () => void;
+  onOpenHistory?: () => void;
+  onOpenGuide?: () => void;
   onOpenModal: (modal: ModalState) => void;
   onOpenConnectFb: () => void;
   onOpenLogin: () => void;
@@ -72,6 +76,8 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   onOpenCmd,
   onOpenPostPE,
   onQuickCreate,
+  onOpenHistory,
+  onOpenGuide,
   onOpenModal,
   onOpenConnectFb,
   onOpenLogin,
@@ -182,12 +188,15 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       key={id}
                       type="button"
                       onClick={() => handleNav(id)}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold transition ${
+                      className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold transition ${
                         isActive
                           ? 'bg-gradient-to-r from-[#062592]/15 via-blue-600/12 to-[#dc0e28]/12 text-[#062592] ring-1 ring-[#062592]/25 dark:from-[#062592]/45 dark:to-[#dc0e28]/25 dark:text-white dark:ring-blue-400/30'
                           : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
+                      {isActive && (
+                        <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-blue-500 to-rose-500" />
+                      )}
                       <Icon
                         className={`h-4 w-4 shrink-0 ${
                           isActive ? 'text-[#dc0e28] dark:text-[#ff4d64]' : 'text-slate-400'
@@ -208,6 +217,32 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     </button>
                   );
                 })}
+                {group.section === 'ម៉ឺនុយមេ' && onOpenHistory && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      onOpenHistory();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                  >
+                    <History className="h-4 w-4 shrink-0 text-blue-500" />
+                    <span className="flex-1">ប្រវត្តិផុស</span>
+                  </button>
+                )}
+                {group.section === 'ព័ត៌មានបន្ថែម' && onOpenGuide && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      onOpenGuide();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                  >
+                    <BookOpen className="h-4 w-4 shrink-0 text-indigo-500" />
+                    <span className="flex-1">ណែនាំរបៀបប្រើ</span>
+                  </button>
+                )}
               </div>
             </div>
           ))}
