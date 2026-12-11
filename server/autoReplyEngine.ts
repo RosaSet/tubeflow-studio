@@ -109,14 +109,27 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
         repliedNow += 1;
         changed = true;
 
-        // Optional: Auto Like the comment
+        // Optional: Auto Love (❤️) reaction on the comment (with fallback to /likes)
         if (rule.autoLike) {
-          const likeParams = new URLSearchParams();
-          likeParams.set('access_token', rule.pageAccessToken);
-          await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(c.id)}/likes`, {
-            method: 'POST',
-            body: likeParams,
-          }).catch(() => {});
+          try {
+            const reactParams = new URLSearchParams();
+            reactParams.set('access_token', rule.pageAccessToken);
+            reactParams.set('type', 'LOVE');
+            const reactRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(c.id)}/reactions`, {
+              method: 'POST',
+              body: reactParams,
+            });
+            if (!reactRes.ok) {
+              const likeParams = new URLSearchParams();
+              likeParams.set('access_token', rule.pageAccessToken);
+              await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(c.id)}/likes`, {
+                method: 'POST',
+                body: likeParams,
+              }).catch(() => {});
+            }
+          } catch {
+            // Non-fatal
+          }
         }
 
         // Optional: Auto Inbox (Private Reply to Messenger)

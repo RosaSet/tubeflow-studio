@@ -619,7 +619,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
               <div className="space-y-2.5 rounded-2xl border border-slate-900/10 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                 <label className="flex cursor-pointer items-center justify-between gap-3">
                   <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
-                    ❤️ ចុច Like Comment អូតូ (Auto Like)
+                    ❤️ ចុច Love ❤️ Comment អូតូ (Auto Love)
                   </span>
                   <input
                     type="checkbox"
@@ -696,7 +696,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                           </span>
                           {r.autoLike && (
                             <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] text-rose-500">
-                              ❤️ Auto Like
+                              ❤️ Auto Love
                             </span>
                           )}
                           {r.autoInbox && (
