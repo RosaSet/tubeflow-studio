@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronRight,
   Clapperboard,
+  Download,
   ExternalLink,
   Facebook,
   Film,
@@ -47,6 +48,7 @@ import { PaywallModal } from './components/PaywallModal';
 import { AutoReplyModal } from './components/AutoReplyModal';
 import { PostHistoryModal } from './components/PostHistoryModal';
 import { UserGuideModal } from './components/UserGuideModal';
+import { VideoDownloaderModal } from './components/VideoDownloaderModal';
 import {
   canUserAccessTier,
   getRequiredTierForTool,
@@ -257,6 +259,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [peStudioOpen, setPeStudioOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [downloaderOpen, setDownloaderOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [paywallFeature, setPaywallFeature] = useState('');
@@ -529,6 +532,7 @@ export default function App() {
           }
           setHistoryOpen(true);
         }}
+        onOpenDownloader={() => setDownloaderOpen(true)}
         onOpenGuide={() => setGuideOpen(true)}
         onOpenModal={setModal}
         onOpenConnectFb={handleRequestConnectFb}
@@ -749,6 +753,22 @@ export default function App() {
                       <div className="truncate text-xs font-extrabold">លុបផុសចាស់ៗ</div>
                       <div className="truncate text-[10px] text-slate-400">សម្អាតផេកលឿន</div>
                     </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDownloaderOpen(true)}
+                    className="col-span-2 flex items-center justify-between gap-2.5 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-3 text-left shadow-sm active:scale-[0.98] dark:bg-blue-500/10"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
+                        <Download className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <div className="text-xs font-extrabold">ដោនឡូតវីដេអូ (FB / TikTok)</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-300">ទាញវីដេអូ HD គ្មាន Watermark + Copy Caption</div>
+                      </div>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-blue-500" />
                   </button>
                 </div>
               </section>
@@ -1136,6 +1156,28 @@ export default function App() {
                       </div>
                       <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDownloaderOpen(true)}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-blue-500/30 bg-blue-500/[0.05] p-4 text-left transition hover:border-blue-500 dark:bg-blue-500/10"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
+                        <Download className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">ដោនឡូតវីដេអូ (FB / TikTok)</span>
+                          <span className="rounded-full bg-[#2563eb] px-2 py-0.5 text-[10px] font-bold text-white">
+                            HD MP4
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          ទាញវីដេអូគ្មាន Logo + មានសម្លេង + Copy Caption
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
+                    </button>
                   </div>
                 </div>
               </section>
@@ -1324,6 +1366,14 @@ export default function App() {
         onStartPostPE={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
         onConnectFb={handleRequestConnectFb}
         onOpenPricing={() => setActiveTab('pricing')}
+      />
+
+      <VideoDownloaderModal
+        open={downloaderOpen}
+        onClose={() => setDownloaderOpen(false)}
+        fbConnection={fbConnection}
+        onOpenPostPEWithUrl={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+        onNotify={notify}
       />
 
       {/* Toast Stack */}

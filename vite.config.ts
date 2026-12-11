@@ -2070,6 +2070,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         const range = req.headers.range;
         res.setHeader('Content-Type', 'video/mp4');
         res.setHeader('Accept-Ranges', 'bytes');
+        if (parsed.searchParams.get('download') === '1') {
+          res.setHeader('Content-Disposition', 'attachment; filename="tubeflow-video.mp4"');
+        }
         if (range) {
           const m = range.match(/bytes=(\d+)-(\d*)/);
           const start = m ? Number(m[1]) : 0;
@@ -2122,6 +2125,15 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             if (val) res.setHeader(h, val);
           });
           res.setHeader('Access-Control-Allow-Origin', '*');
+          if (parsed.searchParams.get('download') === '1') {
+            const ct = (upstream.headers.get('content-type') || '').toLowerCase();
+            const ext = ct.includes('image/png')
+              ? 'png'
+              : ct.includes('image/')
+              ? 'jpg'
+              : 'mp4';
+            res.setHeader('Content-Disposition', `attachment; filename="tubeflow-${Date.now()}.${ext}"`);
+          }
 
           if (!upstream.body) {
             res.end();

@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronDown,
   CreditCard,
+  Download,
   Facebook,
   History,
   LayoutDashboard,
@@ -37,6 +38,7 @@ interface StudioShellProps {
   onOpenPostPE: () => void;
   onQuickCreate: () => void;
   onOpenHistory?: () => void;
+  onOpenDownloader?: () => void;
   onOpenGuide?: () => void;
   onOpenModal: (modal: ModalState) => void;
   onOpenConnectFb: () => void;
@@ -77,6 +79,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   onOpenPostPE,
   onQuickCreate,
   onOpenHistory,
+  onOpenDownloader,
   onOpenGuide,
   onOpenModal,
   onOpenConnectFb,
@@ -228,6 +231,19 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                   >
                     <History className="h-4 w-4 shrink-0 text-blue-500" />
                     <span className="flex-1">ប្រវត្តិផុស</span>
+                  </button>
+                )}
+                {group.section === 'ម៉ឺនុយមេ' && onOpenDownloader && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      onOpenDownloader();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                  >
+                    <Download className="h-4 w-4 shrink-0 text-blue-500" />
+                    <span className="flex-1">ដោនឡូតវីដេអូ</span>
                   </button>
                 )}
                 {group.section === 'ព័ត៌មានបន្ថែម' && onOpenGuide && (
