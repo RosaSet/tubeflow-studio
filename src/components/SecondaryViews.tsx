@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Activity, ArrowUpRight, Mail, Send, Users } from 'lucide-react';
 import type { AuthUser } from '../types';
 import type { PlanTierDef } from '../data/plansData';
 import { PlanTierCards } from './PaywallModal';
@@ -58,107 +59,130 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNotify }) => {
             setEmail('');
             setMessage('');
           }}
-          className="space-y-4 rounded-2xl border border-slate-900/10 bg-white/80 p-6 backdrop-blur-xl dark:border-slate-400/15 dark:bg-[#111829]/70"
+          className="space-y-4 rounded-[24px] border border-slate-900/10 bg-white/85 p-5 shadow-sm backdrop-blur-xl sm:p-6 dark:border-white/10 dark:bg-[#0e1526]/85"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">ឈ្មោះរបស់អ្នក</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">ឈ្មោះរបស់អ្នក</label>
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="ឈ្មោះពេញ..."
-                className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+                className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500 dark:border-white/10 dark:bg-[#090d19]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">អ៊ីមែល</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">អ៊ីមែល</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+                className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500 dark:border-white/10 dark:bg-[#090d19]"
               />
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">សាររបស់អ្នក</label>
+            <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">សាររបស់អ្នក</label>
             <textarea
               rows={4}
               required
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="សូមសរសេរសំណួរ ឬបញ្ហាដែលអ្នកត្រូវការជំនួយ..."
-              className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+              className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-500 dark:border-white/10 dark:bg-[#090d19]"
             />
           </div>
           <button
             type="submit"
-            className="rounded-full bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30"
+            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#e11d48] px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:brightness-110"
           >
-            ផ្ញើសារឥឡូវ
+            <Send className="h-4 w-4" />
+            <span>ផ្ញើសារឥឡូវ</span>
           </button>
         </form>
 
-        <div className="space-y-4 rounded-2xl border border-slate-900/10 bg-white/80 p-6 backdrop-blur-xl dark:border-slate-400/15 dark:bg-[#111829]/70">
-          <h3 className="font-display text-lg font-bold">បណ្ដាញទំនាក់ទំនងផ្ទាល់</h3>
-          <div className="divide-y divide-slate-200 dark:divide-slate-700/60">
+        <div className="space-y-3 rounded-[24px] border border-slate-900/10 bg-white/85 p-5 shadow-sm backdrop-blur-xl sm:p-6 dark:border-white/10 dark:bg-[#0e1526]/85">
+          <h3 className="font-display text-lg font-extrabold">បណ្ដាញទំនាក់ទំនងផ្ទាល់</h3>
+          <div className="space-y-2.5">
             <a
               href="https://t.me/set_rosa"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between gap-3 py-3.5 transition hover:opacity-90"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-3 transition hover:border-sky-500/60 hover:bg-sky-500/10"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-xs font-extrabold text-blue-500">
-                  TG
-                </span>
-                <div>
-                  <div className="text-sm font-bold">ឆាតជាមួយ Admin Support</div>
-                  <div className="text-xs text-slate-500">@set_rosa • ឆ្លើយតបលឿន ២៤/៧</div>
+              <div className="flex min-w-0 items-center gap-3">
+                <img
+                  src="/telegram-icon.png"
+                  alt="Telegram"
+                  className="h-10 w-10 shrink-0 rounded-xl object-contain shadow-sm"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold">ឆាតជាមួយ Admin Support</div>
+                  <div className="truncate text-xs text-slate-500 dark:text-slate-400">@set_rosa • ឆ្លើយតបលឿន ២៤/៧</div>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-blue-500/15 px-3 py-1 text-[11px] font-bold text-blue-500">
-                ឆាតឥឡូវ →
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-sky-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition group-hover:brightness-110">
+                <span>ឆាតឥឡូវ</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </a>
+
             <a
               href="https://t.me/tubeflow_post"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between gap-3 py-3.5 transition hover:opacity-90"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.06] p-3 transition hover:border-cyan-500/60 hover:bg-cyan-500/10"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 text-xs font-extrabold text-cyan-500">
-                  GR
-                </span>
-                <div>
-                  <div className="text-sm font-bold">ក្រុម Telegram TubeFlow</div>
-                  <div className="text-xs text-slate-500">t.me/tubeflow_post • ព័ត៌មាន &amp; គន្លឹះប្រើប្រាស់</div>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="relative h-10 w-10 shrink-0">
+                  <img
+                    src="/telegram-icon.png"
+                    alt="Telegram Group"
+                    className="h-10 w-10 rounded-xl object-contain shadow-sm"
+                  />
+                  <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white dark:ring-[#0e1526]">
+                    <Users className="h-2.5 w-2.5" />
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold">ក្រុម Telegram TubeFlow</div>
+                  <div className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    t.me/tubeflow_post • ព័ត៌មាន &amp; គន្លឹះប្រើប្រាស់
+                  </div>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-500">
-                ចូលក្រុម →
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-cyan-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition group-hover:brightness-110">
+                <span>ចូលក្រុម</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
             </a>
-            <div className="flex items-center gap-3 py-3.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-xs font-extrabold text-violet-500">
-                EM
+
+            <a
+              href="mailto:support@tubeflow.space"
+              className="flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-slate-50/80 p-3 transition hover:border-violet-500/40 dark:border-white/10 dark:bg-white/[0.03]"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-500">
+                <Mail className="h-5 w-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <div className="text-sm font-bold">អ៊ីមែលជំនួយ</div>
-                <div className="text-xs text-slate-500">support@tubeflow.space</div>
+                <div className="truncate text-xs text-slate-500 dark:text-slate-400">support@tubeflow.space</div>
               </div>
-            </div>
-            <div className="flex items-center gap-3 py-3.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-xs font-extrabold text-emerald-500">
-                ST
+            </a>
+
+            <div className="flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                <Activity className="h-5 w-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <div className="text-sm font-bold">ស្ថានភាពប្រព័ន្ធ</div>
-                <div className="text-xs text-slate-500">99.98% ដំណើរការល្អប្រសើរ</div>
+                <div className="flex items-center gap-1.5 text-xs text-emerald-500 font-semibold">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                  <span>99.98% ដំណើរការល្អប្រសើរ</span>
+                </div>
               </div>
             </div>
           </div>
