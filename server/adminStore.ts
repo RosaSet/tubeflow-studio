@@ -47,6 +47,7 @@ async function initPostgres() {
         activities: parsed.activities || [],
         autoReplyRules: parsed.autoReplyRules || [],
         postHistory: parsed.postHistory || [],
+        protectedLinks: parsed.protectedLinks || [],
         telegramChatId: parsed.telegramChatId,
       };
       console.log('[TubeFlow DB] Loaded from Postgres:', dbCache.users.length, 'users');
@@ -136,6 +137,7 @@ export interface StoredPostHistoryItem {
   postUrl?: string;
   scheduledAt?: string;
   status: 'published' | 'scheduled';
+  isProtected?: boolean;
   createdAt: string;
 }
 
@@ -146,6 +148,7 @@ interface TubeFlowDb {
   activities: StoredActivityLog[];
   autoReplyRules?: StoredAutoReplyRule[];
   postHistory?: StoredPostHistoryItem[];
+  protectedLinks?: string[];
   telegramChatId?: string;
 }
 
@@ -716,6 +719,92 @@ export function getUserPostHistory(token: string) {
   return { ok: true as const, items };
 }
 
+function extractLinkTokens(raw: string): string[] {
+  const s = (raw || '').trim().toLowerCase();
+  if (!s) return [];
+  const tokens = new Set<string>();
+  const noHash = s.split('#')[0].replace(/\/+$/, '');
+  tokens.add(noHash);
+  try {
+    const u = new URL(s);
+    tokens.add(`${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`);
+    const story = u.searchParams.get('story_fbid');
+    const idParam = u.searchParams.get('id');
+    const vParam = u.searchParams.get('v');
+    if (story) tokens.add(story);
+    if (story && idParam) tokens.add(`${idParam}_${story}`);
+    if (vParam) tokens.add(vParam);
+  } catch {
+    // raw ID
+  }
+  const fbComposite = s.match(/(\d{6,25}_\d{6,25})/);
+  if (fbComposite) {
+    tokens.add(fbComposite[1]);
+    tokens.add(fbComposite[1].split('_')[1]);
+  }
+  const pfbid = s.match(/(pfbid[a-z0-9]+)/i);
+  if (pfbid) tokens.add(pfbid[1].toLowerCase());
+  const shareCode = s.match(/\/share\/[pvrg]\/([a-z0-9]+)/i);
+  if (shareCode) tokens.add(`share:${shareCode[1].toLowerCase()}`);
+  const vidNum = s.match(/\/(?:videos|reel|posts)\/(\d{6,25})/i);
+  if (vidNum) tokens.add(vidNum[1]);
+  return Array.from(tokens).filter((t) => t.length >= 6);
+}
+
+export function addProtectedLink(rawValues: (string | undefined)[]) {
+  const db = ensureDb();
+  if (!db.protectedLinks) db.protectedLinks = [];
+  const set = new Set(db.protectedLinks);
+  for (const val of rawValues) {
+    if (!val) continue;
+    for (const tok of extractLinkTokens(val)) set.add(tok);
+  }
+  db.protectedLinks = Array.from(set).slice(-2000);
+  saveDb(db);
+}
+
+export function removeProtectedLink(rawValues: (string | undefined)[]) {
+  const db = ensureDb();
+  if (!db.protectedLinks || db.protectedLinks.length === 0) return;
+  const toRemove = new Set<string>();
+  for (const val of rawValues) {
+    if (!val) continue;
+    for (const tok of extractLinkTokens(val)) toRemove.add(tok);
+  }
+  db.protectedLinks = db.protectedLinks.filter((t) => !toRemove.has(t));
+  saveDb(db);
+}
+
+export function isLinkProtected(rawValues: (string | undefined)[]): boolean {
+  const db = ensureDb();
+  const list = db.protectedLinks || [];
+  if (list.length === 0) return false;
+  const set = new Set(list);
+  for (const val of rawValues) {
+    if (!val) continue;
+    for (const tok of extractLinkTokens(val)) {
+      if (set.has(tok)) return true;
+    }
+  }
+  return false;
+}
+
+export function togglePostHistoryProtection(token: string, historyId: string) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth) return { ok: false as const, error: 'Not authenticated' };
+  const { db, user } = auth;
+  const item = (db.postHistory || []).find((p) => p.id === historyId && p.userId === user.id);
+  if (!item) return { ok: false as const, error: 'រកមិនឃើញផុសនេះទេ។' };
+  item.isProtected = !item.isProtected;
+  if (item.isProtected) {
+    addProtectedLink([item.postId, item.postUrl]);
+  } else {
+    removeProtectedLink([item.postId, item.postUrl]);
+  }
+  saveDb(db);
+  return { ok: true as const, isProtected: item.isProtected };
+}
+
 export function addUserPostHistory(
   token: string,
   payload: {
@@ -726,11 +815,13 @@ export function addUserPostHistory(
     postUrl?: string;
     scheduledAt?: string;
     status?: 'published' | 'scheduled';
+    isProtected?: boolean;
   }
 ) {
   const auth = getAuthenticatedUser(token);
   if (!auth) return { ok: false as const, error: 'Not authenticated' };
   const { db, user } = auth;
+  const isProtected = Boolean(payload.isProtected);
   const item: StoredPostHistoryItem = {
     id: `ph_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
     userId: user.id,
@@ -741,8 +832,17 @@ export function addUserPostHistory(
     postUrl: payload.postUrl,
     scheduledAt: payload.scheduledAt,
     status: payload.status === 'scheduled' ? 'scheduled' : 'published',
+    isProtected,
     createdAt: new Date().toISOString(),
   };
+  if (isProtected) {
+    if (!db.protectedLinks) db.protectedLinks = [];
+    const set = new Set(db.protectedLinks);
+    for (const v of [payload.postId, payload.postUrl]) {
+      if (v) for (const tok of extractLinkTokens(v)) set.add(tok);
+    }
+    db.protectedLinks = Array.from(set).slice(-2000);
+  }
   if (!db.postHistory) db.postHistory = [];
   db.postHistory.unshift(item);
   if (db.postHistory.length > 500) db.postHistory = db.postHistory.slice(0, 500);

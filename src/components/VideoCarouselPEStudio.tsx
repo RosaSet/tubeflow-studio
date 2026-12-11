@@ -117,6 +117,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [activeCardIdx, setActiveCardIdx] = useState(0);
   const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
+  const [protectLink, setProtectLink] = useState(true);
   const [scheduleAt, setScheduleAt] = useState(() =>
     toLocalDateTimeInput(new Date(Date.now() + 30 * 60 * 1000))
   );
@@ -554,6 +555,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         });
         const data = (await res.json()) as {
           ok?: boolean;
+          postId?: string;
           postUrl?: string;
           method?: string;
           error?: string;
@@ -575,9 +577,11 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   pageName: page.name,
                   mode: 'Post PE (Video Carousel)',
                   caption,
+                  postId: data.postId,
                   postUrl: data.postUrl,
                   scheduledAt: scheduledUnix ? new Date(scheduledUnix * 1000).toISOString() : undefined,
                   status: scheduledUnix ? 'scheduled' : 'published',
+                  isProtected: protectLink,
                 }),
               }).catch(() => {});
             }
@@ -1260,6 +1264,17 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   </p>
                 </div>
               )}
+
+              {/* Protect Link (Private Anti-Repost inside Tool) */}
+              <label className="flex cursor-pointer items-center justify-between gap-2 border-t border-slate-900/10 pt-2.5 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
+                <span>🔒 ការពារលីងផុស (Private — អាច Copy លីងបាន តែហាមទាញផុសបន្តក្នុង Tool)</span>
+                <input
+                  type="checkbox"
+                  checked={protectLink}
+                  onChange={(e) => setProtectLink(e.target.checked)}
+                  className="h-4 w-4 accent-[#2563eb]"
+                />
+              </label>
             </div>
 
             {/* Direct Publish Submit Button (Sticky thumb-friendly bar on phone) */}

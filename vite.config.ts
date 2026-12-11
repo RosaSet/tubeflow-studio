@@ -25,6 +25,7 @@ import {
   getUserAutoReplyRules,
   getUserFbConnection,
   getUserPostHistory,
+  isLinkProtected,
   loginAccount,
   processTelegramAbaMessage,
   recordActivity,
@@ -36,6 +37,7 @@ import {
   saveUserFbConnection,
   startAutoReplyWorker,
   submitPaymentRequest,
+  togglePostHistoryProtection,
   toggleUserAutoReplyRule,
   toPublicUser,
 } from './server/adminStore';
@@ -850,6 +852,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               postUrl: typeof body.postUrl === 'string' ? body.postUrl : undefined,
               scheduledAt: typeof body.scheduledAt === 'string' ? body.scheduledAt : undefined,
               status: body.status === 'scheduled' ? 'scheduled' : 'published',
+              isProtected: Boolean(body.isProtected),
             });
             return sendJson(res, result.ok ? 200 : 401, result);
           } catch (err) {
@@ -857,6 +860,18 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           }
         }
         return next();
+      });
+
+      middlewares.use('/api/posts/toggle-protect', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const token = extractBearerToken(req);
+          const body = await readJsonBody(req);
+          const result = togglePostHistoryProtection(token, String(body.id || ''));
+          return sendJson(res, result.ok ? 200 : 400, result);
+        } catch {
+          return sendJson(res, 400, { ok: false, error: 'Toggle protect failed' });
+        }
       });
 
       middlewares.use('/api/activity/log', async (req, res, next) => {
@@ -962,7 +977,19 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
 
           // Stage 1: Resolve Share links (e.g. facebook.com/share/r/..., /share/v/..., /share/p/..., fb.watch/...)
           const cleanInputUrl = unwrapFacebookLoginUrl(url);
+          if (isLinkProtected([url, cleanInputUrl])) {
+            return sendJson(res, 403, {
+              ok: false,
+              error: '🔒 លីងផុសនេះត្រូវបានម្ចាស់កំណត់ជា Private (ការពារកម្មសិទ្ធិ) — មិនអាចទាញយកទៅផុសបន្តក្នុង Tool បានទេ!',
+            });
+          }
           const og = await resolveShareLinkMetadata(cleanInputUrl);
+          if (isLinkProtected([og?.ogUrl, og?.finalUrl, og?.directMedia?.videoId])) {
+            return sendJson(res, 403, {
+              ok: false,
+              error: '🔒 លីងផុសនេះត្រូវបានម្ចាស់កំណត់ជា Private (ការពារកម្មសិទ្ធិ) — មិនអាចទាញយកទៅផុសបន្តក្នុង Tool បានទេ!',
+            });
+          }
           const candidateUrl =
             og?.ogUrl && /^https?:\/\//i.test(og.ogUrl)
               ? og.ogUrl

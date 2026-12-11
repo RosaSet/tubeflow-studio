@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, ExternalLink, History, Loader2, RefreshCw, X } from 'lucide-react';
+import { CalendarClock, CheckCircle2, ExternalLink, History, Loader2, Lock, RefreshCw, Unlock, X } from 'lucide-react';
 import type { AuthUser } from '../types';
 
 export interface PostHistoryItem {
@@ -11,6 +11,7 @@ export interface PostHistoryItem {
   postUrl?: string;
   scheduledAt?: string;
   status: 'published' | 'scheduled';
+  isProtected?: boolean;
   createdAt: string;
 }
 
@@ -23,6 +24,19 @@ interface PostHistoryModalProps {
 export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({ open, onClose, user }) => {
   const [items, setItems] = useState<PostHistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const handleToggleProtect = async (id: string) => {
+    if (!user?.token) return;
+    const r = await fetch('/api/posts/toggle-protect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+      body: JSON.stringify({ id }),
+    });
+    const d = (await r.json()) as { ok?: boolean; isProtected?: boolean };
+    if (d.ok) {
+      setItems((prev) => prev.map((x) => (x.id === id ? { ...x, isProtected: d.isProtected } : x)));
+    }
+  };
 
   const loadHistory = async () => {
     if (!user?.token) return;
@@ -129,17 +143,31 @@ export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({ open, onClos
                   </div>
                 </div>
 
-                {it.postUrl && (
-                  <a
-                    href={it.postUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-xl bg-blue-500/15 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-500/25 dark:text-blue-300"
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleProtect(it.id)}
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition ${
+                      it.isProtected
+                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                        : 'bg-slate-500/15 text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                    }`}
                   >
-                    <span>មើលលើ FB</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                )}
+                    {it.isProtected ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
+                    <span>{it.isProtected ? 'ការពារលីង' : 'សាធារណៈ'}</span>
+                  </button>
+                  {it.postUrl && (
+                    <a
+                      href={it.postUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-blue-500/15 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-500/25 dark:text-blue-300"
+                    >
+                      <span>មើលលើ FB</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
               </div>
             ))
           )}
