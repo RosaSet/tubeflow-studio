@@ -49,7 +49,12 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
     rule.lastCheckedAt = new Date().toISOString();
 
     if (!r.ok || !Array.isArray(data.data)) {
-      rule.lastError = data.error?.message || `Graph API ${r.status}`;
+      const rawMsg = data.error?.message || `Graph API ${r.status}`;
+      if (rawMsg.includes('pages_read_user_content') || rawMsg.includes('pages_manage_engagement') || rawMsg.includes('(#10)')) {
+        rule.lastError = `ខ្វះសិទ្ធិ Facebook (pages_read_user_content / pages_manage_engagement) — សូមបើកសិទ្ធិនេះក្នុង Meta App រួចភ្ជាប់ Facebook ឡើងវិញម្ដងទៀត (${rawMsg})`;
+      } else {
+        rule.lastError = rawMsg;
+      }
       return { changed: true, repliedNow: 0, error: rule.lastError };
     }
     if (rule.lastError) {
