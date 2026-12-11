@@ -1355,12 +1355,13 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             ytDlpError.includes('only available for registered users') ||
             ytDlpError.includes('HTTP Error 404') ||
             ytDlpError.includes('facebook.com/login') ||
-            (og?.title && og.title.includes('ចូល ឬ'));
+            ytDlpError.includes('Command failed: yt-dlp') ||
+            (og?.title && og.title.replace(/\u200b/g, '').includes('ចូល ឬ'));
           if (isFacebookLink && isFbLoginOr404) {
             return sendJson(res, 422, {
               ok: false,
               error:
-                'លីង Facebook នេះជាលីងឯកជន (Private / ទាមទារ Login) ឬត្រូវបានលុបចេញ — សូមប្រើលីង Public (សាធារណៈ) ឬចុច Upload MP4 ផ្ទាល់!',
+                'Facebook ទាមទារ Login សម្រាប់លីង /share/p/ នេះ (ឬជាលីងឯកជន) — សូមប្រើលីង /reel/ , /share/v/ , /watch/?v= ឬចុច Upload MP4 ផ្ទាល់!',
             });
           }
 
