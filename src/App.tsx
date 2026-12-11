@@ -690,8 +690,8 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Mobile Quick Utilities Strip (Clean Unified Pills) */}
-                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+                {/* Mobile 2x2 Quick Utilities Grid */}
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -701,26 +701,54 @@ export default function App() {
                       }
                       setHistoryOpen(true);
                     }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <History className="h-3.5 w-3.5 text-blue-500" />
-                    <span>ប្រវត្តិផុស</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400">
+                      <History className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-extrabold">ប្រវត្តិផុស</div>
+                      <div className="truncate text-[10px] text-slate-400">មើលផុសលើ FB</div>
+                    </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
-                    <span>របៀបប្រើ</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-500/12 text-slate-700 dark:text-slate-200">
+                      <BookOpen className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-extrabold">របៀបប្រើ</div>
+                      <div className="truncate text-[10px] text-slate-400">ណែនាំ ៥ ជំហាន</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                      <MessageCircleReply className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-extrabold">Auto Reply</div>
+                      <div className="truncate text-[10px] text-slate-400">Like + Inbox 24/7</div>
+                    </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
+                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
-                    <span>លុបផុសចាស់ៗ</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-500/12 text-slate-700 dark:text-slate-200">
+                      <Trash2 className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-extrabold">លុបផុសចាស់ៗ</div>
+                      <div className="truncate text-[10px] text-slate-400">សម្អាតផេកលឿន</div>
+                    </div>
                   </button>
                 </div>
               </section>
@@ -771,6 +799,22 @@ export default function App() {
                               : 'ភ្ជាប់គណនី Facebook'}
                           </span>
                         </button>
+                      </div>
+
+                      {/* 3-Step Visual Workflow Strip */}
+                      <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-4 text-[11px]">
+                        <div className="rounded-xl bg-white/[0.05] px-3 py-2">
+                          <div className="font-extrabold text-blue-300">១. បិទភ្ជាប់លីង</div>
+                          <div className="text-slate-300/80">ទាញ HD + Caption អូតូ</div>
+                        </div>
+                        <div className="rounded-xl bg-white/[0.05] px-3 py-2">
+                          <div className="font-extrabold text-blue-300">២. Post PE ឆ្លាតវៃ</div>
+                          <div className="text-slate-300/80">Card 1 វីដេអូ • Card 2 រូប</div>
+                        </div>
+                        <div className="rounded-xl bg-white/[0.05] px-3 py-2">
+                          <div className="font-extrabold text-blue-300">៣. ផុស &amp; Reply</div>
+                          <div className="text-slate-300/80">កំណត់ម៉ោង + Auto Inbox</div>
+                        </div>
                       </div>
                     </div>
 
