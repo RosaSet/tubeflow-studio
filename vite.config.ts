@@ -26,7 +26,7 @@ import {
   toPublicUser,
 } from './server/adminStore';
 import { checkBakongTransactionByMd5, generateDynamicBakongKhqr } from './server/khqr';
-import { buildOtpEmail, isEmailConfigured, sendEmail } from './server/mailer';
+import { buildOtpEmail, buildReceiptEmail, isEmailConfigured, sendEmail } from './server/mailer';
 
 const execFileAsync = promisify(execFile);
 
@@ -454,6 +454,18 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             }).catch(() => {});
           }
 
+          if (unlocked.receipt && isEmailConfigured()) {
+            const mail = buildReceiptEmail({
+              userName: unlocked.receipt.userName,
+              planName: unlocked.receipt.planName,
+              amount: unlocked.receipt.amount,
+              method: 'Bakong KHQR',
+              refCode: unlocked.receipt.refCode,
+              paidUntil: unlocked.receipt.paidUntil,
+            });
+            sendEmail({ to: unlocked.receipt.userEmail, ...mail }).catch(() => {});
+          }
+
           return sendJson(res, 200, { ok: true, paid: true, user: unlocked.user });
         } catch (err) {
           return sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Verify failed' });
@@ -500,6 +512,17 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 parse_mode: 'HTML',
               }),
             }).catch(() => {});
+          }
+          if (result.matched && isEmailConfigured()) {
+            const mail = buildReceiptEmail({
+              userName: result.userName,
+              planName: result.planName,
+              amount: result.amount,
+              method: 'ABA Pay',
+              refCode: result.refCode,
+              paidUntil: result.paidUntil,
+            });
+            sendEmail({ to: result.userEmail, ...mail }).catch(() => {});
           }
           if (result.matched && botToken && chatId) {
             const fmtDate = (iso: string) => {

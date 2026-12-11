@@ -3,6 +3,8 @@ import {
   Activity,
   CheckCircle2,
   Clock,
+  DollarSign,
+  Download,
   KeyRound,
   Lock,
   RefreshCw,
@@ -37,6 +39,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
   const [newPassword, setNewPassword] = useState('');
   const [telegramConfigured, setTelegramConfigured] = useState(false);
   const [settingUpTg, setSettingUpTg] = useState(false);
+  const [revenueSummary, setRevenueSummary] = useState({
+    totalRevenueUsd: 0,
+    revenueThisMonthUsd: 0,
+    approvedOrdersCount: 0,
+  });
+
+  const handleExportCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = ['ID', 'Name', 'Email', 'Role', 'Paid', 'Plan', 'Paid Until', 'Posts Today', 'Posts 7d', 'Total Posts', 'Created At', 'Last Active'];
+    const rows = users.map((u) => [
+      esc(u.id),
+      esc(u.name),
+      esc(u.email),
+      esc(u.role),
+      esc(u.paid ? 'YES' : 'NO'),
+      esc(u.plan),
+      esc(u.paidUntil || ''),
+      esc(u.postsToday || 0),
+      esc(u.posts7d || 0),
+      esc(u.postsCount || 0),
+      esc(u.createdAt),
+      esc(u.lastActiveAt),
+    ].join(','));
+    const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tubeflow-users-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('បានទាញយកបញ្ជី User ជា CSV (Excel) រួចរាល់! ✅');
+  };
 
   const loadData = useCallback(async () => {
     if (!user.token) return;
@@ -51,6 +86,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
         payments?: PaymentRequestRecord[];
         activities?: ActivityLogRecord[];
         telegramConfigured?: boolean;
+        revenueSummary?: { totalRevenueUsd: number; revenueThisMonthUsd: number; approvedOrdersCount: number };
         error?: string;
       };
       if (!res.ok || !data.ok) {
@@ -61,6 +97,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
       setPayments(data.payments || []);
       setActivities(data.activities || []);
       setTelegramConfigured(Boolean(data.telegramConfigured));
+      if (data.revenueSummary) setRevenueSummary(data.revenueSummary);
     } catch {
       onNotify('មានបញ្ហាការតភ្ជាប់ទៅ Server Admin។');
     } finally {
@@ -218,15 +255,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
             តាមដានអ្នកប្រើប្រាស់ និងការទូទាត់
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white px-4 py-2 text-xs font-bold shadow-sm hover:border-blue-500 dark:border-white/15 dark:bg-[#0d1221]"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>ផ្ទុកទិន្នន័យថ្មី</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={loading || users.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-600 shadow-sm hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>ទាញ CSV (Excel)</span>
+          </button>
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white px-4 py-2 text-xs font-bold shadow-sm hover:border-blue-500 dark:border-white/15 dark:bg-[#0d1221]"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>ផ្ទុកទិន្នន័យថ្មី</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -239,6 +287,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
           { label: 'ផុសថ្ងៃនេះ (គ្រប់ User)', value: postsTodayTotal, icon: Activity, tone: 'text-amber-500 bg-amber-500/15' },
           { label: 'User ថ្មីខែនេះ', value: newThisMonth, icon: Users, tone: 'text-sky-500 bg-sky-500/15' },
           { label: 'User ប្រើប្រាស់ខែនេះ', value: activeThisMonth, icon: Users, tone: 'text-teal-500 bg-teal-500/15' },
+          { label: 'ចំណូលខែនេះ', value: `$${revenueSummary.revenueThisMonthUsd.toFixed(2)}`, icon: DollarSign, tone: 'text-emerald-500 bg-emerald-500/15' },
+          { label: 'ចំណូលសរុប', value: `$${revenueSummary.totalRevenueUsd.toFixed(2)}`, icon: DollarSign, tone: 'text-pink-500 bg-pink-500/15' },
         ].map((kpi) => (
           <div
             key={kpi.label}

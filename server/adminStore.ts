@@ -551,12 +551,42 @@ export function getAdminDashboardData(token: string) {
   }
   if (dirty) saveDb(db);
 
+  const now = new Date();
+  const thisMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  let totalRevenueUsd = 0;
+  let revenueThisMonthUsd = 0;
+  let approvedOrdersCount = 0;
+
+  for (const it of db.intents) {
+    if (it.status !== 'approved') continue;
+    const amt = Number(it.expectedAmount || 0);
+    totalRevenueUsd += amt;
+    approvedOrdersCount += 1;
+    const dt = new Date(it.approvedAt || it.createdAt);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    if (key === thisMonthKey) revenueThisMonthUsd += amt;
+  }
+  for (const pm of db.payments) {
+    if (pm.status !== 'approved') continue;
+    const num = Number(String(pm.amount || '').replace(/[^0-9.]/g, '')) || 0;
+    totalRevenueUsd += num;
+    approvedOrdersCount += 1;
+    const dt = new Date(pm.createdAt);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    if (key === thisMonthKey) revenueThisMonthUsd += num;
+  }
+
   return {
     ok: true as const,
     users: db.users.map(toAdminUserRow),
     payments: db.payments,
     activities: db.activities.slice(0, 50),
     telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
+    revenueSummary: {
+      totalRevenueUsd,
+      revenueThisMonthUsd,
+      approvedOrdersCount,
+    },
   };
 }
 
