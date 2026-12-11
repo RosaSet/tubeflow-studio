@@ -145,7 +145,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                     postUrl: finalUrl,
                   });
                   try {
-                    const sessRaw = localStorage.getItem('pulsepost_session_v1');
+                    const sessRaw = localStorage.getItem('pulsepost-session') || localStorage.getItem('pulsepost_session_v1');
                     const tok = sessRaw ? (JSON.parse(sessRaw) as { token?: string }).token : '';
                     if (tok) {
                       fetch('/api/posts/history', {

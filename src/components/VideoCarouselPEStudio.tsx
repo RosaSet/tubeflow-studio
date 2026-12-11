@@ -89,6 +89,15 @@ function toLocalDateTimeInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function getAuthSessionToken(): string {
+  try {
+    const raw = localStorage.getItem('pulsepost-session') || localStorage.getItem('pulsepost_session_v1');
+    return raw ? (JSON.parse(raw) as { token?: string }).token || '' : '';
+  } catch {
+    return '';
+  }
+}
+
 export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   open,
   onClose,
@@ -181,8 +190,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   useEffect(() => {
     if (!open) return;
     try {
-      const raw = localStorage.getItem('pulsepost_session_v1');
-      const tok = raw ? (JSON.parse(raw) as { token?: string }).token : '';
+      const tok = getAuthSessionToken();
       if (!tok) return;
       fetch('/api/user/card-images', {
         headers: { Authorization: `Bearer ${tok}` },
@@ -384,8 +392,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       onNotify(`${isVideo ? 'Video' : 'Photo'} "${file.name}" loaded!`);
       if (!isVideo && dataUrl) {
         try {
-          const raw = localStorage.getItem('pulsepost_session_v1');
-          const tok = raw ? (JSON.parse(raw) as { token?: string }).token : '';
+          const tok = getAuthSessionToken();
           if (tok) {
             fetch('/api/user/card-images', {
               method: 'POST',
@@ -615,10 +622,9 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             method: data.method || 'feed',
           });
           try {
-            const sessRaw = localStorage.getItem('pulsepost_session_v1');
-            const tok = sessRaw ? (JSON.parse(sessRaw) as { token?: string }).token : '';
+            const tok = getAuthSessionToken();
             if (tok) {
-              fetch('/api/posts/history', {
+              await fetch('/api/posts/history', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
                 body: JSON.stringify({
@@ -1082,8 +1088,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                                 onClick={() => {
                                   setSavedImages((prev) => prev.filter((x) => x.id !== img.id));
                                   try {
-                                    const raw = localStorage.getItem('pulsepost_session_v1');
-                                    const tok = raw ? (JSON.parse(raw) as { token?: string }).token : '';
+                                    const tok = getAuthSessionToken();
                                     if (tok) {
                                       fetch(`/api/user/card-images?id=${encodeURIComponent(img.id)}`, {
                                         method: 'DELETE',
