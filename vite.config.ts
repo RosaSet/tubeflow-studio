@@ -1463,6 +1463,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
           const mode = typeof body.mode === 'string' ? body.mode : 'text';
           const mediaUrl = typeof body.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
+          const ctaType = typeof body.ctaType === 'string' && body.ctaType.trim() ? body.ctaType.trim() : 'LEARN_MORE';
+          const ctaUrl = typeof body.ctaUrl === 'string' ? body.ctaUrl.trim() : '';
+          const headline = typeof body.headline === 'string' ? body.headline.trim() : '';
           const scheduledTime =
             typeof body.scheduledUnix === 'number' && body.scheduledUnix > 0
               ? Math.floor(body.scheduledUnix)
@@ -2145,13 +2148,79 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             });
           }
 
-          // 2. Direct Video / Reel publishing
+          const uploadPhotoToPage = async (
+            imageSource: string,
+            extra: Record<string, string>
+          ): Promise<{ ok: boolean; id?: string; post_id?: string; error?: string }> => {
+            if (imageSource.startsWith('data:image/')) {
+              const m = imageSource.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+              if (!m) return { ok: false, error: 'Invalid uploaded image format.' };
+              const mime = m[1];
+              const buf = Buffer.from(m[2], 'base64');
+              const ext = mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'jpg';
+              const form = new FormData();
+              form.append('access_token', pageAccessToken);
+              form.append('source', new Blob([buf], { type: mime }), `upload.${ext}`);
+              for (const [k, v] of Object.entries(extra)) form.append(k, v);
+              const r = await fetch(`${graphBase}/photos`, { method: 'POST', body: form });
+              const d = (await r.json()) as { id?: string; post_id?: string; error?: { message: string } };
+              return r.ok && (d.post_id || d.id)
+                ? { ok: true, id: d.id, post_id: d.post_id }
+                : { ok: false, error: d.error?.message || 'Photo upload failed.' };
+            }
+            const photoParams = new URLSearchParams();
+            photoParams.set('access_token', pageAccessToken);
+            photoParams.set('url', imageSource);
+            for (const [k, v] of Object.entries(extra)) photoParams.set(k, v);
+            const r = await fetch(`${graphBase}/photos`, { method: 'POST', body: photoParams });
+            const d = (await r.json()) as { id?: string; post_id?: string; error?: { message: string } };
+            return r.ok && (d.post_id || d.id)
+              ? { ok: true, id: d.id, post_id: d.post_id }
+              : { ok: false, error: d.error?.message || 'Photo publish failed.' };
+          };
+
+          // 2. Live Stream (RTMP) creation
+          if (mode === 'live') {
+            const liveParams = new URLSearchParams();
+            liveParams.set('access_token', pageAccessToken);
+            liveParams.set('status', 'UNPUBLISHED');
+            if (headline) liveParams.set('title', headline);
+            if (caption) liveParams.set('description', caption);
+            const lRes = await fetch(`${graphBase}/live_videos`, { method: 'POST', body: liveParams });
+            const lData = (await lRes.json()) as {
+              id?: string;
+              stream_url?: string;
+              secure_stream_url?: string;
+              error?: { message: string };
+            };
+            if (lRes.ok && lData.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: lData.id,
+                postUrl: `https://www.facebook.com/${pageId}/live_videos/`,
+                streamUrl: lData.secure_stream_url || lData.stream_url || '',
+                method: 'live',
+              });
+            }
+            return sendJson(res, 422, {
+              ok: false,
+              error: lData.error?.message || 'Could not create Facebook Live RTMP stream.',
+            });
+          }
+
+          // 3. Direct Video / Reel / Video-CTA publishing
           const directUrl = unwrapProxyUrl(mediaUrl);
-          if ((mode === 'video' || mode === 'reels') && directUrl) {
+          if ((mode === 'video' || mode === 'reels' || mode === 'video-cta') && directUrl) {
             const vidParams = new URLSearchParams();
             vidParams.set('access_token', pageAccessToken);
             vidParams.set('file_url', directUrl);
             if (caption) vidParams.set('description', caption);
+            if (mode === 'video-cta' && ctaUrl) {
+              vidParams.set(
+                'call_to_action',
+                JSON.stringify({ type: ctaType, value: { link: ctaUrl } })
+              );
+            }
             if (scheduledTime) {
               vidParams.set('published', 'false');
               vidParams.set('scheduled_publish_time', String(scheduledTime));
@@ -2163,7 +2232,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 ok: true,
                 postId: vidData.id,
                 postUrl: `https://www.facebook.com/${pageId}/videos/${vidData.id}`,
-                method: 'video',
+                method: mode,
               });
             }
             return sendJson(res, 422, {
@@ -2172,44 +2241,92 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             });
           }
 
-          // 3. Photo publishing (supports both http(s) URL and uploaded data:image/... base64)
-          if (mode === 'photo' && directUrl) {
-            let pRes: Response;
-            if (directUrl.startsWith('data:image/')) {
-              const m = directUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-              if (!m) {
-                return sendJson(res, 400, { ok: false, error: 'Invalid uploaded image format.' });
-              }
-              const mime = m[1];
-              const buf = Buffer.from(m[2], 'base64');
-              const ext = mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'jpg';
-              const form = new FormData();
-              form.append('access_token', pageAccessToken);
-              form.append('source', new Blob([buf], { type: mime }), `upload.${ext}`);
-              if (caption) form.append('caption', caption);
-              if (scheduledTime) {
-                form.append('published', 'false');
-                form.append('scheduled_publish_time', String(scheduledTime));
-              }
-              pRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: form });
-            } else {
-              const photoParams = new URLSearchParams();
-              photoParams.set('access_token', pageAccessToken);
-              photoParams.set('url', directUrl);
-              if (caption) photoParams.set('caption', caption);
-              if (scheduledTime) {
-                photoParams.set('published', 'false');
-                photoParams.set('scheduled_publish_time', String(scheduledTime));
-              }
-              pRes = await fetch(`${graphBase}/photos`, { method: 'POST', body: photoParams });
+          // 4. Facebook Page Story publishing (Photo Story)
+          if (mode === 'story' && directUrl) {
+            const up = await uploadPhotoToPage(directUrl, { published: 'false' });
+            if (!up.ok || !up.id) {
+              return sendJson(res, 422, { ok: false, error: up.error || 'Could not upload Story photo.' });
             }
-            const pData = (await pRes.json()) as {
-              id?: string;
-              post_id?: string;
-              error?: { message: string };
-            };
-            if (pRes.ok && (pData.post_id || pData.id)) {
-              const pid = pData.post_id || pData.id || '';
+            const stParams = new URLSearchParams();
+            stParams.set('access_token', pageAccessToken);
+            stParams.set('photo_id', up.id);
+            const stRes = await fetch(`${graphBase}/photo_stories`, { method: 'POST', body: stParams });
+            const stData = (await stRes.json()) as { post_id?: string; success?: boolean; error?: { message: string } };
+            if (stRes.ok && (stData.post_id || stData.success)) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: stData.post_id || up.id,
+                postUrl: `https://www.facebook.com/${pageId}`,
+                method: 'story',
+              });
+            }
+            return sendJson(res, 422, {
+              ok: false,
+              error: stData.error?.message || 'Could not publish Facebook Story.',
+            });
+          }
+
+          // 5. Photo CTA / Instant Experience (Link + Image + CTA Button)
+          if (mode === 'photo-cta' || mode === 'instant-exp') {
+            const linkTarget = ctaUrl || (!directUrl.startsWith('data:') ? directUrl : '') || `https://www.facebook.com/${pageId}`;
+            if (directUrl && directUrl.startsWith('data:image/')) {
+              const extra: Record<string, string> = {};
+              const fullCaption = [headline, caption, linkTarget ? `👉 ${linkTarget}` : ''].filter(Boolean).join('\n\n');
+              if (fullCaption) extra.caption = fullCaption;
+              if (scheduledTime) {
+                extra.published = 'false';
+                extra.scheduled_publish_time = String(scheduledTime);
+              }
+              const up = await uploadPhotoToPage(directUrl, extra);
+              if (up.ok && (up.post_id || up.id)) {
+                const pid = up.post_id || up.id || '';
+                return sendJson(res, 200, {
+                  ok: true,
+                  postId: pid,
+                  postUrl: `https://www.facebook.com/${pid}`,
+                  method: mode,
+                });
+              }
+              return sendJson(res, 422, { ok: false, error: up.error || 'Could not publish CTA photo.' });
+            }
+            const ctaParams = new URLSearchParams();
+            ctaParams.set('access_token', pageAccessToken);
+            ctaParams.set('link', linkTarget);
+            if (caption) ctaParams.set('message', caption);
+            if (headline) ctaParams.set('name', headline);
+            if (directUrl && /^https?:\/\//i.test(directUrl)) ctaParams.set('picture', directUrl);
+            ctaParams.set('call_to_action', JSON.stringify({ type: ctaType, value: { link: linkTarget } }));
+            if (scheduledTime) {
+              ctaParams.set('published', 'false');
+              ctaParams.set('scheduled_publish_time', String(scheduledTime));
+            }
+            const cRes = await fetch(`${graphBase}/feed`, { method: 'POST', body: ctaParams });
+            const cData = (await cRes.json()) as { id?: string; error?: { message: string } };
+            if (cRes.ok && cData.id) {
+              return sendJson(res, 200, {
+                ok: true,
+                postId: cData.id,
+                postUrl: `https://www.facebook.com/${cData.id}`,
+                method: mode,
+              });
+            }
+            return sendJson(res, 422, {
+              ok: false,
+              error: cData.error?.message || 'Could not publish CTA post.',
+            });
+          }
+
+          // 6. Photo publishing (supports both http(s) URL and uploaded data:image/... base64)
+          if (mode === 'photo' && directUrl) {
+            const extra: Record<string, string> = {};
+            if (caption) extra.caption = caption;
+            if (scheduledTime) {
+              extra.published = 'false';
+              extra.scheduled_publish_time = String(scheduledTime);
+            }
+            const up = await uploadPhotoToPage(directUrl, extra);
+            if (up.ok && (up.post_id || up.id)) {
+              const pid = up.post_id || up.id || '';
               return sendJson(res, 200, {
                 ok: true,
                 postId: pid,
@@ -2219,7 +2336,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             }
             return sendJson(res, 422, {
               ok: false,
-              error: pData.error?.message || 'Could not publish photo to Facebook Page.',
+              error: up.error || 'Could not publish photo to Facebook Page.',
             });
           }
 
