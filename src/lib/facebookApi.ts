@@ -30,14 +30,17 @@ export function getFacebookRedirectUri(): string {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
-export function buildFacebookOAuthUrl(appId: string): string {
+export function buildFacebookOAuthUrl(
+  appId: string,
+  authType: 'rerequest' | 'reauthenticate' = 'rerequest'
+): string {
   const params = new URLSearchParams({
     client_id: appId.trim(),
     redirect_uri: getFacebookRedirectUri(),
     response_type: 'token',
     scope: FB_OAUTH_SCOPES,
     state: 'pulsepost_fb_oauth',
-    auth_type: 'rerequest',
+    auth_type: authType,
   });
   return `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth?${params.toString()}`;
 }
@@ -126,19 +129,29 @@ export async function fetchRealFacebookConnection(
     throw new Error(meData.error?.message || 'Facebook authentication failed. Please check your token or App ID.');
   }
 
-  const pagesRes = await fetch(
-    `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,name,fan_count,access_token&limit=100&access_token=${encodeURIComponent(token)}`
-  );
-  const pagesData = (await pagesRes.json()) as {
-    data?: GraphAccountItem[];
-    error?: { message: string };
-  };
+  const allAccountItems: GraphAccountItem[] = [];
+  let nextUrl: string | undefined =
+    `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,name,fan_count,access_token&limit=100&access_token=${encodeURIComponent(token)}`;
 
-  if (!pagesRes.ok || pagesData.error) {
-    throw new Error(pagesData.error?.message || 'Could not fetch your Facebook Pages.');
+  while (nextUrl) {
+    const pagesRes = await fetch(nextUrl);
+    const pagesData = (await pagesRes.json()) as {
+      data?: GraphAccountItem[];
+      paging?: { next?: string };
+      error?: { message: string };
+    };
+
+    if (!pagesRes.ok || pagesData.error) {
+      throw new Error(pagesData.error?.message || 'Could not fetch your Facebook Pages.');
+    }
+
+    if (Array.isArray(pagesData.data)) {
+      allAccountItems.push(...pagesData.data);
+    }
+    nextUrl = pagesData.paging?.next;
   }
 
-  const pages: FbPage[] = (pagesData.data || []).map((p) => ({
+  const pages: FbPage[] = allAccountItems.map((p) => ({
     id: p.id,
     name: p.name,
     followers: formatFollowers(p.fan_count),

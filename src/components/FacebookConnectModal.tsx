@@ -81,7 +81,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
     onClose();
   };
 
-  const handleContinueWithFacebook = () => {
+  const handleContinueWithFacebook = (authType: 'rerequest' | 'reauthenticate' = 'rerequest') => {
     setError('');
     const cleanId = metaAppId.trim();
     if (!cleanId || !/^\d{6,25}$/.test(cleanId)) {
@@ -90,7 +90,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
       return;
     }
     saveMetaAppId(cleanId);
-    window.location.href = buildFacebookOAuthUrl(cleanId);
+    window.location.href = buildFacebookOAuthUrl(cleanId, authType);
   };
 
   const handleRealSync = async () => {
@@ -240,20 +240,35 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
 
             {/* Connected Facebook Accounts List (supports multiple FB accounts / shared friends) */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-500">
                   គណនី Facebook ដែលបានភ្ជាប់ (
                   {connection.accounts && connection.accounts.length > 0 ? connection.accounts.length : 1})
                 </span>
-                <button
-                  type="button"
-                  onClick={handleContinueWithFacebook}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2]/15 px-2.5 py-1 text-[11px] font-bold text-[#1877F2] hover:bg-[#1877F2]/25 dark:text-sky-300"
-                >
-                  <Plus className="h-3 w-3" />
-                  <span>បន្ថែមគណនី Facebook ថ្មី</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleContinueWithFacebook('rerequest')}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2]/15 px-2.5 py-1 text-[11px] font-bold text-[#1877F2] hover:bg-[#1877F2]/25 dark:text-sky-300"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>បន្ថែមផេក / គណនីថ្មី</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleContinueWithFacebook('reauthenticate')}
+                    title="ប្ដូរគណនី Facebook ផ្សេង"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-900/10 bg-slate-100 px-2 py-1 text-[10.5px] font-bold text-slate-600 hover:border-blue-500/40 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300"
+                  >
+                    <ArrowLeftRight className="h-3 w-3" />
+                    <span>គណនីផ្សេង</span>
+                  </button>
+                </div>
               </div>
+              <p className="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                💡 <b>ចង់យកផេកថ្មីបន្ថែម?</b> ចុច <b>«បន្ថែមផេក / គណនីថ្មី»</b> រួចក្នុងផ្ទាំង Facebook ចុចពាក្យ{' '}
+                <b>Edit Access</b> (កែសម្រួលការចូលប្រើ) ដើម្បីធីកផេកថ្មីបន្ថែម!
+              </p>
               <div className="max-h-32 space-y-1.5 overflow-y-auto pr-1">
                 {(connection.accounts && connection.accounts.length > 0
                   ? connection.accounts
@@ -445,7 +460,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
             {/* Primary Real Facebook OAuth Button */}
             <button
               type="button"
-              onClick={handleContinueWithFacebook}
+              onClick={() => handleContinueWithFacebook('rerequest')}
               className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1877F2] py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/35 transition hover:-translate-y-0.5 hover:bg-[#166fe5]"
             >
               <Facebook className="h-5 w-5" />
