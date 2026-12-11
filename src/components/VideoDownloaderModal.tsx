@@ -118,7 +118,7 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
             </span>
             <div>
               <h2 className="font-display text-base font-extrabold text-slate-900 sm:text-lg dark:text-white">
-                ដោនឡូតវីដេអូ (FB / TikTok / YouTube)
+                ដោនឡូតវីដេអូ (FB / TikTok / Instagram)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 ទាញវីដេអូ HD មានសម្លេងពេញលេញ • គ្មាន Logo TikTok • ចម្លង Caption អូតូ
@@ -145,6 +145,9 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
               TikTok (គ្មាន Watermark)
             </span>
             <span className="rounded-lg bg-slate-500/12 px-2.5 py-1 text-slate-700 dark:text-slate-200">
+              Instagram (Reel / Post)
+            </span>
+            <span className="rounded-lg bg-slate-500/12 px-2.5 py-1 text-slate-700 dark:text-slate-200">
               YouTube / Shorts
             </span>
           </div>
@@ -167,7 +170,7 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
                   handleResolve();
                 }
               }}
-              placeholder="បិទភ្ជាប់លីងវីដេអូ Facebook ឬ TikTok នៅទីនេះ..."
+              placeholder="បិទភ្ជាប់លីងវីដេអូ Facebook, TikTok, Instagram ឬ YouTube..."
               className="flex-1 rounded-xl border border-slate-900/15 bg-slate-100 px-3.5 py-2.5 text-xs font-semibold text-slate-900 outline-none focus:border-blue-500 dark:border-white/15 dark:bg-[#090d19] dark:text-white"
             />
             <button

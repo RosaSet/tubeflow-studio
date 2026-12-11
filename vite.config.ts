@@ -1208,6 +1208,54 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             }
           }
 
+          // Stage 2.2: Instagram Embed Fallback (works on datacenter IPs when yt-dlp is rate-limited)
+          const igMatch = cleanInputUrl.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+          if (igMatch?.[1]) {
+            try {
+              const embedUrl = `https://www.instagram.com/p/${igMatch[1]}/embed/captioned/`;
+              const igRes = await fetch(embedUrl, {
+                headers: {
+                  'User-Agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+                },
+              });
+              const igHtml = await igRes.text();
+              const vidMatch = igHtml.match(/"video_url":"(https?:[^"]+)"/i);
+              const imgMatch = igHtml.match(/"display_url":"(https?:[^"]+)"/i);
+              const capMatch = igHtml.match(/class="Caption"[^>]*>([\s\S]*?)<\/div>/i);
+              const rawCap = capMatch?.[1] ? capMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+              if (vidMatch?.[1]) {
+                const vidUrl = unescapeFbJsonUrl(vidMatch[1]);
+                const thumbUrl = imgMatch?.[1] ? unescapeFbJsonUrl(imgMatch[1]) : og?.image || '';
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: 'Instagram Video',
+                  description: rawCap || og?.description || '',
+                  caption: rawCap || og?.description || '',
+                  platform: 'Instagram',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(vidUrl)}`,
+                  thumbProxyUrl: thumbUrl ? `/api/proxy-media?url=${encodeURIComponent(thumbUrl)}` : '',
+                });
+              }
+              if (imgMatch?.[1]) {
+                const imgUrl = unescapeFbJsonUrl(imgMatch[1]);
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'image',
+                  title: 'Instagram Photo',
+                  description: rawCap || og?.description || '',
+                  caption: rawCap || og?.description || '',
+                  platform: 'Instagram',
+                  streamProxyUrl: '',
+                  thumbProxyUrl: `/api/proxy-media?url=${encodeURIComponent(imgUrl)}`,
+                });
+              }
+            } catch {
+              // continue to next fallback
+            }
+          }
+
           // Stage 2.5: If it was a Facebook Photo post (/share/p/), return the high-res photo cleanly
           if (fallbackPhotoUrl) {
             const autoCaption = (og?.description || og?.title || '').trim();

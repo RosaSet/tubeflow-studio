@@ -764,7 +764,7 @@ export default function App() {
                         <Download className="h-4 w-4" />
                       </span>
                       <div>
-                        <div className="text-xs font-extrabold">ដោនឡូតវីដេអូ (FB / TikTok)</div>
+                        <div className="text-xs font-extrabold">ដោនឡូតវីដេអូ (FB / TikTok / IG)</div>
                         <div className="text-[10px] text-slate-500 dark:text-slate-300">ទាញវីដេអូ HD គ្មាន Watermark + Copy Caption</div>
                       </div>
                     </span>
@@ -1167,7 +1167,7 @@ export default function App() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">ដោនឡូតវីដេអូ (FB / TikTok)</span>
+                          <span className="text-sm font-bold">ដោនឡូតវីដេអូ (FB / TikTok / IG)</span>
                           <span className="rounded-full bg-[#2563eb] px-2 py-0.5 text-[10px] font-bold text-white">
                             HD MP4
                           </span>
