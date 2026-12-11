@@ -148,6 +148,7 @@ export interface FacebookConnection {
   selectedPageIds: string[];
   adAccounts?: FbAdAccount[];
   accounts?: ConnectedFbAccount[];
+  grantedPermissions?: string[];
 }
 
 export interface AutoReplyRule {

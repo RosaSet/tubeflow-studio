@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Facebook,
@@ -11,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { buildFacebookOAuthUrl, getSavedMetaAppId } from '../lib/facebookApi';
 import type { AuthUser, FacebookConnection, FbPage } from '../types';
 
 interface PagePostItem {
@@ -82,6 +84,27 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
   const [rules, setRules] = useState<ServerAutoReplyRule[]>([]);
   const [loadingRules, setLoadingRules] = useState(false);
   const [busyRuleId, setBusyRuleId] = useState('');
+  const [missingPerms, setMissingPerms] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open || !fbConnection?.userAccessToken) {
+      setMissingPerms([]);
+      return;
+    }
+    const needed = ['pages_read_user_content', 'pages_manage_engagement'];
+    if (Array.isArray(fbConnection.grantedPermissions) && fbConnection.grantedPermissions.length > 0) {
+      setMissingPerms(needed.filter((p) => !fbConnection.grantedPermissions!.includes(p)));
+      return;
+    }
+    fetch(`https://graph.facebook.com/v21.0/me/permissions?access_token=${encodeURIComponent(fbConnection.userAccessToken)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { data?: { permission?: string; status?: string }[] } | null) => {
+        if (!d?.data) return;
+        const granted = new Set(d.data.filter((x) => x.status === 'granted').map((x) => x.permission || ''));
+        setMissingPerms(needed.filter((p) => !granted.has(p)));
+      })
+      .catch(() => {});
+  }, [open, fbConnection?.userAccessToken, fbConnection?.grantedPermissions]);
 
   const selectedPage = pages.find((p) => p.id === selectedPageId) || pages[0] || null;
 
@@ -346,7 +369,49 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSaveRule} className="space-y-4">
+            <>
+              {missingPerms.length > 0 && (
+                <div className="rounded-2xl border border-amber-500/35 bg-amber-500/[0.08] p-3.5 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="font-extrabold text-amber-700 dark:text-amber-300">
+                        Token Facebook បច្ចុប្បន្នមិនទាន់មានសិទ្ធិ: {missingPerms.join(', ')}
+                      </p>
+                      <p className="leading-relaxed text-slate-600 dark:text-slate-300">
+                        ១. ពេលចុចភ្ជាប់ Facebook សូមចុច <strong className="text-slate-900 dark:text-white">Edit access (កែសម្រួលសិទ្ធិ)</strong> ហើយបើក ON ទាំងអស់ ឬចូល{' '}
+                        <a
+                          href="https://www.facebook.com/settings?tab=business_tools"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-blue-500 underline"
+                        >
+                          Facebook Business Integrations
+                        </a>{' '}
+                        លុប <strong className="text-slate-900 dark:text-white">TubeFlow</strong> ចេញសិន រួចភ្ជាប់ម្ដងទៀត។
+                        <br />
+                        ២. បើគណនី Facebook នេះមិនមែនជា Admin នៃ Meta App ទេ សូមបន្ថែមគណនីនេះជា <strong className="text-slate-900 dark:text-white">Admin / Tester</strong> ក្នុង <strong className="text-slate-900 dark:text-white">Meta App → App Roles → Roles</strong> (ព្រោះសិទ្ធិនេះនៅ Ready for testing)។
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const appId = getSavedMetaAppId();
+                          if (/^\d{6,25}$/.test(appId)) {
+                            window.location.href = buildFacebookOAuthUrl(appId, 'rerequest');
+                          } else {
+                            onOpenConnectFb();
+                          }
+                        }}
+                        className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#1877F2] px-3 py-1.5 text-[11px] font-extrabold text-white shadow-sm hover:bg-[#166fe5]"
+                      >
+                        <Facebook className="h-3.5 w-3.5" />
+                        <span>សុំសិទ្ធិ Facebook ឡើងវិញ (Re-authorize)</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <form onSubmit={handleSaveRule} className="space-y-4">
               {/* 1. Select Facebook Page */}
               <div>
                 <label className="mb-1.5 block text-xs font-extrabold text-slate-700 dark:text-slate-200">
@@ -596,6 +661,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                 <span>រក្សាទុក &amp; បើក Auto Reply លើផុសនេះ</span>
               </button>
             </form>
+            </>
           )}
 
           {/* Active Auto-Reply Rules List */}

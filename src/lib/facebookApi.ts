@@ -190,6 +190,24 @@ export async function fetchRealFacebookConnection(
     // Non-fatal: organic fallback still works
   }
 
+  // Check which permissions Facebook actually granted to this token
+  let grantedPermissions: string[] = [];
+  try {
+    const permRes = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/me/permissions?access_token=${encodeURIComponent(token)}`
+    );
+    const permData = (await permRes.json()) as {
+      data?: { permission?: string; status?: string }[];
+    };
+    if (permRes.ok && Array.isArray(permData.data)) {
+      grantedPermissions = permData.data
+        .filter((p) => p.status === 'granted' && typeof p.permission === 'string')
+        .map((p) => p.permission as string);
+    }
+  } catch {
+    // Non-fatal
+  }
+
   return {
     profileName: meData.name || 'Facebook User',
     profileId: meData.id || '',
@@ -200,5 +218,6 @@ export async function fetchRealFacebookConnection(
     pages,
     selectedPageIds: pages.map((p) => p.id),
     adAccounts,
+    grantedPermissions: grantedPermissions.length > 0 ? grantedPermissions : undefined,
   };
 }
