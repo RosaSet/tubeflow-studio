@@ -580,25 +580,29 @@ export default function App() {
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
                 {/* Official TubeFlow Hero Banner + Quick Connect Bar */}
-                <div className="overflow-hidden rounded-[26px] border border-slate-900/10 bg-white/95 shadow-xl shadow-blue-950/15 backdrop-blur-xl dark:border-white/12 dark:bg-[#0d1221]/95 dark:shadow-black/50">
+                <div className="overflow-hidden rounded-[26px] border border-slate-900/10 bg-white/95 shadow-xl shadow-blue-950/15 backdrop-blur-xl dark:border-white/12 dark:bg-gradient-to-b dark:from-[#11192e] dark:to-[#0b1020] dark:shadow-black/50">
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-white">
                     <img
                       src="/tubeflow-banner.jpg"
                       alt="TubeFlow Official Banner"
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/65 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/35 to-transparent"
+                    />
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/70 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                       Meta Official API
                     </span>
                   </div>
 
-                  <div className="border-t border-slate-900/[0.06] bg-white/95 p-4 dark:border-white/[0.08] dark:bg-[#0d1221]">
+                  <div className="border-t border-slate-900/[0.06] bg-white/95 p-4 dark:border-white/[0.08] dark:bg-transparent">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                      <p className="text-[13px] font-extrabold text-slate-900 dark:text-white">
                         {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សូមស្វាគមន៍មកកាន់ TubeFlow 👋'}
                       </p>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 ring-1 ring-blue-500/20 dark:bg-blue-500/15 dark:text-blue-300">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 ring-1 ring-blue-500/20 dark:bg-blue-500/15 dark:text-blue-300">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                         រួចរាល់សម្រាប់ Post PE
                       </span>
@@ -608,14 +612,22 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleRequestConnectFb}
-                        className="flex w-full items-center justify-between rounded-2xl border border-blue-500/25 bg-gradient-to-r from-blue-500/[0.09] to-indigo-500/[0.06] px-3.5 py-3 text-left transition active:scale-[0.99] dark:border-blue-400/25 dark:from-blue-500/15 dark:to-indigo-500/10"
+                        className="flex w-full items-center justify-between rounded-2xl border border-blue-500/25 bg-gradient-to-r from-blue-500/[0.1] to-indigo-500/[0.06] px-3.5 py-3 text-left shadow-sm transition active:scale-[0.99] dark:border-blue-400/25 dark:from-blue-500/15 dark:to-indigo-500/10"
                       >
-                        <span className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-md shadow-blue-600/30">
-                            <Facebook className="h-4.5 w-4.5" />
-                          </span>
-                          <span>
-                            <span className="block text-xs font-extrabold text-slate-900 dark:text-white">
+                        <span className="flex min-w-0 items-center gap-3">
+                          {fbConnection.profilePicture ? (
+                            <img
+                              src={fbConnection.profilePicture}
+                              alt={fbConnection.profileName}
+                              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-2 ring-blue-500/30"
+                            />
+                          ) : (
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-md shadow-blue-600/30">
+                              <Facebook className="h-4.5 w-4.5" />
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-slate-900 dark:text-white">
                               {fbConnection.profileName}
                             </span>
                             <span className="block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -623,7 +635,7 @@ export default function App() {
                             </span>
                           </span>
                         </span>
-                        <ChevronRight className="h-4 w-4 text-slate-400" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                       </button>
                     ) : (
                       <button
@@ -638,30 +650,52 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Quick action tiles (App-like 4-up dock — calm monochrome + brand blue) */}
+                {/* Quick action tiles (App-like 4-up dock) */}
                 <div className="grid grid-cols-4 gap-2.5">
                   {[
-                    { label: 'Post PE', icon: Layers, primary: true, action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)) },
-                    { label: 'Reels', icon: Clapperboard, primary: false, action: () => openComposer('ផុស Reels', 'Facebook Pages') },
-                    { label: 'រូបភាព', icon: ImageIcon, primary: false, action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages') },
-                    { label: 'អត្ថបទ', icon: PenSquare, primary: false, action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages') },
+                    {
+                      label: 'Post PE',
+                      icon: Layers,
+                      primary: true,
+                      tint: 'bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-md shadow-blue-600/30',
+                      action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)),
+                    },
+                    {
+                      label: 'Reels',
+                      icon: Clapperboard,
+                      primary: false,
+                      tint: 'bg-fuchsia-500/15 text-fuchsia-500 border border-fuchsia-500/20',
+                      action: () => openComposer('ផុស Reels', 'Facebook Pages'),
+                    },
+                    {
+                      label: 'រូបភាព',
+                      icon: ImageIcon,
+                      primary: false,
+                      tint: 'bg-cyan-500/15 text-cyan-500 border border-cyan-500/20',
+                      action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages'),
+                    },
+                    {
+                      label: 'អត្ថបទ',
+                      icon: PenSquare,
+                      primary: false,
+                      tint: 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/20',
+                      action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages'),
+                    },
                   ].map((q) => (
                     <button
                       key={q.label}
                       type="button"
                       onClick={q.action}
-                      className="flex flex-col items-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/95 py-3 text-[11px] font-bold shadow-sm transition hover:border-blue-500/35 active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
+                      className={`flex flex-col items-center gap-2 rounded-2xl border py-3 text-[11px] font-bold shadow-sm transition active:scale-95 ${
+                        q.primary
+                          ? 'border-blue-500/35 bg-blue-500/[0.08] dark:bg-blue-500/15'
+                          : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/35 dark:border-white/[0.08] dark:bg-[#0d1221]/95'
+                      }`}
                     >
-                      <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm ${
-                          q.primary
-                            ? 'bg-[#2563eb] text-white'
-                            : 'border border-slate-900/10 bg-slate-100 text-slate-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200'
-                        }`}
-                      >
+                      <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${q.tint}`}>
                         <q.icon className="h-5 w-5" />
                       </span>
-                      <span className="truncate text-slate-700 dark:text-slate-200">{q.label}</span>
+                      <span className="truncate text-slate-700 dark:text-slate-100">{q.label}</span>
                     </button>
                   ))}
                 </div>
@@ -671,26 +705,32 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleRequestConnectFb}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
                     <div>
-                      <div className="text-[10.5px] font-bold text-slate-500">ផេកដែលបានភ្ជាប់</div>
-                      <div className="font-display text-xl font-extrabold text-blue-600 dark:text-blue-400">
-                        {selectedFbPageCount}
+                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ផេកដែលបានភ្ជាប់</div>
+                      <div className="font-display text-xl font-extrabold tabular-nums text-blue-600 dark:text-blue-400">
+                        {selectedFbPageCount} ផេក
                       </div>
                     </div>
-                    <Facebook className="h-5 w-5 text-[#1877F2]" />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/12 text-[#1877F2]">
+                      <Facebook className="h-5 w-5" />
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
+                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
                     <div>
-                      <div className="text-[10.5px] font-bold text-slate-500">ឆ្លើយតបស្វ័យប្រវត្តិ</div>
-                      <div className="font-display text-xl font-extrabold text-emerald-500">{activeRuleCount}</div>
+                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ឆ្លើយតបស្វ័យប្រវត្តិ</div>
+                      <div className="font-display text-xl font-extrabold tabular-nums text-emerald-500">
+                        {activeRuleCount} កំពុងបើក
+                      </div>
                     </div>
-                    <MessageCircleReply className="h-5 w-5 text-emerald-500" />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                      <MessageCircleReply className="h-5 w-5" />
+                    </span>
                   </button>
                 </div>
 
@@ -707,7 +747,7 @@ export default function App() {
                     }}
                     className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400">
                       <History className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
@@ -720,7 +760,7 @@ export default function App() {
                     onClick={() => setGuideOpen(true)}
                     className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-500/12 text-slate-700 dark:text-slate-200">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
                       <BookOpen className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
@@ -733,12 +773,12 @@ export default function App() {
                     onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
                     className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
                       <MessageCircleReply className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-extrabold">Auto Reply</div>
-                      <div className="truncate text-[10px] text-slate-400">Like + Inbox 24/7</div>
+                      <div className="truncate text-[10px] text-slate-400">Love ❤️ + Inbox</div>
                     </div>
                   </button>
                   <button
@@ -746,7 +786,7 @@ export default function App() {
                     onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
                     className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-500/12 text-slate-700 dark:text-slate-200">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
                       <Trash2 className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
@@ -757,18 +797,22 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setDownloaderOpen(true)}
-                    className="col-span-2 flex items-center justify-between gap-2.5 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-3 text-left shadow-sm active:scale-[0.98] dark:bg-blue-500/10"
+                    className="col-span-2 flex items-center justify-between gap-2.5 rounded-2xl border border-blue-500/30 bg-gradient-to-r from-blue-500/[0.08] to-cyan-500/[0.06] p-3.5 text-left shadow-sm active:scale-[0.98] dark:from-blue-500/15 dark:to-cyan-500/10"
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
+                    <span className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb] to-cyan-500 text-white shadow-sm">
                         <Download className="h-4 w-4" />
                       </span>
                       <div>
-                        <div className="text-xs font-extrabold">ដោនឡូតវីដេអូ (FB / TikTok / IG)</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-300">ទាញវីដេអូ HD គ្មាន Watermark + Copy Caption</div>
+                        <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                          ដោនឡូតវីដេអូ (FB / TikTok / IG)
+                        </div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-300">
+                          ទាញវីដេអូ HD គ្មាន Watermark + Copy Caption
+                        </div>
                       </div>
                     </span>
-                    <ChevronRight className="h-4 w-4 text-blue-500" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-blue-500" />
                   </button>
                 </div>
               </section>

@@ -143,13 +143,13 @@ export const StudioShell: React.FC<StudioShellProps> = ({
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
-            className="group relative flex-1 overflow-hidden rounded-2xl border border-slate-900/10 bg-white shadow-md shadow-blue-900/20 transition-transform duration-200 hover:scale-[1.02] dark:border-white/15"
+            className="group relative flex-1 overflow-hidden rounded-2xl border border-slate-900/10 bg-white/95 p-1 shadow-md shadow-blue-900/20 ring-1 ring-white/15 transition-transform duration-200 hover:scale-[1.02] dark:border-white/15"
             title="TubeFlow Studio Home"
           >
             <img
               src="/tubeflow-banner.jpg"
               alt="TubeFlow Logo"
-              className="h-[74px] w-full object-cover"
+              className="h-[70px] w-full rounded-xl object-cover"
             />
           </button>
 
@@ -169,7 +169,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             setSidebarOpen(false);
             onOpenPostPE();
           }}
-          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2563eb] px-4 py-3 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:-translate-y-0.5 hover:bg-[#1d4ed8]"
+          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#4f46e5] px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/30 transition hover:-translate-y-0.5 hover:brightness-110"
         >
           <Layers className="h-4 w-4" />
           <span>បង្កើតផុស Post PE ថ្មី</span>
@@ -580,7 +580,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-[#2563eb] text-white shadow-[0_8px_22px_rgba(37,99,235,0.4)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
+              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-[0_8px_24px_rgba(37,99,235,0.48)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
               {isLocked && (
