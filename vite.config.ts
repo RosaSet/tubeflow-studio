@@ -1347,18 +1347,17 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             }
           }
 
-          // Stage 2.1: TikTok public API fallback (TikWM, no watermark, fast <2s)
+          // Stage 2.1: TikTok public API fallback (TikWM + Tiklydown, no watermark)
           const isTikTok =
             cleanInputUrl.toLowerCase().includes('tiktok.com') ||
             (og?.finalUrl || '').toLowerCase().includes('tiktok.com');
           if (isTikTok) {
+            const tikTarget = og?.finalUrl || cleanInputUrl;
             try {
-              const tikRes = await fetch('https://www.tikwm.com/api/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: new URLSearchParams({ url: og?.finalUrl || cleanInputUrl, hd: '1' }),
-                signal: AbortSignal.timeout(7000),
-              });
+              const tikRes = await fetch(
+                `https://www.tikwm.com/api/?url=${encodeURIComponent(tikTarget)}&hd=1`,
+                { signal: AbortSignal.timeout(7000) }
+              );
               const tikData = (await tikRes.json()) as {
                 code?: number;
                 data?: { hdplay?: string; play?: string; cover?: string; title?: string };
@@ -1380,12 +1379,40 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 });
               }
             } catch {
+              // continue to next TikTok fallback
+            }
+            try {
+              const tlRes = await fetch(
+                `https://api.tiklydown.eu.org/api/download?url=${encodeURIComponent(tikTarget)}`,
+                { signal: AbortSignal.timeout(7000) }
+              );
+              const tlData = (await tlRes.json()) as {
+                title?: string;
+                video?: { noWatermark?: string; watermark?: string };
+                images?: { url?: string }[];
+              };
+              const tlVideo = tlData.video?.noWatermark || tlData.video?.watermark;
+              if (tlVideo) {
+                const cap = (tlData.title || og?.description || '').trim();
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: cap || 'TikTok Video',
+                  description: cap,
+                  caption: cap,
+                  platform: 'TikTok',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(tlVideo)}`,
+                  thumbProxyUrl: og?.image ? `/api/proxy-media?url=${encodeURIComponent(og.image)}` : '',
+                });
+              }
+            } catch {
               // continue
             }
           }
 
           // Stage 2.2: Instagram Embed Fallback (works on datacenter IPs when yt-dlp is rate-limited)
-          const igMatch = cleanInputUrl.match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+          const igCandidate = [og?.finalUrl || '', cleanInputUrl].find((u) => /instagram\.com/i.test(u)) || '';
+          const igMatch = igCandidate.match(/instagram\.com\/(?:[^/]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
           if (igMatch?.[1]) {
             try {
               const embedUrl = `https://www.instagram.com/p/${igMatch[1]}/embed/captioned/`;
@@ -1394,6 +1421,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   'User-Agent':
                     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
                 },
+                signal: AbortSignal.timeout(8000),
               });
               const igHtml = await igRes.text();
               const vidMatch = igHtml.match(/"video_url":"(https?:[^"]+)"/i);
@@ -1429,6 +1457,48 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               }
             } catch {
               // continue to next fallback
+            }
+          }
+
+          // Stage 2.4: Optional RapidAPI All-in-One Social Downloader fallback (FB /share/p/, TikTok, IG)
+          const rapidApiKey = (process.env.RAPIDAPI_KEY || '').trim();
+          if (rapidApiKey) {
+            const rapidHost = (process.env.RAPIDAPI_HOST || 'social-download-all-in-one.p.rapidapi.com').trim();
+            const rapidEndpoint = (process.env.RAPIDAPI_URL || `https://${rapidHost}/v1/social/autolink`).trim();
+            try {
+              const rApi = await fetch(rapidEndpoint, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-rapidapi-key': rapidApiKey,
+                  'x-rapidapi-host': rapidHost,
+                },
+                body: JSON.stringify({ url: cleanInputUrl }),
+                signal: AbortSignal.timeout(12000),
+              });
+              const rData = (await rApi.json()) as {
+                title?: string;
+                thumbnail?: string;
+                medias?: { url?: string; quality?: string; type?: string; extension?: string }[];
+              };
+              const bestVid =
+                rData.medias?.find((m) => m.type === 'video' && /hd|720|1080/i.test(m.quality || '')) ||
+                rData.medias?.find((m) => m.type === 'video' || m.extension === 'mp4');
+              if (bestVid?.url) {
+                const cap = (rData.title || og?.description || '').trim();
+                return sendJson(res, 200, {
+                  ok: true,
+                  mediaKind: 'video',
+                  title: cap || 'Resolved Video',
+                  description: cap,
+                  caption: cap,
+                  platform: isTikTok ? 'TikTok' : igMatch ? 'Instagram' : 'Facebook',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(bestVid.url)}`,
+                  thumbProxyUrl: rData.thumbnail ? `/api/proxy-media?url=${encodeURIComponent(rData.thumbnail)}` : '',
+                });
+              }
+            } catch {
+              // continue to photo fallback / error
             }
           }
 
