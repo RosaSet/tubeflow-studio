@@ -237,10 +237,30 @@ async function resolveShareLinkMetadata(rawUrl: string): Promise<OgMetadata | nu
   }
 }
 
+function getYtDlpExtraArgs(): string[] {
+  const args: string[] = [];
+  const proxy = (process.env.YTDLP_PROXY || '').trim();
+  if (proxy) args.push('--proxy', proxy);
+
+  const cookiesRaw = (process.env.FACEBOOK_COOKIES || process.env.YTDLP_COOKIES || '').trim();
+  if (cookiesRaw) {
+    try {
+      const cookiePath = path.join(os.tmpdir(), 'tubeflow-ytdlp-cookies.txt');
+      if (!fs.existsSync(cookiePath) || fs.readFileSync(cookiePath, 'utf8') !== cookiesRaw) {
+        fs.writeFileSync(cookiePath, cookiesRaw, 'utf8');
+      }
+      args.push('--cookies', cookiePath);
+    } catch {
+      // ignore temp write error
+    }
+  }
+  return args;
+}
+
 async function runYtDlp(targetUrl: string): Promise<YtDlpInfo> {
   const { stdout } = await execFileAsync(
     'yt-dlp',
-    ['-J', '--no-playlist', '--no-warnings', '--socket-timeout', '8', targetUrl],
+    ['-J', '--no-playlist', '--no-warnings', '--socket-timeout', '8', ...getYtDlpExtraArgs(), targetUrl],
     { maxBuffer: 25 * 1024 * 1024, timeout: 14_000 }
   );
   return JSON.parse(stdout) as YtDlpInfo;
@@ -266,6 +286,7 @@ function parseFacebookMediaFromHtml(
     /"sd_src_no_ratelimit":"(https?:[^"]+)"/i,
     /"hd_src":"(https?:[^"]+)"/i,
     /"sd_src":"(https?:[^"]+)"/i,
+    /"video_url":"(https?:[^"]+)"/i,
     /property="og:video(?::secure_url|:url)?"\s+content="(https?:[^"]+)"/i,
   ];
   let foundVideo = '';
@@ -274,6 +295,16 @@ function parseFacebookMediaFromHtml(
     if (m?.[1]) {
       foundVideo = unescapeFbJsonUrl(m[1]);
       break;
+    }
+  }
+  if (!foundVideo) {
+    const redirMatch = html.match(/\/video_redirect\/\?src=([^"'&]+)/i);
+    if (redirMatch?.[1]) {
+      try {
+        foundVideo = decodeURIComponent(redirMatch[1]);
+      } catch {
+        // ignore malformed redirect URL
+      }
     }
   }
   const vidIdMatch =
@@ -302,25 +333,42 @@ async function extractFacebookDirectMediaFromHtml(
   targetUrl: string
 ): Promise<{ videoUrl: string; thumbUrl: string; photoUrl: string; videoId: string } | null> {
   const cleanUrl = unwrapFacebookLoginUrl(targetUrl);
+  const candidateUrls = [cleanUrl];
+  try {
+    const parsedUrl = new URL(cleanUrl);
+    if (parsedUrl.hostname.includes('facebook.com')) {
+      const mUrl = new URL(cleanUrl);
+      mUrl.hostname = 'm.facebook.com';
+      if (!candidateUrls.includes(mUrl.toString())) candidateUrls.push(mUrl.toString());
+      const mbUrl = new URL(cleanUrl);
+      mbUrl.hostname = 'mbasic.facebook.com';
+      if (!candidateUrls.includes(mbUrl.toString())) candidateUrls.push(mbUrl.toString());
+    }
+  } catch {
+    // ignore invalid URL
+  }
   const userAgents = [
     'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
   ];
-  for (const ua of userAgents) {
-    try {
-      const resp = await fetch(cleanUrl, {
-        redirect: 'follow',
-        headers: {
-          'User-Agent': ua,
-          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.9',
-        },
-      });
-      const html = await resp.text();
-      const parsed = parseFacebookMediaFromHtml(html);
-      if (parsed) return parsed;
-    } catch {
-      // try next UA
+  for (const candidate of candidateUrls) {
+    for (const ua of userAgents) {
+      try {
+        const resp = await fetch(candidate, {
+          redirect: 'follow',
+          headers: {
+            'User-Agent': ua,
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+        });
+        const html = await resp.text();
+        const parsed = parseFacebookMediaFromHtml(html);
+        if (parsed) return parsed;
+      } catch {
+        // try next UA
+      }
     }
   }
   return null;
