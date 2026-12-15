@@ -19,6 +19,7 @@ import {
   Plus,
   QrCode,
   Radio,
+  RefreshCw,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -283,6 +284,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const [verifyingBakong, setVerifyingBakong] = useState(false);
   const [autoUnlocked, setAutoUnlocked] = useState(false);
   const [copiedRef, setCopiedRef] = useState(false);
+  const [qrSecondsLeft, setQrSecondsLeft] = useState(300);
+  const [qrRefreshNonce, setQrRefreshNonce] = useState(0);
 
   React.useEffect(() => {
     if (open) {
@@ -290,8 +293,18 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       setAutoUnlocked(false);
       setRefCode('');
       setDynamicQrDataUrl('');
+      setQrSecondsLeft(300);
     }
   }, [open, initialPlan]);
+
+  React.useEffect(() => {
+    if (!open || !selectedPlan || autoUnlocked || !dynamicQrDataUrl) return;
+    if (qrSecondsLeft <= 0) return;
+    const t = setInterval(() => {
+      setQrSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [open, selectedPlan, autoUnlocked, dynamicQrDataUrl, qrSecondsLeft]);
 
   // Create payment intent & poll every 4s for instant Auto-Unlock via ABA Telegram Webhook
   React.useEffect(() => {
@@ -317,7 +330,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           if (cancelled || !data.ok || !data.intent?.refCode) return;
           const code = data.intent.refCode;
           setRefCode(code);
-          if (data.khqr?.qrDataUrl) setDynamicQrDataUrl(data.khqr.qrDataUrl);
+          if (data.khqr?.qrDataUrl) {
+            setDynamicQrDataUrl(data.khqr.qrDataUrl);
+            setQrSecondsLeft(300);
+          }
           if (data.khqr?.merchantName) setKhqrMerchantName(data.khqr.merchantName);
 
         pollTimer = setInterval(() => {
@@ -343,7 +359,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       cancelled = true;
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [open, selectedPlan, user?.token, autoUnlocked, onUserUpdated, onNotify]);
+  }, [open, selectedPlan, user?.token, autoUnlocked, onUserUpdated, onNotify, qrRefreshNonce]);
 
   if (!open) return null;
 
@@ -599,30 +615,82 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     </a>
                   </div>
                 ) : (
-                  /* Authentic KHQR (Bakong) Card */
-                  <div className="mx-auto flex w-full max-w-[300px] flex-col overflow-hidden rounded-[22px] bg-white text-slate-900 shadow-2xl">
-                    <div className="relative bg-[#e1232e] px-5 py-3 text-center text-white">
-                      <span className="font-display text-base font-black tracking-widest">KHQR</span>
-                      <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">
-                        BAKONG
+                  /* Authentic Vertical Bakong KHQR Card */
+                  <div className="mx-auto flex w-full max-w-[272px] flex-col overflow-hidden rounded-[26px] border border-rose-500/20 bg-white text-slate-900 shadow-[0_20px_50px_rgba(225,35,46,0.22)]">
+                    {/* Official KHQR Red Header with angled corner */}
+                    <div className="relative flex items-center justify-between bg-gradient-to-r from-[#d91c27] to-[#ef2b37] px-5 py-3.5 text-white">
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-lg font-black tracking-widest">KHQR</span>
+                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider">
+                          BAKONG
+                        </span>
+                      </div>
+                      <span className="rounded-full bg-black/20 px-2 py-0.5 text-[9.5px] font-bold">
+                        USD
                       </span>
+                      <div
+                        aria-hidden="true"
+                        className="absolute right-0 -bottom-2 h-4 w-4 rotate-45 bg-white"
+                      />
                     </div>
-                    <div className="border-b border-dashed border-slate-300 px-5 py-3 text-left">
-                      <div className="text-sm font-extrabold tracking-wide text-slate-900">
+
+                    {/* Merchant & Amount with ticket notches */}
+                    <div className="relative border-b-2 border-dashed border-slate-200 px-5 pt-4 pb-3.5 text-left">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -bottom-2.5 -left-2.5 h-5 w-5 rounded-full bg-slate-950/90"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-2.5 -bottom-2.5 h-5 w-5 rounded-full bg-slate-950/90"
+                      />
+                      <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                        ឈ្មោះគណនីទទួលប្រាក់
+                      </div>
+                      <div className="mt-0.5 text-sm font-black tracking-wide text-slate-900">
                         {khqrMerchantName}
                       </div>
-                      <div className="font-display mt-0.5 text-2xl font-extrabold text-slate-900">
-                        ${selectedPlan.priceMonthly}.00{' '}
-                        <span className="text-xs font-bold text-slate-400">USD</span>
+                      <div className="font-display mt-1 flex items-baseline gap-1.5 text-3xl font-black text-[#e1232e] tabular-nums">
+                        <span>${selectedPlan.priceMonthly}.00</span>
+                        <span className="text-xs font-extrabold text-slate-400">USD</span>
                       </div>
                     </div>
-                    <div className="flex flex-col items-center justify-center p-5">
+
+                    {/* Vertical QR Body + Expiration Countdown */}
+                    <div className="flex flex-col items-center justify-center px-5 pt-4 pb-5">
                       {dynamicQrDataUrl ? (
-                        <img
-                          src={dynamicQrDataUrl}
-                          alt={`Dynamic Bakong KHQR $${selectedPlan.priceMonthly}`}
-                          className="h-48 w-48 rounded-xl object-contain"
-                        />
+                        <div className="relative rounded-2xl border-2 border-rose-500/15 bg-white p-2.5 shadow-inner">
+                          <img
+                            src={dynamicQrDataUrl}
+                            alt={`Dynamic Bakong KHQR $${selectedPlan.priceMonthly}`}
+                            className={`h-48 w-48 rounded-xl object-contain transition ${
+                              qrSecondsLeft <= 0 ? 'opacity-25 blur-[2px]' : ''
+                            }`}
+                          />
+                          {qrSecondsLeft > 0 ? (
+                            <span className="pointer-events-none absolute top-1/2 left-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#e1232e] text-xs font-black text-white shadow-md">
+                              $
+                            </span>
+                          ) : (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/80 p-3 text-center">
+                              <span className="text-xs font-extrabold text-rose-600">
+                                QR Code ផុតកំណត់ហើយ!
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDynamicQrDataUrl('');
+                                  setQrSecondsLeft(300);
+                                  setQrRefreshNonce((n) => n + 1);
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#e1232e] px-3.5 py-2 text-[11px] font-extrabold text-white shadow hover:brightness-110"
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                                <span>បង្កើត QR ថ្មី</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       ) : !qrImgFailed && selectedPlan.khqrImage ? (
                         <img
                           src={selectedPlan.khqrImage}
@@ -631,17 +699,38 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                           className="h-44 w-44 rounded-xl object-contain"
                         />
                       ) : (
-                        <div className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/70 p-4 text-center">
+                        <div className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/70 p-4 text-center">
                           <Loader2 className="h-8 w-8 animate-spin text-[#e1232e]" />
                           <span className="text-xs font-extrabold text-slate-800">
                             កំពុងបង្កើត Bakong KHQR...
                           </span>
                         </div>
                       )}
+
+                      {/* QR Expiration Countdown Pill */}
+                      {dynamicQrDataUrl && (
+                        <div
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tabular-nums ${
+                            qrSecondsLeft <= 0
+                              ? 'bg-rose-100 text-rose-600'
+                              : qrSecondsLeft <= 60
+                              ? 'bg-amber-100 text-amber-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                          <span>
+                            {qrSecondsLeft > 0
+                              ? `ផុតកំណត់ក្នុង ${String(Math.floor(qrSecondsLeft / 60)).padStart(2, '0')}:${String(qrSecondsLeft % 60).padStart(2, '0')}`
+                              : 'QR ផុតកំណត់ — ចុចបង្កើតថ្មី'}
+                          </span>
+                        </div>
+                      )}
+
                       {refCode && (
                         <button
                           type="button"
-                          disabled={verifyingBakong}
+                          disabled={verifyingBakong || qrSecondsLeft <= 0}
                           onClick={async () => {
                             if (!user?.token) return;
                             setVerifyingBakong(true);
@@ -673,7 +762,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                               setVerifyingBakong(false);
                             }
                           }}
-                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e1232e] py-2.5 text-xs font-extrabold text-white shadow-sm hover:brightness-110 disabled:opacity-60"
+                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#d91c27] to-[#ef2b37] py-3 text-xs font-extrabold text-white shadow-md shadow-rose-600/25 transition hover:brightness-110 disabled:opacity-60"
                         >
                           {verifyingBakong ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
