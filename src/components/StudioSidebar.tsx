@@ -138,19 +138,30 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
       <div>
-        {/* Full TubeFlow Homepage Banner Logo */}
-        <div className="mb-5 flex items-center justify-between gap-2">
+        {/* Clean Native TubeFlow Brand Lockup */}
+        <div className="mb-5 flex items-center justify-between gap-2 px-1">
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
-            className="group relative flex-1 overflow-hidden rounded-2xl border border-slate-900/10 bg-white/95 p-1 shadow-md shadow-blue-900/20 ring-1 ring-white/15 transition-transform duration-200 hover:scale-[1.02] dark:border-white/15"
+            className="group flex flex-1 items-center gap-2.5 rounded-xl py-1 text-left transition"
             title="TubeFlow Studio Home"
           >
             <img
-              src="/tubeflow-banner.jpg"
-              alt="TubeFlow Logo"
-              className="h-[70px] w-full rounded-xl object-cover"
+              src="/tubeflow-icon.png"
+              alt="TubeFlow"
+              className="h-9 w-9 shrink-0 rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-900/10 transition group-hover:scale-105 dark:ring-white/15"
             />
+            <div className="min-w-0">
+              <div className="font-display flex items-center gap-1.5 text-base font-extrabold tracking-tight">
+                <span className="text-slate-900 dark:text-white">TubeFlow</span>
+                <span className="rounded-md bg-blue-500/15 px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-blue-600 uppercase dark:text-blue-400">
+                  PRO
+                </span>
+              </div>
+              <div className="truncate text-[10.5px] font-medium text-slate-400">
+                Facebook Auto Studio
+              </div>
+            </div>
           </button>
 
           <button
@@ -437,7 +448,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0a2a9c] via-indigo-600 to-[#dc0e28] px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#1d4ed8]"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   <span>ចូលគណនី</span>
@@ -448,9 +459,9 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     type="button"
                     onClick={() => setAccountOpen((p) => !p)}
                     aria-expanded={accountOpen}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 py-1 pr-2.5 pl-1.5 transition hover:border-indigo-500/40 dark:border-slate-400/15 dark:bg-white/[0.04]"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 py-1 pr-2.5 pl-1.5 transition hover:border-blue-500/40 dark:border-white/10 dark:bg-white/[0.04]"
                   >
-                    <span className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#0a2a9c] to-[#dc0e28] text-[11px] font-bold text-white">
+                    <span className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-[11px] font-bold text-white">
                       {user.initials}
                       <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500 dark:border-[#0a0f1d]" />
                     </span>
