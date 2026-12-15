@@ -1052,36 +1052,36 @@ export default function App() {
               {/* ROW 3: ASYMMETRIC BENTO — CROSS-PLATFORM SOCIALS (LEFT) + AUTOMATION DOCK (RIGHT) */}
               <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
                 {/* Left: Other Socials 2x2 */}
-                <div className="rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 xl:col-span-8 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
+                <div className="rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-7 dark:border-white/[0.07] dark:bg-[#0d121f]">
                   <div className="mb-4 flex items-center justify-between">
                     <div>
-                      <h2 className="font-display text-lg font-extrabold tracking-tight">
+                      <h2 className="font-display text-base font-extrabold tracking-tight sm:text-lg">
                         បណ្ដាញសង្គមផ្សេងៗ
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        ចែកចាយវីដេអូ Shorts, Reels, រូបភាព និងអត្ថបទទៅកាន់បណ្ដាញសង្គមផ្សេងទៀត
+                        ចែកចាយវីដេអូ Shorts, Reels និងរូបភាពទៅកាន់បណ្ដាញផ្សេងទៀត
                       </p>
                     </div>
-                    <span className="rounded-full border border-slate-900/10 bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500 dark:border-slate-400/15 dark:bg-white/[0.04]">
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                       ៤ បណ្ដាញ
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {SOCIAL_PLATFORMS.map((platform) => (
                       <div
                         key={platform.id}
-                        className="rounded-2xl border border-slate-900/10 bg-white/85 p-4 transition hover:border-indigo-500/35 dark:border-slate-400/15 dark:bg-[#11192d]/80"
+                        className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4 transition hover:border-blue-500/35 dark:border-white/[0.06] dark:bg-white/[0.025]"
                       >
                         <div className="mb-3 flex items-center gap-3">
                           {renderBrandLogo(platform.id)}
-                          <div>
-                            <h3 className="text-sm font-bold">{platform.name}</h3>
-                            <span className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-sm font-bold">{platform.name}</h3>
+                            <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
                               {platform.subtitle}
                             </span>
                           </div>
-                          <span className="ml-auto h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                          <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
@@ -1090,7 +1090,7 @@ export default function App() {
                               key={act.toolName}
                               type="button"
                               onClick={() => openComposer(act.toolName, platform.name)}
-                              className="flex items-center justify-between rounded-xl border border-slate-900/10 bg-slate-50 px-3 py-2 text-xs font-semibold transition hover:border-indigo-500/45 hover:bg-indigo-500/10 dark:border-slate-400/15 dark:bg-white/[0.04]"
+                              className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs font-semibold transition hover:border-blue-500/40 hover:text-blue-600 dark:border-white/[0.07] dark:bg-[#0a0f1a] dark:hover:text-blue-400"
                             >
                               <span className="flex items-center gap-1.5 truncate">
                                 {renderSocialActionIcon(act.icon)}
@@ -1105,133 +1105,96 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Right: Automation & Utilities Stack */}
-                <div className="flex flex-col justify-between rounded-[24px] border border-slate-900/10 bg-white/75 p-5 shadow-sm backdrop-blur-xl sm:p-6 xl:col-span-4 dark:border-slate-400/15 dark:bg-[#0d1424]/75">
-                  <div className="mb-4">
-                    <h2 className="font-display text-lg font-extrabold tracking-tight">
-                      ស្វ័យប្រវត្តិកម្ម និងគ្រប់គ្រងផុស
+                {/* Right: Clean Divided Automation & Utilities List */}
+                <div className="flex flex-col rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-5 dark:border-white/[0.07] dark:bg-[#0d121f]">
+                  <div className="mb-3">
+                    <h2 className="font-display text-base font-extrabold tracking-tight sm:text-lg">
+                      ស្វ័យប្រវត្តិកម្ម និងឧបករណ៍ជំនួយ
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      សន្សំសំចៃពេលវេលាជាមួយការលុបផុស និងឆ្លើយតបស្វ័យប្រវត្តិ
+                      គ្រប់គ្រងផុស, Auto Reply Comment និងទាញវីដេអូ HD
                     </p>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
-                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/[0.08] bg-white/90 p-3.5 text-left transition hover:border-rose-500/50 dark:border-white/[0.08] dark:bg-[#11182c]/85"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
-                        <Trash2 className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold">លុបផុសចាស់ៗ</span>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-500">
-                            រហ័ស
-                          </span>
+                  <div className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+                    {[
+                      {
+                        title: 'លុបផុសចាស់ៗ',
+                        desc: 'សម្អាតផុសចាស់ៗចេញពីផេកបានលឿន',
+                        badge: 'រហ័ស',
+                        badgeCls: 'bg-rose-500/12 text-rose-500',
+                        iconBg: 'bg-rose-500/12 text-rose-500',
+                        Icon: Trash2,
+                        onClick: () => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' })),
+                      },
+                      {
+                        title: 'ឆ្លើយតប Comment ស្វ័យប្រវត្តិ',
+                        desc: 'Auto Reply + Auto Love ❤️ + Inbox',
+                        badge: `${activeRuleCount} កំពុងបើក`,
+                        badgeCls: 'bg-emerald-500/12 text-emerald-500',
+                        iconBg: 'bg-emerald-500/12 text-emerald-500',
+                        Icon: MessageCircleReply,
+                        onClick: () => requirePaidAccess('ឆ្លើយតប Comment ស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
+                      },
+                      {
+                        title: 'ប្រវត្តិផុស (Post History)',
+                        desc: 'មើលផុសទាំងអស់ដែលបានផុស ឬកំណត់ម៉ោង',
+                        badge: 'Facebook',
+                        badgeCls: 'bg-blue-500/12 text-blue-500',
+                        iconBg: 'bg-blue-500/12 text-blue-500',
+                        Icon: History,
+                        onClick: () => {
+                          if (!user) {
+                            setAuthModalOpen(true);
+                            return;
+                          }
+                          setHistoryOpen(true);
+                        },
+                      },
+                      {
+                        title: 'ណែនាំរបៀបប្រើ (User Guide)',
+                        desc: 'របៀបភ្ជាប់ផេក ផុស Post PE & Auto Reply',
+                        badge: '៥ ជំហាន',
+                        badgeCls: 'bg-indigo-500/12 text-indigo-500',
+                        iconBg: 'bg-indigo-500/12 text-indigo-500',
+                        Icon: BookOpen,
+                        onClick: () => setGuideOpen(true),
+                      },
+                      {
+                        title: 'ដោនឡូតវីដេអូ (FB / TikTok / IG)',
+                        desc: 'ទាញវីដេអូ HD គ្មាន Logo + Copy Caption',
+                        badge: 'HD MP4',
+                        badgeCls: 'bg-[#2563eb] text-white',
+                        iconBg: 'bg-[#2563eb] text-white',
+                        Icon: Download,
+                        onClick: () => setDownloaderOpen(true),
+                      },
+                    ].map((row) => (
+                      <button
+                        key={row.title}
+                        type="button"
+                        onClick={row.onClick}
+                        className="group flex w-full items-center gap-3 py-3 text-left transition hover:opacity-90 first:pt-1 last:pb-1"
+                      >
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${row.iconBg}`}>
+                          <row.Icon className="h-4.5 w-4.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[13px] font-bold text-slate-900 dark:text-white">
+                              {row.title}
+                            </span>
+                            <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${row.badgeCls}`}>
+                              {row.badge}
+                            </span>
+                          </div>
+                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {row.desc}
+                          </p>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          លុបផុសផ្សព្វផ្សាយចាស់ៗចេញពីផេកបានលឿន
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-rose-500" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => requirePaidAccess('ឆ្លើយតប Comment ស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/85 p-3.5 text-left transition hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                        <MessageCircleReply className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold">ឆ្លើយតប Comment ស្វ័យប្រវត្តិ</span>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
-                            {activeRuleCount} កំពុងបើក
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          ឆ្លើយតប Comment និងផ្ញើសារតាមពាក្យគន្លឹះអូតូ
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!user) {
-                          setAuthModalOpen(true);
-                          return;
-                        }
-                        setHistoryOpen(true);
-                      }}
-                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/85 p-3.5 text-left transition hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
-                        <History className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold">ប្រវត្តិផុស (Post History)</span>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-500">
-                            Facebook
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          មើលផុសទាំងអស់ដែលបានផុស ឬកំណត់ម៉ោងទុក
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setGuideOpen(true)}
-                      className="group flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/85 p-3.5 text-left transition hover:border-indigo-500/50 dark:border-slate-400/15 dark:bg-[#11192d]/80"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
-                        <BookOpen className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold">ណែនាំរបៀបប្រើ (User Guide)</span>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-500">
-                            ៥ ជំហាន
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          របៀបភ្ជាប់ផេក ផុស Post PE និង Auto Reply Comment
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setDownloaderOpen(true)}
-                      className="group flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/[0.05] p-3.5 text-left transition hover:border-blue-500 dark:bg-blue-500/10"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white">
-                        <Download className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold">ដោនឡូតវីដេអូ (FB / TikTok / IG)</span>
-                          <span className="shrink-0 whitespace-nowrap rounded-full bg-[#2563eb] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                            HD MP4
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          ទាញវីដេអូគ្មាន Logo + មានសម្លេង + Copy Caption
-                        </p>
-                      </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
-                    </button>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-500" />
+                      </button>
+                    ))}
                   </div>
                 </div>
               </section>
