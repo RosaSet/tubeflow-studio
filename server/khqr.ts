@@ -76,7 +76,7 @@ export async function generateDynamicBakongKhqr(params: {
     margin: 2,
     errorCorrectionLevel: 'M',
     color: {
-      dark: '#000000',
+      dark: '#1446b8',
       light: '#ffffff',
     },
   });
