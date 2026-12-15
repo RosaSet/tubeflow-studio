@@ -416,7 +416,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 type="button"
                 onClick={onOpenCmd}
                 title="Search Tools (Ctrl+K)"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-indigo-500/40 hover:text-slate-900 dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:text-white"
+                className="hidden items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-indigo-500/40 hover:text-slate-900 sm:inline-flex dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:text-white"
               >
                 <Search className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">ស្វែងរកមុខងារ...</span>
@@ -428,7 +428,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               <button
                 type="button"
                 onClick={onQuickCreate}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-400 dark:hover:text-white"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-2.5 text-xs font-bold text-white transition hover:bg-indigo-600 sm:px-3.5 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-400 dark:hover:text-white"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span className="hidden sm:inline">ផុសរហ័ស</span>
@@ -568,7 +568,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
       {/* ============ MOBILE-ONLY BOTTOM TAB BAR (App-like UI on phones) ============ */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 bg-white/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(2,6,23,0.12)] backdrop-blur-2xl lg:hidden dark:border-slate-400/15 dark:bg-[#080d1a]/92"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 bg-white/95 px-2 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(2,6,23,0.12)] backdrop-blur-2xl lg:hidden dark:border-slate-400/15 dark:bg-[#080d1a]/95"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-end">
           <MobileTab
@@ -591,7 +591,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="relative -mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-[0_8px_24px_rgba(37,99,235,0.48)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
+              className="relative -mt-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-[0_8px_22px_rgba(37,99,235,0.45)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
             >
               <Layers className="h-6 w-6" />
               {isLocked && (

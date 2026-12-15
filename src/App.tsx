@@ -1105,8 +1105,8 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Right: Clean Divided Automation & Utilities List */}
-                <div className="flex flex-col rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-5 dark:border-white/[0.07] dark:bg-[#0d121f]">
+                {/* Right: Clean Divided Automation & Utilities List (Desktop only — Mobile already has top grid) */}
+                <div className="hidden flex-col rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 lg:flex xl:col-span-5 dark:border-white/[0.07] dark:bg-[#0d121f]">
                   <div className="mb-3">
                     <h2 className="font-display text-base font-extrabold tracking-tight sm:text-lg">
                       ស្វ័យប្រវត្តិកម្ម និងឧបករណ៍ជំនួយ
