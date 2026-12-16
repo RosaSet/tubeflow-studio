@@ -13,15 +13,20 @@ export const PricingView: React.FC<PricingViewProps> = ({ user, onSelectPlan }) 
   return (
     <div className="animate-fade-up space-y-6">
       <div className="text-center">
-        <span className="inline-block rounded-full border border-blue-500/25 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-500 dark:text-blue-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1877F2]/25 bg-[#1877F2]/10 px-3.5 py-1 text-xs font-bold text-[#1877F2] dark:text-blue-300">
           តម្លៃសមរម្យ • បើកមុខងារតាមកញ្ចប់
         </span>
-        <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <h1 className="font-display mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           ជ្រើសរើសកញ្ចប់សេវាកម្ម TubeFlow
         </h1>
-        <p className="mx-auto mt-1 max-w-lg text-xs text-slate-500 sm:text-sm dark:text-slate-400">
+        <p className="mx-auto mt-1.5 max-w-lg text-xs text-slate-500 sm:text-sm dark:text-slate-400">
           Standard ($3/ខែ) • Advance ($4/ខែ) • Professional ($5/ខែ) — បើកសិទ្ធិប្រើប្រាស់មុខងារតាមកញ្ចប់ភ្លាមៗ
         </p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="rounded-full bg-slate-100 px-3 py-1 dark:bg-white/5">✓ Meta Official API</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 dark:bg-white/5">✓ ទូទាត់ Bakong KHQR ភ្លាមៗ</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 dark:bg-white/5">✓ ជំនួយបច្ចេកទេស ២៤/៧</span>
+        </div>
       </div>
 
       <PlanTierCards user={user} onSelectPlan={onSelectPlan} />
@@ -41,10 +46,12 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNotify }) => {
   return (
     <div className="animate-fade-up space-y-6">
       <div>
-        <span className="inline-block rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-500 dark:text-indigo-300">
+        <span className="inline-block rounded-full border border-[#1877F2]/25 bg-[#1877F2]/10 px-3 py-1 text-xs font-bold text-[#1877F2] dark:text-blue-300">
           ជំនួយបច្ចេកទេស 24/7
         </span>
-        <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight">ទំនាក់ទំនងក្រុមការងារ</h1>
+        <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          ទំនាក់ទំនងក្រុមការងារ
+        </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           មានសំណួរអំពីការភ្ជាប់ផេក ការផុស Post PE ឬកញ្ចប់សេវាកម្ម? ផ្ញើសារមកពួកយើងបានគ្រប់ពេល។
         </p>
@@ -97,7 +104,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNotify }) => {
           </div>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#e11d48] px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1877F2] px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-[#166fe5]"
           >
             <Send className="h-4 w-4" />
             <span>ផ្ញើសារឥឡូវ</span>
