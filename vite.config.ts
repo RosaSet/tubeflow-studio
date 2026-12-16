@@ -1463,10 +1463,12 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
 
           // Stage 2.4: Optional RapidAPI All-in-One Social Downloader fallback (FB /share/p/, TikTok, IG)
           const rapidApiKey = (process.env.RAPIDAPI_KEY || '').trim();
+          let rapidApiNote = '';
           if (rapidApiKey) {
             const rapidHost = (process.env.RAPIDAPI_HOST || 'social-download-all-in-one.p.rapidapi.com').trim();
             const rapidEndpoint = (process.env.RAPIDAPI_URL || `https://${rapidHost}/v1/social/autolink`).trim();
             try {
+              const targetForRapid = cleanInputUrl;
               const rApi = await fetch(rapidEndpoint, {
                 method: 'POST',
                 headers: {
@@ -1474,19 +1476,38 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   'x-rapidapi-key': rapidApiKey,
                   'x-rapidapi-host': rapidHost,
                 },
-                body: JSON.stringify({ url: cleanInputUrl }),
+                body: JSON.stringify({ url: targetForRapid }),
                 signal: AbortSignal.timeout(12000),
               });
-              const rData = (await rApi.json()) as {
+              const rText = await rApi.text();
+              let rData: Record<string, unknown> = {};
+              try {
+                rData = JSON.parse(rText) as Record<string, unknown>;
+              } catch {
+                console.log('[TubeFlow RapidAPI] Non-JSON:', rApi.status, rText.slice(0, 180));
+              }
+              const nested = (rData.data && typeof rData.data === 'object' ? rData.data : rData) as {
                 title?: string;
                 thumbnail?: string;
+                message?: string;
+                error?: unknown;
+                hd?: string;
+                sd?: string;
+                video_url?: string;
+                url?: string;
                 medias?: { url?: string; quality?: string; type?: string; extension?: string }[];
               };
+              const mediaList = Array.isArray(nested.medias) ? nested.medias : [];
+              const videoCandidates = mediaList.filter(
+                (m) => m.url && m.type !== 'audio' && m.extension !== 'mp3' && m.type !== 'image'
+              );
               const bestVid =
-                rData.medias?.find((m) => m.type === 'video' && /hd|720|1080/i.test(m.quality || '')) ||
-                rData.medias?.find((m) => m.type === 'video' || m.extension === 'mp4');
-              if (bestVid?.url) {
-                const cap = (rData.title || og?.description || '').trim();
+                videoCandidates.find((m) => /hd|720|1080|no_watermark|nowatermark/i.test(m.quality || '')) ||
+                videoCandidates.find((m) => m.type === 'video' || m.extension === 'mp4') ||
+                videoCandidates[0];
+              const directVidUrl = bestVid?.url || nested.hd || nested.video_url || nested.sd || '';
+              if (directVidUrl && /^https?:\/\//i.test(directVidUrl)) {
+                const cap = (nested.title || og?.description || '').trim();
                 return sendJson(res, 200, {
                   ok: true,
                   mediaKind: 'video',
@@ -1494,12 +1515,15 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   description: cap,
                   caption: cap,
                   platform: isTikTok ? 'TikTok' : igMatch ? 'Instagram' : 'Facebook',
-                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(bestVid.url)}`,
-                  thumbProxyUrl: rData.thumbnail ? `/api/proxy-media?url=${encodeURIComponent(rData.thumbnail)}` : '',
+                  streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(directVidUrl)}`,
+                  thumbProxyUrl: nested.thumbnail ? `/api/proxy-media?url=${encodeURIComponent(nested.thumbnail)}` : '',
                 });
               }
-            } catch {
-              // continue to photo fallback / error
+              rapidApiNote = String(nested.message || rData.message || `RapidAPI ${rApi.status}`);
+              console.log('[TubeFlow RapidAPI] No video returned:', rApi.status, rapidApiNote, rText.slice(0, 220));
+            } catch (err) {
+              rapidApiNote = err instanceof Error ? err.message : 'RapidAPI error';
+              console.log('[TubeFlow RapidAPI] Error:', rapidApiNote);
             }
           }
 
@@ -1528,8 +1552,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           if (isFacebookLink && isFbLoginOr404) {
             return sendJson(res, 422, {
               ok: false,
-              error:
-                'Facebook ទាមទារ Login សម្រាប់លីង /share/p/ នេះ (ឬជាលីងឯកជន) — សូមប្រើលីង /reel/ , /share/v/ , /watch/?v= ឬចុច Upload MP4 ផ្ទាល់!',
+              error: `Facebook ទាមទារ Login សម្រាប់លីង /share/p/ នេះ (ឬជាលីងឯកជន) — សូមប្រើលីង /reel/ , /share/v/ , /watch/?v= ឬចុច Upload MP4 ផ្ទាល់!${rapidApiNote ? ` [RapidAPI: ${rapidApiNote}]` : ''}`,
             });
           }
 
