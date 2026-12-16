@@ -4,6 +4,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ClipboardPaste,
   Facebook,
   Film,
   Image as ImageIcon,
@@ -733,25 +734,61 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 {card1 && (
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
-                      <input
-                        type="text"
-                        value={card1.videoUrl}
-                        onChange={(e) => updateCard(card1.id, { videoUrl: e.target.value })}
-                        onPaste={(e) => {
-                          const pasted = e.clipboardData.getData('text');
-                          if (/^https?:\/\//i.test(pasted.trim())) {
-                            setTimeout(() => processVideoLink(card1.id, pasted.trim()), 50);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            processVideoLink(card1.id, card1.videoUrl);
-                          }
-                        }}
-                        placeholder="បិទភ្ជាប់លីង Facebook / YouTube / TikTok / IG / MP4..."
-                        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs outline-none transition focus:border-[#1877F2] focus:ring-2 focus:ring-[#1877F2]/15 dark:border-slate-400/15 dark:bg-[#111829]"
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          type="text"
+                          value={card1.videoUrl}
+                          onChange={(e) => updateCard(card1.id, { videoUrl: e.target.value })}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData.getData('text');
+                            if (/^https?:\/\//i.test(pasted.trim())) {
+                              setTimeout(() => processVideoLink(card1.id, pasted.trim()), 50);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              processVideoLink(card1.id, card1.videoUrl);
+                            }
+                          }}
+                          placeholder="បិទភ្ជាប់លីង Facebook / YouTube / TikTok / IG / MP4..."
+                          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-20 pl-3.5 text-xs shadow-2xs outline-none transition focus:border-[#1877F2] focus:ring-2 focus:ring-[#1877F2]/15 dark:border-slate-400/15 dark:bg-[#111829]"
+                        />
+                        <div className="absolute right-1.5 flex items-center gap-1">
+                          {card1.videoUrl && (
+                            <button
+                              type="button"
+                              title="សម្អាតលីង"
+                              onClick={() => updateCard(card1.id, { videoUrl: '' })}
+                              className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const text = (await navigator.clipboard.readText()).trim();
+                                if (!text) {
+                                  onNotify('មិនមានលីងនៅក្នុង Clipboard ទេ សូម Copy លីងជាមុនសិន!');
+                                  return;
+                                }
+                                updateCard(card1.id, { videoUrl: text });
+                                if (/^https?:\/\//i.test(text)) {
+                                  processVideoLink(card1.id, text);
+                                }
+                              } catch {
+                                onNotify('Browser មិនអនុញ្ញាតឱ្យអាន Clipboard ទេ — សូមចុច Paste ក្នុងប្រអប់លីងផ្ទាល់!');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-bold text-slate-700 transition hover:bg-[#1877F2] hover:text-white dark:bg-white/10 dark:text-slate-200"
+                          >
+                            <ClipboardPaste className="h-3 w-3" />
+                            <span>Paste</span>
+                          </button>
+                        </div>
+                      </div>
                       <button
                         type="button"
                         disabled={card1.processing || !card1.videoUrl.trim()}
