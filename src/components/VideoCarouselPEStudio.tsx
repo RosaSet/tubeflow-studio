@@ -4,23 +4,16 @@ import {
   Camera,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Facebook,
   Film,
-  Globe,
   Image as ImageIcon,
   Layers,
   Loader2,
-  Play,
   Plus,
   Send,
   Sparkles,
   Trash2,
   Upload,
-  UserPlus,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import type { FacebookConnection } from '../types';
@@ -123,8 +116,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [publishStepText, setPublishStepText] = useState('');
   const [publishError, setPublishError] = useState('');
   const [publishedLinks, setPublishedLinks] = useState<{ pageName: string; postUrl: string; method: string }[]>([]);
-  const [activeCardIdx, setActiveCardIdx] = useState(0);
-  const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
   const [protectLink, setProtectLink] = useState(true);
   const [savedImages, setSavedImages] = useState<{ id: string; dataUrl: string; label: string }[]>([]);
@@ -163,7 +154,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   ]);
 
   const [showAdvancedCard, setShowAdvancedCard] = useState(false);
-  const previewTrackRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
 
   useEffect(() => {
@@ -208,7 +198,8 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
 
   if (!open) return null;
 
-  const activeCard = cards[activeCardIdx] ?? cards[0];
+  const card1 = cards[0];
+  const card2 = cards[1];
 
   const updateCard = (id: number, patch: Partial<CarouselCardItem>) => {
     setCards((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
@@ -421,7 +412,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
     const card1 = cards[0];
     if (!card1 || card1.mediaKind === 'none') {
       onNotify('Please add or process a video on Card 1 first!');
-      setActiveCardIdx(0);
       return;
     }
 
@@ -507,7 +497,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       gradient: CARD_GRADIENTS[cards.length % CARD_GRADIENTS.length],
     };
     setCards((prev) => [...prev, nextCard]);
-    setActiveCardIdx(cards.length);
   };
 
   const removeCard = (idx: number) => {
@@ -516,19 +505,12 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
       return;
     }
     setCards((prev) => prev.filter((_, i) => i !== idx));
-    setActiveCardIdx((prev) => Math.max(0, Math.min(prev, cards.length - 2)));
   };
 
   const togglePage = (name: string) => {
     setSelectedPages((prev) =>
       prev.includes(name) ? prev.filter((p) => p !== name) : [...prev, name]
     );
-  };
-
-  const scrollPreview = (dir: 'left' | 'right') => {
-    const el = previewTrackRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir === 'right' ? 240 : -240, behavior: 'smooth' });
   };
 
   const handlePublish = async (e: React.FormEvent) => {
@@ -671,8 +653,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
     }
   };
 
-  const displayPageName = selectedPages[0] || fbPages[0]?.name || 'Your Page';
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/80 p-0 backdrop-blur-md sm:items-center sm:p-5"
@@ -680,7 +660,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up flex h-[95dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="animate-fade-up flex h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
         {/* Mobile Drag Handle Pill */}
         <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
           <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
@@ -715,48 +695,493 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           </button>
         </div>
 
-        {/* Mobile-only Edit / Preview Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 border-b border-slate-900/10 bg-slate-50 p-2 lg:hidden dark:border-slate-400/15 dark:bg-[#090d18]">
-          <button
-            type="button"
-            onClick={() => setMobilePane('edit')}
-            className={`rounded-xl py-2 text-xs font-bold transition ${
-              mobilePane === 'edit'
-                ? 'bg-[#1877F2] text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            កែសម្រួល Post PE
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobilePane('preview')}
-            className={`rounded-xl py-2 text-xs font-bold transition ${
-              mobilePane === 'preview'
-                ? 'bg-[#1877F2] text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            មើលគំរូផុសជាក់ស្ដែង
-          </button>
-        </div>
-
-        {/* Body: Split Builder (Left) + Live Facebook Post PE Preview (Right) */}
+        {/* Single-Column Sleek Studio Form */}
         <form
           onSubmit={handlePublish}
-          className="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[1.15fr_1fr]"
+          className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
         >
-          {/* LEFT: Builder Controls */}
-          <div
-            className={`space-y-5 border-b border-slate-900/10 p-4 sm:p-6 lg:block lg:border-r lg:border-b-0 dark:border-slate-400/15 ${
-              mobilePane === 'edit' ? 'block' : 'hidden'
-            }`}
-          >
-            {/* Step 1: Connect Facebook -> Select Target Pages */}
+            {/* 1. Unified Card 1 (Video) + Card 2 (Image) Section */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  ១. វីដេអូ & រូបភាព (Card 1 + Card 2)
+                </span>
+                <button
+                  type="button"
+                  onClick={addCard}
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-600/10 px-3 py-1 text-[11px] font-semibold text-blue-600 transition hover:bg-blue-600 hover:text-white dark:text-blue-300"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>បន្ថែមកាត ({cards.length}/10)</span>
+                </button>
+              </div>
+
+              <div className="space-y-4 rounded-2xl border border-slate-900/10 bg-slate-50/80 p-4 dark:border-slate-400/15 dark:bg-[#0a101f]">
+                {/* CARD 1: VIDEO */}
+                {card1 && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2] px-2 py-0.5 text-[11px] font-bold text-white">
+                          <Film className="h-3 w-3" />
+                          Card 1 (វីដេអូ)
+                        </span>
+                        {card1.statusText && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                              card1.processing
+                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            {card1.statusText}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Video Link Input + Process Button + Upload */}
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
+                      <input
+                        type="text"
+                        value={card1.videoUrl}
+                        onChange={(e) => updateCard(card1.id, { videoUrl: e.target.value })}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData.getData('text');
+                          if (/^https?:\/\//i.test(pasted.trim())) {
+                            setTimeout(() => processVideoLink(card1.id, pasted.trim()), 50);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            processVideoLink(card1.id, card1.videoUrl);
+                          }
+                        }}
+                        placeholder="បិទភ្ជាប់លីង Facebook / YouTube / TikTok / IG / MP4..."
+                        className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                      />
+                      <button
+                        type="button"
+                        disabled={card1.processing || !card1.videoUrl.trim()}
+                        onClick={() => processVideoLink(card1.id, card1.videoUrl)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
+                      >
+                        {card1.processing ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5" />
+                        )}
+                        <span>ទាញវីដេអូ</span>
+                      </button>
+                      <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-900/15 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-500/40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>Upload</span>
+                        <input
+                          type="file"
+                          accept="video/*,image/*"
+                          className="hidden"
+                          onChange={(e) => handleMediaUpload(card1.id, e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+
+                    {/* Card 1 Processing Bar */}
+                    {card1.processing && (
+                      <div className="space-y-1.5 rounded-xl border border-blue-500/25 bg-blue-500/10 p-2.5">
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-blue-600 dark:text-blue-300">
+                          <span className="flex items-center gap-1.5">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            {card1.statusText}
+                          </span>
+                          <span className="font-mono">{card1.progress}%</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-500/20">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-300"
+                            style={{ width: `${card1.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Card 1 Error */}
+                    {card1.errorText && !card1.processing && (
+                      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11.5px] font-medium text-rose-600 dark:text-rose-300">
+                        {card1.errorText}
+                      </div>
+                    )}
+
+                    {/* Compact Card 1 Video Preview (also auto-captures Card 2 image frame) */}
+                    {card1.mediaKind !== 'none' && !card1.processing && (
+                      <div className="overflow-hidden rounded-xl border border-slate-900/10 bg-black/90 dark:border-white/10">
+                        {card1.mediaKind === 'video' && card1.previewSrc ? (
+                          <video
+                            ref={(el) => {
+                              videoRefs.current[card1.id] = el;
+                            }}
+                            src={card1.previewSrc}
+                            poster={card1.posterSrc || undefined}
+                            controls
+                            muted
+                            playsInline
+                            crossOrigin="anonymous"
+                            onLoadedData={(e) => {
+                              const v = e.currentTarget;
+                              if (v.videoWidth <= 0 || v.videoHeight <= 0) return;
+                              setCards((prev) => {
+                                const c2 = prev[1];
+                                if (!c2 || (c2.mediaKind === 'image' && c2.mediaDataUrl)) return prev;
+                                if (c2.mediaKind !== 'none' && !c2.statusText.includes('Auto Image')) return prev;
+                                try {
+                                  const canvas = document.createElement('canvas');
+                                  canvas.width = v.videoWidth;
+                                  canvas.height = v.videoHeight;
+                                  const ctx = canvas.getContext('2d');
+                                  if (!ctx) return prev;
+                                  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+                                  const frameDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                                  return prev.map((item, i) =>
+                                    i === 1
+                                      ? {
+                                          ...item,
+                                          mediaKind: 'image',
+                                          previewSrc: frameDataUrl,
+                                          mediaDataUrl: frameDataUrl,
+                                          videoUrl: 'Auto Image from Card 1',
+                                          statusText: 'Auto Image from Card 1',
+                                          errorText: '',
+                                          processing: false,
+                                          progress: 100,
+                                        }
+                                      : item
+                                  );
+                                } catch {
+                                  return prev;
+                                }
+                              });
+                            }}
+                            className="max-h-44 w-full object-contain"
+                          />
+                        ) : card1.mediaKind === 'image' && card1.previewSrc ? (
+                          <img src={card1.previewSrc} alt="Card 1" className="max-h-44 w-full object-contain" />
+                        ) : (
+                          <div className="flex items-center justify-between px-3 py-2.5 text-xs text-white/90">
+                            <span>វីដេអូ Card 1 រួចរាល់ ({card1.embedPlatform || 'Link'})</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* CARD 2: IMAGE (Together with Card 1) */}
+                {card2 && (
+                  <div className="space-y-3 border-t border-slate-900/10 pt-3.5 dark:border-white/10">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                          <ImageIcon className="h-3 w-3" />
+                          Card 2 (រូបភាព)
+                        </span>
+                        {card2.statusText && (
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            {card2.statusText}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => takeFromCard1Video(card2.id, true)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#2563eb] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1d4ed8]"
+                        >
+                          <Camera className="h-3 w-3" />
+                          <span>ចាប់រូបភាពពី Card 1</span>
+                        </button>
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/15 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-blue-500/40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                          <Upload className="h-3 w-3" />
+                          <span>Upload រូបភាព</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleMediaUpload(card2.id, e.target.files?.[0])}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Side-by-side Card 2 Current Image + Saved Images Picker */}
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                      <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-900/10 bg-white dark:border-white/10 dark:bg-[#111829]">
+                        {card2.mediaKind !== 'none' && card2.previewSrc ? (
+                          <img
+                            src={card2.previewSrc}
+                            alt="Card 2"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="px-2 text-center text-[10px] font-medium text-slate-400">
+                            រូបភាពពី Card 1 ឬ Upload
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        {savedImages.length > 0 ? (
+                          <>
+                            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-300">
+                              🖼️ រូបភាពដែលបានដាក់រួច ({savedImages.length}) — ចុចជ្រើសប្រើ៖
+                            </div>
+                            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                              {savedImages.map((img) => {
+                                const isUsed = card2.previewSrc === img.dataUrl || card2.mediaDataUrl === img.dataUrl;
+                                return (
+                                  <div key={img.id} className="relative shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        updateCard(card2.id, {
+                                          mediaKind: 'image',
+                                          previewSrc: img.dataUrl,
+                                          mediaDataUrl: img.dataUrl,
+                                          videoUrl: img.label || 'Saved Image',
+                                          statusText: 'រូបភាពដែលបានរក្សាទុក',
+                                          errorText: '',
+                                          processing: false,
+                                          progress: 100,
+                                        });
+                                        onNotify(`បានជ្រើសរូបភាព "${img.label}" ដាក់លើ Card #2`);
+                                      }}
+                                      className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition ${
+                                        isUsed
+                                          ? 'border-[#2563eb] ring-2 ring-[#2563eb]/40'
+                                          : 'border-transparent hover:border-blue-400'
+                                      }`}
+                                    >
+                                      <img src={img.dataUrl} alt={img.label} className="h-full w-full object-cover" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="លុបរូបភាពនេះ"
+                                      onClick={() => {
+                                        setSavedImages((prev) => prev.filter((x) => x.id !== img.id));
+                                        try {
+                                          const tok = getAuthSessionToken();
+                                          if (tok) {
+                                            fetch(`/api/user/card-images?id=${encodeURIComponent(img.id)}`, {
+                                              method: 'DELETE',
+                                              headers: { Authorization: `Bearer ${tok}` },
+                                            }).catch(() => {});
+                                          }
+                                        } catch {
+                                          // ignore
+                                        }
+                                      }}
+                                      className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                            ពេលអ្នកដាក់លីងវីដេអូ ឬ Upload វីដេអូនៅ Card 1 រូបភាពនឹងទាញចេញដោយស្វ័យប្រវត្តិ ឬអ្នកអាច Upload រូបភាពផ្ទាល់ទុកជ្រើសប្រើពេលក្រោយ។
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Extra Cards (Card 3+) if user clicked + បន្ថែមកាត */}
+                {cards.slice(2).map((extraCard, i) => {
+                  const realIdx = i + 2;
+                  return (
+                    <div
+                      key={extraCard.id}
+                      className="space-y-2.5 border-t border-slate-900/10 pt-3.5 dark:border-white/10"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                          Card #{realIdx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeCard(realIdx)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500 hover:underline"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>លុបកាត</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
+                        <input
+                          type="text"
+                          value={extraCard.videoUrl}
+                          onChange={(e) => updateCard(extraCard.id, { videoUrl: e.target.value })}
+                          placeholder="បិទភ្ជាប់លីងវីដេអូ ឬ Upload..."
+                          className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                        />
+                        <button
+                          type="button"
+                          disabled={extraCard.processing || !extraCard.videoUrl.trim()}
+                          onClick={() => processVideoLink(extraCard.id, extraCard.videoUrl)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>ទាញវីដេអូ</span>
+                        </button>
+                        <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-900/15 bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Upload</span>
+                          <input
+                            type="file"
+                            accept="video/*,image/*"
+                            className="hidden"
+                            onChange={(e) => handleMediaUpload(extraCard.id, e.target.files?.[0])}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Optional Collapsible Headline & CTA Settings */}
+                <div className="border-t border-slate-900/10 pt-2.5 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedCard((v) => !v)}
+                    className="text-[11px] font-bold text-slate-500 hover:text-[#1877F2] dark:text-slate-400"
+                  >
+                    {showAdvancedCard
+                      ? '▾ លាក់ការកំណត់ Headline & ប៊ូតុង CTA'
+                      : '▸ កែ Headline & ប៊ូតុង Follow (កំណត់អូតូស្រាប់)'}
+                  </button>
+
+                  {showAdvancedCard && card1 && (
+                    <div className="mt-2.5 space-y-2.5">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                            Card 1 Headline
+                          </label>
+                          <input
+                            type="text"
+                            value={card1.headline}
+                            onChange={(e) => updateCard(card1.id, { headline: e.target.value })}
+                            placeholder="Follow our page for more daily stories."
+                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                          />
+                        </div>
+                        {card2 && (
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                              Card 2 Headline
+                            </label>
+                            <input
+                              type="text"
+                              value={card2.headline}
+                              onChange={(e) => updateCard(card2.id, { headline: e.target.value })}
+                              placeholder="Share & follow for part 2 tonight."
+                              className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                            CTA Button
+                          </label>
+                          <select
+                            value={card1.ctaType}
+                            onChange={(e) => {
+                              const val = e.target.value as CarouselCardItem['ctaType'];
+                              updateCard(card1.id, { ctaType: val });
+                              if (card2) updateCard(card2.id, { ctaType: val });
+                            }}
+                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs font-semibold outline-none dark:border-slate-400/15 dark:bg-[#111829]"
+                          >
+                            {CTA_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                            Page / Destination URL
+                          </label>
+                          <input
+                            type="text"
+                            value={card1.linkUrl}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              updateCard(card1.id, { linkUrl: val });
+                              if (card2) updateCard(card2.id, { linkUrl: val });
+                            }}
+                            placeholder="https://facebook.com/..."
+                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Main Post Caption */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="pe-caption"
+                    className="block text-xs font-bold text-slate-500"
+                  >
+                    ២. ខ្លឹមសារផុស (Caption)
+                  </label>
+                  {captionAutoFilled && (
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-500">
+                      បានទាញអូតូពីវីដេអូ
+                    </span>
+                  )}
+                </div>
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-500 select-none dark:text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={autoCaptionEnabled}
+                    onChange={(e) => setAutoCaptionEnabled(e.target.checked)}
+                    className="accent-indigo-500"
+                  />
+                  <span>ទាញ Caption ស្វ័យប្រវត្តិ</span>
+                </label>
+              </div>
+              <textarea
+                id="pe-caption"
+                rows={3}
+                value={caption}
+                onChange={(e) => {
+                  setCaption(e.target.value);
+                  setCaptionAutoFilled(false);
+                }}
+                placeholder="សរសេរ ឬទាញខ្លឹមសារផុស (Caption) ដោយស្វ័យប្រវត្តិពីលីង..."
+                className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+              />
+            </div>
+
+            {/* 3. Connected Facebook Pages (Moved to Bottom) */}
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="block text-xs font-bold text-slate-500">
-                  ១. ភ្ជាប់ Facebook និងជ្រើសរើសផេក
+                  ៣. ភ្ជាប់ Facebook និងជ្រើសរើសផេក
                 </label>
                 {fbConnection && (
                   <div className="flex items-center gap-2">
@@ -871,344 +1296,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       );
                     })}
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* Main Post Caption */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="pe-caption"
-                    className="block text-xs font-bold text-slate-500"
-                  >
-                    ២. ខ្លឹមសារផុស (Caption)
-                  </label>
-                  {captionAutoFilled && (
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-500">
-                      បានទាញអូតូពីវីដេអូ
-                    </span>
-                  )}
-                </div>
-                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-500 select-none dark:text-slate-400">
-                  <input
-                    type="checkbox"
-                    checked={autoCaptionEnabled}
-                    onChange={(e) => setAutoCaptionEnabled(e.target.checked)}
-                    className="accent-indigo-500"
-                  />
-                  <span>ទាញ Caption ស្វ័យប្រវត្តិ</span>
-                </label>
-              </div>
-              <textarea
-                id="pe-caption"
-                rows={3}
-                value={caption}
-                onChange={(e) => {
-                  setCaption(e.target.value);
-                  setCaptionAutoFilled(false);
-                }}
-                placeholder="សរសេរ ឬទាញខ្លឹមសារផុស (Caption) ដោយស្វ័យប្រវត្តិពីលីង..."
-                className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#090d19]"
-              />
-            </div>
-
-            {/* Carousel Cards Tabs + Editor */}
-            <div>
-              <div className="mb-2.5 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">
-                  ៣. កាត Carousel ({cards.length}/10)
-                </span>
-                <button
-                  type="button"
-                  onClick={addCard}
-                  className="inline-flex items-center gap-1 rounded-full bg-blue-600/12 px-3 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-600 hover:text-white dark:text-blue-300"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>បន្ថែមកាត</span>
-                </button>
-              </div>
-
-              {/* Card Selector Pills */}
-              <div className="mb-3 flex flex-wrap gap-1.5">
-                {cards.map((c, idx) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setActiveCardIdx(idx)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                      activeCardIdx === idx
-                        ? 'border-blue-600 bg-[#2563eb] text-white shadow-sm'
-                        : 'border-slate-900/10 bg-slate-100 text-slate-600 hover:border-blue-500/40 dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-300'
-                    }`}
-                  >
-                    {c.processing ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : c.mediaKind === 'image' ? (
-                      <ImageIcon className="h-3.5 w-3.5" />
-                    ) : (
-                      <Film className="h-3.5 w-3.5" />
-                    )}
-                    <span>
-                      Card {idx + 1} ({idx === 0 ? 'វីដេអូ' : 'រូបភាព'})
-                    </span>
-                    {c.mediaKind !== 'none' && !c.processing && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* Active Card Editor Box */}
-              {activeCard && (
-                <div className="space-y-3 rounded-2xl border border-slate-900/10 bg-slate-50 p-4 dark:border-slate-400/15 dark:bg-[#0a101f]">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
-                        កែសម្រួល Card #{activeCardIdx + 1}
-                      </span>
-                      {activeCard.statusText && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
-                            activeCard.processing
-                              ? 'bg-amber-500/15 text-amber-500'
-                              : 'bg-emerald-500/15 text-emerald-500'
-                          }`}
-                        >
-                          {activeCard.statusText}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeCard(activeCardIdx)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500 hover:underline"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>លុបកាត</span>
-                    </button>
-                  </div>
-
-                  {/* Special Quick Source Bar for Card 2+ (Image Card: Capture from Card 1 Video OR Upload Image) */}
-                  {activeCardIdx >= 1 && (
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-2.5">
-                      <span className="text-[11px] font-bold text-blue-600 dark:text-blue-300">
-                        រូបភាព Card #{activeCardIdx + 1}:
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => takeFromCard1Video(activeCard.id, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#2563eb] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1d4ed8]"
-                      >
-                        <Camera className="h-3 w-3" />
-                        <span>ចាប់រូបភាពពី Card 1</span>
-                      </button>
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/15 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-blue-500/40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
-                        <Upload className="h-3 w-3" />
-                        <span>Upload រូបភាព</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handleMediaUpload(activeCard.id, e.target.files?.[0])}
-                        />
-                      </label>
-                    </div>
-                  )}
-
-                  {/* Saved Card 2 Image Library (persists across refresh & devices) */}
-                  {activeCardIdx >= 1 && savedImages.length > 0 && (
-                    <div className="space-y-1.5 rounded-xl border border-slate-900/10 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#111829]">
-                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-300">
-                        🖼️ រូបភាពដែលបាន Upload រក្សាទុក ({savedImages.length}) — ចុចជ្រើសប្រើ៖
-                      </div>
-                      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-                        {savedImages.map((img) => {
-                          const isUsed = activeCard.previewSrc === img.dataUrl || activeCard.mediaDataUrl === img.dataUrl;
-                          return (
-                            <div key={img.id} className="relative shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  updateCard(activeCard.id, {
-                                    mediaKind: 'image',
-                                    previewSrc: img.dataUrl,
-                                    mediaDataUrl: img.dataUrl,
-                                    videoUrl: img.label || 'Saved Image',
-                                    statusText: 'រូបភាពដែលបានរក្សាទុក',
-                                    errorText: '',
-                                    processing: false,
-                                    progress: 100,
-                                  });
-                                  onNotify(`បានជ្រើសរូបភាព "${img.label}" ដាក់លើ Card #${activeCardIdx + 1}`);
-                                }}
-                                className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition ${
-                                  isUsed ? 'border-[#2563eb] ring-2 ring-[#2563eb]/40' : 'border-transparent hover:border-blue-400'
-                                }`}
-                              >
-                                <img src={img.dataUrl} alt={img.label} className="h-full w-full object-cover" />
-                              </button>
-                              <button
-                                type="button"
-                                title="លុបរូបភាពនេះ"
-                                onClick={() => {
-                                  setSavedImages((prev) => prev.filter((x) => x.id !== img.id));
-                                  try {
-                                    const tok = getAuthSessionToken();
-                                    if (tok) {
-                                      fetch(`/api/user/card-images?id=${encodeURIComponent(img.id)}`, {
-                                        method: 'DELETE',
-                                        headers: { Authorization: `Bearer ${tok}` },
-                                      }).catch(() => {});
-                                    }
-                                  } catch {
-                                    // ignore
-                                  }
-                                }}
-                                className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Video Link Input + Process Button + Upload Video/Photo */}
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
-                    <input
-                      type="text"
-                      value={activeCard.videoUrl}
-                      onChange={(e) => updateCard(activeCard.id, { videoUrl: e.target.value })}
-                      onPaste={(e) => {
-                        const pasted = e.clipboardData.getData('text');
-                        if (/^https?:\/\//i.test(pasted.trim())) {
-                          setTimeout(() => processVideoLink(activeCard.id, pasted.trim()), 50);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          processVideoLink(activeCard.id, activeCard.videoUrl);
-                        }
-                      }}
-                      placeholder="បិទភ្ជាប់លីង Facebook / YouTube / TikTok / MP4..."
-                      className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                    />
-                    <button
-                      type="button"
-                      disabled={activeCard.processing || !activeCard.videoUrl.trim()}
-                      onClick={() => processVideoLink(activeCard.id, activeCard.videoUrl)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
-                    >
-                      {activeCard.processing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5" />
-                      )}
-                      <span>ទាញវីដេអូ</span>
-                    </button>
-                    <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-500/20 dark:text-indigo-300">
-                      <Upload className="h-3.5 w-3.5" />
-                      <span>Upload</span>
-                      <input
-                        type="file"
-                        accept="video/*,image/*"
-                        className="hidden"
-                        onChange={(e) => handleMediaUpload(activeCard.id, e.target.files?.[0])}
-                      />
-                    </label>
-                  </div>
-
-                  {/* Processing Progress Bar */}
-                  {activeCard.processing && (
-                    <div className="space-y-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/10 p-3">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
-                        <span className="flex items-center gap-1.5">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          {activeCard.statusText}
-                        </span>
-                        <span className="font-mono">{activeCard.progress}%</span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-500/20">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-300"
-                          style={{ width: `${activeCard.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Inline Error Notice if Link Has No Public Video */}
-                  {activeCard.errorText && !activeCard.processing && (
-                    <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11.5px] font-medium text-rose-600 dark:text-rose-300">
-                      {activeCard.errorText}
-                    </div>
-                  )}
-
-                  {/* Optional Collapsible Headline & CTA Settings */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAdvancedCard((v) => !v)}
-                    className="text-[11px] font-bold text-slate-500 hover:text-[#1877F2] dark:text-slate-400"
-                  >
-                    {showAdvancedCard ? '▾ លាក់ការកំណត់ Headline & ប៊ូតុង CTA' : '▸ កែ Headline & ប៊ូតុង Follow (កំណត់អូតូស្រាប់)'}
-                  </button>
-
-                  {showAdvancedCard && (
-                    <div className="space-y-2.5 pt-1">
-                      <div>
-                        <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                          Card Headline (Bottom Left)
-                        </label>
-                        <input
-                          type="text"
-                          value={activeCard.headline}
-                          onChange={(e) => updateCard(activeCard.id, { headline: e.target.value })}
-                          placeholder="e.g. Follow our page for more videos"
-                          className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                            CTA Button (Bottom Right)
-                          </label>
-                          <select
-                            value={activeCard.ctaType}
-                            onChange={(e) =>
-                              updateCard(activeCard.id, {
-                                ctaType: e.target.value as CarouselCardItem['ctaType'],
-                              })
-                            }
-                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs font-semibold outline-none dark:border-slate-400/15 dark:bg-[#111829]"
-                          >
-                            {CTA_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                            Page / Destination URL
-                          </label>
-                          <input
-                            type="text"
-                            value={activeCard.linkUrl}
-                            onChange={(e) => updateCard(activeCard.id, { linkUrl: e.target.value })}
-                            placeholder="https://facebook.com/..."
-                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
@@ -1415,242 +1502,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 )}
               </button>
             </div>
-          </div>
-
-          {/* RIGHT: Live Facebook Video Carousel (Post PE) Preview */}
-          <div
-            className={`flex-col justify-center bg-slate-100/80 p-4 sm:p-6 lg:flex dark:bg-[#090d18] ${
-              mobilePane === 'preview' ? 'flex' : 'hidden'
-            }`}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                គំរូមើលជាមុន (Live Facebook Post PE)
-              </span>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => scrollPreview('left')}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-400/25 bg-white text-slate-700 hover:bg-slate-200 dark:bg-[#1c1e21] dark:text-slate-200"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollPreview('right')}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-400/25 bg-white text-slate-700 hover:bg-slate-200 dark:bg-[#1c1e21] dark:text-slate-200"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Authentic Facebook Dark Post Card */}
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#242526] text-[#e4e6eb] shadow-2xl">
-              {/* Post Header */}
-              <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2">
-                {(() => {
-                  const activePg = fbPages.find((p) => p.name === displayPageName) || fbPages[0];
-                  const avatarSrc = activePg
-                    ? activePg.pictureUrl ||
-                      `https://graph.facebook.com/v21.0/${activePg.id}/picture?type=normal`
-                    : '';
-                  return avatarSrc ? (
-                    <img
-                      src={avatarSrc}
-                      alt={displayPageName}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-blue-500"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-xs font-bold text-white ring-2 ring-blue-500">
-                      {displayPageName.slice(0, 2).toUpperCase()}
-                    </div>
-                  );
-                })()}
-                <div className="leading-tight">
-                  <div className="text-[13.5px]">
-                    <strong className="font-semibold text-white">{displayPageName}</strong>{' '}
-                    <span className="text-[#b0b3b8]">shared a</span>{' '}
-                    <strong className="font-semibold text-white">Page</strong>.
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#b0b3b8]">
-                    <span>Just now</span>
-                    <span>·</span>
-                    <Globe className="h-3 w-3" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Post Caption */}
-              <div className="px-4 pb-3 text-[13.5px] leading-snug whitespace-pre-line text-[#e4e6eb]">
-                {caption || 'Your carousel post caption will appear here...'}
-              </div>
-
-              {/* Horizontal Swipeable Video Carousel Cards */}
-              <div className="relative px-3 pb-4">
-                <div
-                  ref={previewTrackRef}
-                  className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none]"
-                >
-                  {cards.map((card, idx) => (
-                    <div
-                      key={card.id}
-                      onClick={() => setActiveCardIdx(idx)}
-                      className={`w-[235px] shrink-0 cursor-pointer overflow-hidden rounded-xl border transition ${
-                        activeCardIdx === idx
-                          ? 'border-blue-500/80 ring-1 ring-blue-500/50'
-                          : 'border-white/10'
-                      } bg-[#1c1e21]`}
-                    >
-                      {/* Media Preview Area */}
-                      <div
-                        className={`relative flex h-[230px] items-center justify-center overflow-hidden bg-gradient-to-br ${card.gradient}`}
-                      >
-                        {card.processing ? (
-                          <div className="flex flex-col items-center gap-2.5 px-4 text-center text-white">
-                            <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
-                            <div className="text-xs font-bold">Processing Video...</div>
-                            <div className="h-1.5 w-32 overflow-hidden rounded-full bg-white/15">
-                              <div
-                                className="h-full rounded-full bg-cyan-400 transition-all duration-300"
-                                style={{ width: `${card.progress}%` }}
-                              />
-                            </div>
-                            <span className="text-[10.5px] text-white/70">{card.statusText}</span>
-                          </div>
-                        ) : card.mediaKind === 'video' && card.previewSrc ? (
-                          <video
-                            ref={(el) => {
-                              videoRefs.current[card.id] = el;
-                            }}
-                            src={card.previewSrc}
-                            poster={card.posterSrc || undefined}
-                            muted={card.muted}
-                            loop
-                            autoPlay
-                            playsInline
-                            crossOrigin="anonymous"
-                            onLoadedData={(e) => {
-                              // Auto-capture a real image frame for Card 2 if Card 2 has no custom image yet
-                              if (idx !== 0) return;
-                              const v = e.currentTarget;
-                              if (v.videoWidth <= 0 || v.videoHeight <= 0) return;
-                              setCards((prev) => {
-                                const card2 = prev[1];
-                                if (!card2 || (card2.mediaKind === 'image' && card2.mediaDataUrl)) return prev;
-                                if (card2.mediaKind !== 'none' && !card2.statusText.includes('Auto Image')) return prev;
-                                try {
-                                  const canvas = document.createElement('canvas');
-                                  canvas.width = v.videoWidth;
-                                  canvas.height = v.videoHeight;
-                                  const ctx = canvas.getContext('2d');
-                                  if (!ctx) return prev;
-                                  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-                                  const frameDataUrl = canvas.toDataURL('image/jpeg', 0.9);
-                                  return prev.map((item, i) =>
-                                    i === 1
-                                      ? {
-                                          ...item,
-                                          mediaKind: 'image',
-                                          previewSrc: frameDataUrl,
-                                          mediaDataUrl: frameDataUrl,
-                                          videoUrl: 'Auto Image from Card 1',
-                                          statusText: 'Auto Image from Card 1',
-                                          errorText: '',
-                                          processing: false,
-                                          progress: 100,
-                                        }
-                                      : item
-                                  );
-                                } catch {
-                                  return prev;
-                                }
-                              });
-                            }}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : card.mediaKind === 'image' && card.previewSrc ? (
-                          <>
-                            <img
-                              src={card.previewSrc}
-                              alt={`Card ${idx + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                            {card.embedPlatform === 'YouTube' && (
-                              <span className="absolute flex h-11 w-11 items-center justify-center rounded-full bg-red-600/90 text-white shadow-lg">
-                                <Play className="ml-0.5 h-5 w-5 fill-current" />
-                              </span>
-                            )}
-                          </>
-                        ) : card.mediaKind === 'embed' && card.previewSrc ? (
-                          card.embedPlatform === 'Facebook' ? (
-                            <iframe
-                              src={card.previewSrc}
-                              title={`FB Video Card ${idx + 1}`}
-                              className="h-full w-full border-0 bg-black"
-                              allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
-                              allowFullScreen
-                            />
-                          ) : (
-                            <div className="flex flex-col items-center gap-2 px-4 text-center text-white">
-                              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
-                                <Play className="ml-0.5 h-6 w-6 fill-current" />
-                              </span>
-                              <span className="rounded-full bg-emerald-500/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                                {card.embedPlatform} Video Ready
-                              </span>
-                              <span className="line-clamp-1 max-w-[190px] font-mono text-[10px] text-white/65">
-                                {card.videoUrl}
-                              </span>
-                            </div>
-                          )
-                        ) : (
-                          <div className="flex flex-col items-center gap-2 text-center text-white/75">
-                            <Film className="h-8 w-8 opacity-80" />
-                            <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-medium">
-                              Video Card #{idx + 1}
-                            </span>
-                            <span className="text-[10.5px] text-white/55">
-                              Paste link or upload media
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Mute/Unmute Toggle Button */}
-                        {card.mediaKind === 'video' && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              updateCard(card.id, { muted: !card.muted });
-                            }}
-                            className="absolute right-2.5 bottom-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85"
-                          >
-                            {card.muted ? (
-                              <VolumeX className="h-3.5 w-3.5" />
-                            ) : (
-                              <Volume2 className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Card Footer: Headline + Follow/CTA Button */}
-                      <div className="flex items-center justify-between gap-2 bg-[#242526] px-3 py-2.5">
-                        <div className="line-clamp-2 text-[12px] leading-tight font-semibold text-[#e4e6eb]">
-                          {card.headline || 'Card headline...'}
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#3a3b3c] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#e4e6eb]">
-                          {card.ctaType === 'Follow' && <UserPlus className="h-3 w-3" />}
-                          <span>{card.ctaType}</span>
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
         </form>
       </div>
     </div>
