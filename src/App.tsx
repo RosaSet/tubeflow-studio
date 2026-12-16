@@ -822,75 +822,42 @@ export default function App() {
                 </div>
               </section>
 
-              {/* ROW 1: CLEAN MODERN SAAS HERO (desktop) */}
-              <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
-                <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#1877F2] via-[#2563eb] to-[#1d4ed8] p-6 text-white shadow-xl shadow-blue-600/20 sm:p-7 xl:col-span-8">
+              {/* ROW 1: COMPACT SAAS HERO + 3-COL KPI STRIP (desktop) */}
+              <section className="hidden space-y-4 lg:block">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#1877F2] via-[#2563eb] to-[#1d4ed8] px-6 py-5 text-white shadow-lg shadow-blue-600/15">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-white/15 blur-3xl"
+                    className="pointer-events-none absolute -top-16 -right-12 h-48 w-48 rounded-full bg-white/15 blur-2xl"
                   />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-300/15 blur-3xl"
-                  />
-
-                  <div className="relative z-10 flex h-full flex-col justify-between gap-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="max-w-xl">
-                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
-                          <span>TubeFlow Studio • ភ្ជាប់ផ្ទាល់ជាមួយ Meta Official API</span>
-                        </div>
-                        <h1 className="font-display text-2xl leading-[1.3] font-extrabold tracking-tight sm:text-[28px]">
-                          ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
-                        </h1>
-                        <p className="mt-2.5 text-[13.5px] leading-relaxed text-blue-50/90">
-                          បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ប្រព័ន្ធនឹងទាញវីដេអូ HD + Caption អូតូ បង្កើត Card 1 វីដេអូ &amp; Card 2 រូបភាព មានប៊ូតុង Follow ហើយផុស ឬកំណត់ម៉ោងផុសចូលផេកភ្លាម។
-                        </p>
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                    <div className="min-w-0 max-w-2xl">
+                      <div className="mb-1.5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+                        <span>TubeFlow Studio • Meta Official API</span>
                       </div>
-
-                      {/* Live Mini Post PE Preview Visual */}
-                      <div className="hidden w-56 shrink-0 rounded-2xl border border-white/25 bg-white/15 p-3 backdrop-blur-md xl:block">
-                        <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-white">
-                          <span>Post PE Preview</span>
-                          <span className="rounded-full bg-emerald-400/25 px-1.5 py-0.5 text-[9px] text-emerald-100">
-                            LIVE
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <div className="rounded-xl border border-white/20 bg-white/15 p-2 text-center">
-                            <Clapperboard className="mx-auto h-5 w-5 text-white" />
-                            <div className="mt-1 text-[9.5px] font-bold text-white">Card 1</div>
-                            <div className="text-[8.5px] text-blue-100">Video HD</div>
-                          </div>
-                          <div className="rounded-xl border border-white/20 bg-white/15 p-2 text-center">
-                            <ImageIcon className="mx-auto h-5 w-5 text-white" />
-                            <div className="mt-1 text-[9.5px] font-bold text-white">Card 2</div>
-                            <div className="text-[8.5px] text-blue-100">Auto Photo</div>
-                          </div>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between rounded-lg bg-white/20 px-2 py-1 text-[9.5px] font-bold text-white">
-                          <span>Follow Page</span>
-                          <span className="rounded bg-white px-1.5 py-0.5 text-[8.5px] font-extrabold text-[#1877F2]">+ Follow</span>
-                        </div>
-                      </div>
+                      <h1 className="font-display text-xl leading-snug font-extrabold tracking-tight sm:text-2xl">
+                        ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
+                      </h1>
+                      <p className="mt-1 text-xs text-blue-50/90">
+                        បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ទាញវីដេអូ HD + Caption អូតូ • Card 1 វីដេអូ &amp; Card 2 រូបភាព + Follow
+                      </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                        className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-xs font-extrabold text-[#1877F2] shadow-lg shadow-blue-950/20 transition hover:-translate-y-0.5 hover:bg-blue-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#1877F2] shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50"
                       >
                         {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                         <span>បើកផ្ទាំងផុស Post PE</span>
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </button>
 
                       <button
                         type="button"
                         onClick={handleRequestConnectFb}
-                        className="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25"
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3.5 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25"
                       >
                         {fbConnection?.profilePicture ? (
                           <img
@@ -908,40 +875,26 @@ export default function App() {
                         </span>
                       </button>
                     </div>
-
-                    {/* 3-Step Visual Workflow Strip */}
-                    <div className="grid grid-cols-3 gap-2.5 border-t border-white/20 pt-4 text-[11px]">
-                      <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
-                        <div className="font-extrabold text-white">១. បិទភ្ជាប់លីង / Upload</div>
-                        <div className="mt-0.5 text-blue-100/85">ទាញ HD + Caption អូតូ</div>
-                      </div>
-                      <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
-                        <div className="font-extrabold text-white">២. Post PE ឆ្លាតវៃ</div>
-                        <div className="mt-0.5 text-blue-100/85">Card 1 វីដេអូ • Card 2 រូប</div>
-                      </div>
-                      <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
-                        <div className="font-extrabold text-white">៣. ផុស &amp; Auto Love</div>
-                        <div className="mt-0.5 text-blue-100/85">កំណត់ម៉ោង + Reply Comment</div>
-                      </div>
-                    </div>
                   </div>
                 </div>
 
-                {/* Right Live Pulse Stack */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:col-span-4 xl:grid-cols-1">
+                {/* Clean 3-Column KPI Strip */}
+                <div className="grid grid-cols-3 gap-4">
                   <button
                     type="button"
                     onClick={handleRequestConnectFb}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500/40 dark:border-white/[0.08] dark:bg-[#0d121f]"
                   >
                     <div>
-                      <span className="text-[11px] font-bold text-slate-500">
+                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         ផេក Facebook ដែលបានភ្ជាប់
                       </span>
-                      <div className="font-display mt-1 text-2xl font-extrabold">{selectedFbPageCount} ផេក</div>
+                      <div className="font-display mt-0.5 text-xl font-extrabold text-slate-900 dark:text-white">
+                        {selectedFbPageCount} ផេក
+                      </div>
                     </div>
                     <span
-                      className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                      className={`rounded-xl px-2.5 py-1 text-[11px] font-bold ${
                         fbConnection
                           ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                           : 'bg-[#1877F2] text-white'
@@ -954,36 +907,36 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/90 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-500/50 dark:border-white/[0.08] dark:bg-[#0d1221]/90"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500/40 dark:border-white/[0.08] dark:bg-[#0d121f]"
                   >
                     <div>
-                      <span className="text-[11px] font-bold text-slate-500">
+                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         ឧបករណ៍ផុស Post PE
                       </span>
-                      <div className="font-display mt-1 text-2xl font-extrabold text-blue-600 dark:text-blue-400">
+                      <div className="font-display mt-0.5 text-xl font-extrabold text-[#1877F2] dark:text-blue-400">
                         ១០ ប្រភេទ
                       </div>
                     </div>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb]/20 to-[#f43f5e]/20 text-blue-500">
-                      <Layers className="h-5 w-5" />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/12 text-[#1877F2] dark:text-blue-400">
+                      <Layers className="h-4.5 w-4.5" />
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('ច្បាប់ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/10 bg-white/85 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-500/50 dark:border-slate-400/15 dark:bg-[#0e1526]/85"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500/40 dark:border-white/[0.08] dark:bg-[#0d121f]"
                   >
                     <div>
-                      <span className="text-[11px] font-bold text-slate-500">
+                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         ច្បាប់ឆ្លើយតបស្វ័យប្រវត្តិ
                       </span>
-                      <div className="font-display mt-1 text-2xl font-extrabold text-emerald-500">
+                      <div className="font-display mt-0.5 text-xl font-extrabold text-emerald-500">
                         {activeRuleCount} កំពុងបើក
                       </div>
                     </div>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                      <MessageCircleReply className="h-5 w-5" />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-500">
+                      <MessageCircleReply className="h-4.5 w-4.5" />
                     </span>
                   </button>
                 </div>
