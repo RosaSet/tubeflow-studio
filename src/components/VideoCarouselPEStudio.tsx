@@ -294,12 +294,19 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               statusText: `${data.platform || platform} ${resolvedKind} ready`,
               mediaKind: resolvedKind,
               previewSrc: data.streamProxyUrl || data.thumbProxyUrl || '',
-              posterSrc: data.thumbProxyUrl || '',
+              posterSrc: resolvedKind === 'image' || !data.streamProxyUrl ? data.thumbProxyUrl || '' : '',
               embedPlatform: data.platform || platform,
             };
           }
-          // Auto-fill Card 2 as an IMAGE from Card 1's thumbnail if Card 2 is still empty
-          if (isCard1 && idx === 1 && c.mediaKind === 'none' && data.thumbProxyUrl) {
+          // Auto-fill Card 2 as an IMAGE only when Card 1 is an image or has no direct stream;
+          // for real videos, <video onLoadedData> captures an actual video frame (never a profile picture).
+          if (
+            isCard1 &&
+            idx === 1 &&
+            c.mediaKind === 'none' &&
+            data.thumbProxyUrl &&
+            (resolvedKind === 'image' || !data.streamProxyUrl)
+          ) {
             return {
               ...c,
               mediaKind: 'image',
@@ -666,9 +673,9 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
         </div>
         {/* Top Studio Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-900/10 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-gradient-to-r from-[#1877F2]/[0.05] via-white to-white px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15 dark:from-[#1877F2]/10 dark:via-[#0e1526] dark:to-[#0e1526]">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-[#1877F2] sm:h-10 sm:w-10 dark:text-blue-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white shadow-md shadow-blue-600/25">
               <Layers className="h-5 w-5" />
             </div>
             <div>
@@ -676,12 +683,12 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                   ផុសវីដេអូ Carousel
                 </h2>
-                <span className="rounded-full bg-[#1877F2]/12 px-2.5 py-0.5 text-[10.5px] font-bold text-[#1877F2] dark:text-blue-400">
+                <span className="rounded-full bg-[#1877F2]/12 px-2.5 py-0.5 text-[10.5px] font-bold text-[#1877F2] dark:bg-blue-500/20 dark:text-blue-300">
                   Post PE
                 </span>
               </div>
               <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
-                បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — Card 1 ជាវីដេអូ និង Card 2 ជារូបភាពដោយស្វ័យប្រវត្តិ
+                Card 1 ជាវីដេអូ និង Card 2 ជារូបភាព — ងាយស្រួល លឿន និងស្អាត
               </p>
             </div>
           </div>
@@ -689,7 +696,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Studio"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-900/10 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-400/20 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-400/20 dark:bg-white/5 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -701,46 +708,30 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
         >
             {/* 1. Unified Card 1 (Video) + Card 2 (Image) Section */}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  ១. វីដេអូ & រូបភាព (Card 1 + Card 2)
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877F2] text-[11px] font-bold text-white">
+                    1
+                  </span>
+                  <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                    វីដេអូ & រូបភាព (Card 1 + Card 2)
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={addCard}
-                  className="inline-flex items-center gap-1 rounded-full bg-blue-600/10 px-3 py-1 text-[11px] font-semibold text-blue-600 transition hover:bg-blue-600 hover:text-white dark:text-blue-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#1877F2] transition hover:bg-[#1877F2] hover:text-white dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>បន្ថែមកាត ({cards.length}/10)</span>
                 </button>
               </div>
 
-              <div className="space-y-4 rounded-2xl border border-slate-900/10 bg-slate-50/80 p-4 dark:border-slate-400/15 dark:bg-[#0a101f]">
-                {/* CARD 1: VIDEO */}
+              <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 shadow-xs dark:border-slate-400/15 dark:bg-[#0a101f]">
+                {/* Video Link Input + Process Button + Upload */}
                 {card1 && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2] px-2 py-0.5 text-[11px] font-bold text-white">
-                          <Film className="h-3 w-3" />
-                          Card 1 (វីដេអូ)
-                        </span>
-                        {card1.statusText && (
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
-                              card1.processing
-                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                                : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                            }`}
-                          >
-                            {card1.statusText}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Video Link Input + Process Button + Upload */}
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
                       <input
                         type="text"
@@ -759,13 +750,13 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                           }
                         }}
                         placeholder="បិទភ្ជាប់លីង Facebook / YouTube / TikTok / IG / MP4..."
-                        className="rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs outline-none transition focus:border-[#1877F2] focus:ring-2 focus:ring-[#1877F2]/15 dark:border-slate-400/15 dark:bg-[#111829]"
                       />
                       <button
                         type="button"
                         disabled={card1.processing || !card1.videoUrl.trim()}
                         onClick={() => processVideoLink(card1.id, card1.videoUrl)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1877F2] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-blue-600/20 transition hover:bg-[#166fe5] disabled:opacity-50"
                       >
                         {card1.processing ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -774,9 +765,9 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         )}
                         <span>ទាញវីដេអូ</span>
                       </button>
-                      <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-900/15 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-500/40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                      <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-[#1877F2]/50 hover:text-[#1877F2] dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
                         <Upload className="h-3.5 w-3.5" />
-                        <span>Upload</span>
+                        <span>Upload MP4</span>
                         <input
                           type="file"
                           accept="video/*,image/*"
@@ -798,7 +789,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-blue-500/20">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-300"
+                            className="h-full rounded-full bg-gradient-to-r from-[#1877F2] to-cyan-400 transition-all duration-300"
                             style={{ width: `${card1.progress}%` }}
                           />
                         </div>
@@ -811,17 +802,33 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                         {card1.errorText}
                       </div>
                     )}
+                  </div>
+                )}
 
-                    {/* Compact Card 1 Video Preview (also auto-captures Card 2 image frame) */}
-                    {card1.mediaKind !== 'none' && !card1.processing && (
-                      <div className="overflow-hidden rounded-xl border border-slate-900/10 bg-black/90 dark:border-white/10">
+                {/* Side-by-Side Card 1 (Video) + Card 2 (Image) Visual Cards */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* LEFT TILE: CARD 1 VIDEO */}
+                  {card1 && (
+                    <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-white/10 dark:bg-[#111829]">
+                      <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 dark:border-white/10">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1877F2] dark:text-blue-400">
+                          <Film className="h-3.5 w-3.5" />
+                          Card 1 · វីដេអូ
+                        </span>
+                        {card1.statusText && !card1.processing && (
+                          <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            រួចរាល់
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative flex h-44 items-center justify-center bg-slate-950/95">
                         {card1.mediaKind === 'video' && card1.previewSrc ? (
                           <video
                             ref={(el) => {
                               videoRefs.current[card1.id] = el;
                             }}
                             src={card1.previewSrc}
-                            poster={card1.posterSrc || undefined}
+                            preload="auto"
                             controls
                             muted
                             playsInline
@@ -849,7 +856,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                                           previewSrc: frameDataUrl,
                                           mediaDataUrl: frameDataUrl,
                                           videoUrl: 'Auto Image from Card 1',
-                                          statusText: 'Auto Image from Card 1',
+                                          statusText: 'រូបភាពពីវីដេអូ Card 1',
                                           errorText: '',
                                           processing: false,
                                           progress: 100,
@@ -861,139 +868,134 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                                 }
                               });
                             }}
-                            className="max-h-44 w-full object-contain"
+                            className="h-full w-full object-contain"
                           />
                         ) : card1.mediaKind === 'image' && card1.previewSrc ? (
-                          <img src={card1.previewSrc} alt="Card 1" className="max-h-44 w-full object-contain" />
+                          <img src={card1.previewSrc} alt="Card 1" className="h-full w-full object-contain" />
+                        ) : card1.mediaKind !== 'none' ? (
+                          <div className="px-3 text-center text-xs font-semibold text-white/85">
+                            វីដេអូរួចរាល់ ({card1.embedPlatform || 'Link'})
+                          </div>
                         ) : (
-                          <div className="flex items-center justify-between px-3 py-2.5 text-xs text-white/90">
-                            <span>វីដេអូ Card 1 រួចរាល់ ({card1.embedPlatform || 'Link'})</span>
+                          <div className="flex flex-col items-center gap-1.5 px-4 text-center text-slate-400">
+                            <Film className="h-7 w-7 opacity-45" />
+                            <span className="text-[11px] font-medium">
+                              បិទភ្ជាប់លីង ឬ Upload វីដេអូខាងលើ
+                            </span>
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {/* CARD 2: IMAGE (Together with Card 1) */}
-                {card2 && (
-                  <div className="space-y-3 border-t border-slate-900/10 pt-3.5 dark:border-white/10">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                          <ImageIcon className="h-3 w-3" />
-                          Card 2 (រូបភាព)
-                        </span>
-                        {card2.statusText && (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            {card2.statusText}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => takeFromCard1Video(card2.id, true)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#2563eb] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1d4ed8]"
-                        >
-                          <Camera className="h-3 w-3" />
-                          <span>ចាប់រូបភាពពី Card 1</span>
-                        </button>
-                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-900/15 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-blue-500/40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
-                          <Upload className="h-3 w-3" />
-                          <span>Upload រូបភាព</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handleMediaUpload(card2.id, e.target.files?.[0])}
-                          />
-                        </label>
-                      </div>
                     </div>
+                  )}
 
-                    {/* Side-by-side Card 2 Current Image + Saved Images Picker */}
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                      <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-900/10 bg-white dark:border-white/10 dark:bg-[#111829]">
+                  {/* RIGHT TILE: CARD 2 IMAGE */}
+                  {card2 && (
+                    <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-white/10 dark:bg-[#111829]">
+                      <div className="flex items-center justify-between gap-1 border-b border-slate-100 px-3 py-2 dark:border-white/10">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          Card 2 · រូបភាព
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => takeFromCard1Video(card2.id, true)}
+                            title="ចាប់រូបភាពពី Card 1"
+                            className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-[#1877F2] transition hover:bg-[#1877F2] hover:text-white dark:bg-blue-500/15 dark:text-blue-300"
+                          >
+                            <Camera className="h-3 w-3" />
+                            <span>ពីវីដេអូ</span>
+                          </button>
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200">
+                            <Upload className="h-3 w-3" />
+                            <span>Upload</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleMediaUpload(card2.id, e.target.files?.[0])}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <div className="relative flex h-44 items-center justify-center bg-slate-100/80 dark:bg-[#090e1c]">
                         {card2.mediaKind !== 'none' && card2.previewSrc ? (
                           <img
                             src={card2.previewSrc}
                             alt="Card 2"
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-contain"
                           />
                         ) : (
-                          <div className="px-2 text-center text-[10px] font-medium text-slate-400">
-                            រូបភាពពី Card 1 ឬ Upload
+                          <div className="flex flex-col items-center gap-1.5 px-4 text-center text-slate-400">
+                            <ImageIcon className="h-7 w-7 opacity-45" />
+                            <span className="text-[11px] font-medium">
+                              ទាញពីវីដេអូអូតូ ឬ Upload រូបភាព
+                            </span>
                           </div>
                         )}
                       </div>
+                    </div>
+                  )}
+                </div>
 
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        {savedImages.length > 0 ? (
-                          <>
-                            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-300">
-                              🖼️ រូបភាពដែលបានដាក់រួច ({savedImages.length}) — ចុចជ្រើសប្រើ៖
-                            </div>
-                            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                              {savedImages.map((img) => {
-                                const isUsed = card2.previewSrc === img.dataUrl || card2.mediaDataUrl === img.dataUrl;
-                                return (
-                                  <div key={img.id} className="relative shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        updateCard(card2.id, {
-                                          mediaKind: 'image',
-                                          previewSrc: img.dataUrl,
-                                          mediaDataUrl: img.dataUrl,
-                                          videoUrl: img.label || 'Saved Image',
-                                          statusText: 'រូបភាពដែលបានរក្សាទុក',
-                                          errorText: '',
-                                          processing: false,
-                                          progress: 100,
-                                        });
-                                        onNotify(`បានជ្រើសរូបភាព "${img.label}" ដាក់លើ Card #2`);
-                                      }}
-                                      className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition ${
-                                        isUsed
-                                          ? 'border-[#2563eb] ring-2 ring-[#2563eb]/40'
-                                          : 'border-transparent hover:border-blue-400'
-                                      }`}
-                                    >
-                                      <img src={img.dataUrl} alt={img.label} className="h-full w-full object-cover" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      title="លុបរូបភាពនេះ"
-                                      onClick={() => {
-                                        setSavedImages((prev) => prev.filter((x) => x.id !== img.id));
-                                        try {
-                                          const tok = getAuthSessionToken();
-                                          if (tok) {
-                                            fetch(`/api/user/card-images?id=${encodeURIComponent(img.id)}`, {
-                                              method: 'DELETE',
-                                              headers: { Authorization: `Bearer ${tok}` },
-                                            }).catch(() => {});
-                                          }
-                                        } catch {
-                                          // ignore
-                                        }
-                                      }}
-                                      className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow"
-                                    >
-                                      ×
-                                    </button>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </>
-                        ) : (
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                            ពេលអ្នកដាក់លីងវីដេអូ ឬ Upload វីដេអូនៅ Card 1 រូបភាពនឹងទាញចេញដោយស្វ័យប្រវត្តិ ឬអ្នកអាច Upload រូបភាពផ្ទាល់ទុកជ្រើសប្រើពេលក្រោយ។
-                          </p>
-                        )}
-                      </div>
+                {/* Saved Card 2 Image Library */}
+                {card2 && savedImages.length > 0 && (
+                  <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-white p-2.5 dark:border-white/10 dark:bg-[#111829]">
+                    <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      🖼️ រូបភាពដែលបានដាក់រួច ({savedImages.length}) — ចុចជ្រើសប្រើ៖
+                    </div>
+                    <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+                      {savedImages.map((img) => {
+                        const isUsed = card2.previewSrc === img.dataUrl || card2.mediaDataUrl === img.dataUrl;
+                        return (
+                          <div key={img.id} className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateCard(card2.id, {
+                                  mediaKind: 'image',
+                                  previewSrc: img.dataUrl,
+                                  mediaDataUrl: img.dataUrl,
+                                  videoUrl: img.label || 'Saved Image',
+                                  statusText: 'រូបភាពដែលបានរក្សាទុក',
+                                  errorText: '',
+                                  processing: false,
+                                  progress: 100,
+                                });
+                                onNotify(`បានជ្រើសរូបភាព "${img.label}" ដាក់លើ Card #2`);
+                              }}
+                              className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition ${
+                                isUsed
+                                  ? 'border-[#1877F2] ring-2 ring-[#1877F2]/35'
+                                  : 'border-slate-200 hover:border-blue-400 dark:border-white/10'
+                              }`}
+                            >
+                              <img src={img.dataUrl} alt={img.label} className="h-full w-full object-cover" />
+                            </button>
+                            <button
+                              type="button"
+                              title="លុបរូបភាពនេះ"
+                              onClick={() => {
+                                setSavedImages((prev) => prev.filter((x) => x.id !== img.id));
+                                try {
+                                  const tok = getAuthSessionToken();
+                                  if (tok) {
+                                    fetch(`/api/user/card-images?id=${encodeURIComponent(img.id)}`, {
+                                      method: 'DELETE',
+                                      headers: { Authorization: `Bearer ${tok}` },
+                                    }).catch(() => {});
+                                  }
+                                } catch {
+                                  // ignore
+                                }
+                              }}
+                              className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1139,17 +1141,20 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             </div>
 
             {/* 2. Main Post Caption */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877F2] text-[11px] font-bold text-white">
+                    2
+                  </span>
                   <label
                     htmlFor="pe-caption"
-                    className="block text-xs font-bold text-slate-500"
+                    className="block text-xs font-extrabold text-slate-800 dark:text-slate-200"
                   >
-                    ២. ខ្លឹមសារផុស (Caption)
+                    ខ្លឹមសារផុស (Caption)
                   </label>
                   {captionAutoFilled && (
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-500">
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
                       បានទាញអូតូពីវីដេអូ
                     </span>
                   )}
@@ -1159,7 +1164,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     type="checkbox"
                     checked={autoCaptionEnabled}
                     onChange={(e) => setAutoCaptionEnabled(e.target.checked)}
-                    className="accent-indigo-500"
+                    className="accent-[#1877F2]"
                   />
                   <span>ទាញ Caption ស្វ័យប្រវត្តិ</span>
                 </label>
@@ -1173,16 +1178,21 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   setCaptionAutoFilled(false);
                 }}
                 placeholder="សរសេរ ឬទាញខ្លឹមសារផុស (Caption) ដោយស្វ័យប្រវត្តិពីលីង..."
-                className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#090d19]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm shadow-2xs outline-none transition focus:border-[#1877F2] focus:bg-white focus:ring-2 focus:ring-[#1877F2]/15 dark:border-slate-400/15 dark:bg-[#090d19]"
               />
             </div>
 
             {/* 3. Connected Facebook Pages (Moved to Bottom) */}
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-500">
-                  ៣. ភ្ជាប់ Facebook និងជ្រើសរើសផេក
-                </label>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877F2] text-[11px] font-bold text-white">
+                    3
+                  </span>
+                  <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                    ភ្ជាប់ Facebook និងជ្រើសរើសផេក
+                  </label>
+                </div>
                 {fbConnection && (
                   <div className="flex items-center gap-2">
                     <button

@@ -1508,6 +1508,8 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               const directVidUrl = bestVid?.url || nested.hd || nested.video_url || nested.sd || '';
               if (directVidUrl && /^https?:\/\//i.test(directVidUrl)) {
                 const cap = (nested.title || og?.description || '').trim();
+                const rawThumb = nested.thumbnail || '';
+                const isAvatarThumb = /t39\.30808-1|t1\.6435-1|_[ps](?:100|160|200|240)x(?:100|160|200|240)|profile_pic|\/avatar/i.test(rawThumb);
                 return sendJson(res, 200, {
                   ok: true,
                   mediaKind: 'video',
@@ -1516,7 +1518,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   caption: cap,
                   platform: isTikTok ? 'TikTok' : igMatch ? 'Instagram' : 'Facebook',
                   streamProxyUrl: `/api/proxy-media?url=${encodeURIComponent(directVidUrl)}`,
-                  thumbProxyUrl: nested.thumbnail ? `/api/proxy-media?url=${encodeURIComponent(nested.thumbnail)}` : '',
+                  thumbProxyUrl: rawThumb && !isAvatarThumb ? `/api/proxy-media?url=${encodeURIComponent(rawThumb)}` : '',
                 });
               }
               rapidApiNote = String(nested.message || rData.message || `RapidAPI ${rApi.status}`);
@@ -1567,6 +1569,8 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           if (og && !isGenericPlatformSplash && (og.video || og.image)) {
             const hasVideo = Boolean(og.video);
             const autoCaption = (og.description || og.title || '').trim();
+            const rawOgImg = og.image || '';
+            const isAvatarOgImg = /t39\.30808-1|t1\.6435-1|_[ps](?:100|160|200|240)x(?:100|160|200|240)|profile_pic|\/avatar/i.test(rawOgImg);
             return sendJson(res, 200, {
               ok: true,
               mediaKind: hasVideo ? 'video' : 'image',
@@ -1575,7 +1579,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               caption: autoCaption,
               platform: url.toLowerCase().includes('facebook') || url.toLowerCase().includes('fb.') ? 'Facebook' : 'Social',
               streamProxyUrl: og.video ? `/api/proxy-media?url=${encodeURIComponent(og.video)}` : '',
-              thumbProxyUrl: og.image ? `/api/proxy-media?url=${encodeURIComponent(og.image)}` : '',
+              thumbProxyUrl: rawOgImg && !(hasVideo && isAvatarOgImg) ? `/api/proxy-media?url=${encodeURIComponent(rawOgImg)}` : '',
             });
           }
 
