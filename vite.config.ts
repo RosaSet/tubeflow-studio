@@ -1014,6 +1014,84 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         }
       });
 
+      middlewares.use('/api/posts/insights', async (req, res, next) => {
+        if (req.method !== 'POST') return next();
+        try {
+          const body = await readJsonBody(req);
+          const posts = Array.isArray(body.posts)
+            ? (body.posts as { id: string; pageName?: string; postId?: string }[]).slice(0, 20)
+            : [];
+          const fbPages = Array.isArray(body.fbPages)
+            ? (body.fbPages as { id: string; name?: string; accessToken?: string }[])
+            : [];
+
+          const insights: Record<string, { views: number; likes: number; comments: number; shares: number }> = {};
+
+          await Promise.all(
+            posts.map(async (post) => {
+              const pid = String(post.postId || '').trim();
+              if (!pid) return;
+              const pagePrefix = pid.includes('_') ? pid.split('_')[0] : '';
+              const matchedPage =
+                fbPages.find((p) => p.accessToken && pagePrefix && p.id === pagePrefix) ||
+                fbPages.find(
+                  (p) =>
+                    p.accessToken &&
+                    post.pageName &&
+                    p.name &&
+                    p.name.toLowerCase() === post.pageName.toLowerCase()
+                ) ||
+                fbPages.find((p) => p.accessToken);
+              const pageToken = matchedPage?.accessToken;
+              if (!pageToken) return;
+
+              let likes = 0;
+              let comments = 0;
+              let shares = 0;
+              let views = 0;
+
+              try {
+                const engRes = await fetch(
+                  `https://graph.facebook.com/v21.0/${encodeURIComponent(pid)}?fields=likes.summary(true).limit(0),comments.summary(true).limit(0),shares&access_token=${encodeURIComponent(pageToken)}`
+                );
+                const engData = (await engRes.json()) as {
+                  likes?: { summary?: { total_count?: number } };
+                  comments?: { summary?: { total_count?: number } };
+                  shares?: { count?: number };
+                };
+                likes = Number(engData.likes?.summary?.total_count || 0);
+                comments = Number(engData.comments?.summary?.total_count || 0);
+                shares = Number(engData.shares?.count || 0);
+              } catch {
+                // ignore engagement fetch error
+              }
+
+              try {
+                const insRes = await fetch(
+                  `https://graph.facebook.com/v21.0/${encodeURIComponent(pid)}/insights?metric=post_video_views,post_impressions_unique,post_impressions&access_token=${encodeURIComponent(pageToken)}`
+                );
+                const insData = (await insRes.json()) as {
+                  data?: { name: string; values?: { value?: number }[] }[];
+                };
+                if (Array.isArray(insData.data)) {
+                  const getVal = (name: string) =>
+                    Number(insData.data?.find((m) => m.name === name)?.values?.[0]?.value || 0);
+                  views = getVal('post_video_views') || getVal('post_impressions') || getVal('post_impressions_unique') || 0;
+                }
+              } catch {
+                // ignore insights fetch error
+              }
+
+              insights[post.id] = { views, likes, comments, shares };
+            })
+          );
+
+          return sendJson(res, 200, { ok: true, insights });
+        } catch {
+          return sendJson(res, 200, { ok: true, insights: {} });
+        }
+      });
+
       middlewares.use('/api/activity/log', async (req, res, next) => {
         if (req.method !== 'POST') return next();
         try {

@@ -1298,6 +1298,7 @@ export default function App() {
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         user={user}
+        fbConnection={fbConnection}
       />
 
       <UserGuideModal
