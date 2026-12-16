@@ -745,21 +745,25 @@ export default function App() {
 
               {/* ROW 1: COMPACT SAAS HERO + 3-COL KPI STRIP (desktop) */}
               <section className="hidden space-y-4 lg:block">
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#1877F2] via-[#2563eb] to-[#1d4ed8] px-6 py-5 text-white shadow-lg shadow-blue-600/15">
+                <div className="relative overflow-hidden rounded-3xl border border-blue-500/20 bg-gradient-to-br from-[#1877F2] via-[#1b6ef3] to-[#0b5ed7] px-7 py-6 text-white shadow-xl shadow-blue-600/20">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-16 -right-12 h-48 w-48 rounded-full bg-white/15 blur-2xl"
+                    className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-white/15 blur-3xl"
                   />
-                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-20 left-1/3 h-44 w-44 rounded-full bg-cyan-300/15 blur-3xl"
+                  />
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
                     <div className="min-w-0 max-w-2xl">
-                      <div className="mb-1.5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
+                      <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
                         <span>TubeFlow Studio • Meta Official API</span>
                       </div>
                       <h1 className="font-display text-xl leading-snug font-extrabold tracking-tight sm:text-2xl">
                         ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
                       </h1>
-                      <p className="mt-1 text-xs text-blue-50/90">
+                      <p className="mt-1.5 text-xs text-blue-50/90">
                         បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ទាញវីដេអូ HD + Caption អូតូ • Card 1 វីដេអូ &amp; Card 2 រូបភាព + Follow
                       </p>
                     </div>
@@ -768,7 +772,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                        className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#1877F2] shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50"
+                        className="inline-flex items-center gap-2 rounded-xl bg-white px-4.5 py-2.5 text-xs font-extrabold text-[#1877F2] shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50"
                       >
                         {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                         <span>បើកផ្ទាំងផុស Post PE</span>
@@ -784,7 +788,7 @@ export default function App() {
                           <img
                             src={fbConnection.profilePicture}
                             alt={fbConnection.profileName}
-                            className="h-4 w-4 rounded-full object-cover"
+                            className="h-4 w-4 rounded-full object-cover ring-1 ring-white/50"
                           />
                         ) : (
                           <Facebook className="h-4 w-4 text-white" />
@@ -800,7 +804,7 @@ export default function App() {
                 </div>
 
                 {/* 4 Direct 1-Click Core Feature Cards */}
-                <div className="grid grid-cols-4 gap-3.5">
+                <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                   {[
                     {
                       title: 'Post PE Carousel',
@@ -928,10 +932,10 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${
+                        className={`group flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${
                           isPE
-                            ? 'border-[#1877F2]/45 bg-gradient-to-br from-blue-50 to-white hover:border-[#1877F2] dark:from-blue-500/15 dark:to-[#0d121f]'
-                            : 'border-slate-200/80 bg-white hover:border-[#1877F2]/45 dark:border-white/[0.08] dark:bg-[#0d121f] dark:hover:bg-[#11182b]'
+                            ? 'border-[#1877F2]/50 bg-gradient-to-br from-blue-50/90 via-white to-white shadow-sm ring-1 ring-[#1877F2]/10 hover:border-[#1877F2] dark:from-blue-500/15 dark:to-[#0d121f]'
+                            : 'border-slate-200/80 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] hover:border-[#1877F2]/45 dark:border-white/[0.08] dark:bg-[#0d121f] dark:hover:bg-[#11182b]'
                         }`}
                       >
                         <div className="flex w-full items-center justify-between gap-2">

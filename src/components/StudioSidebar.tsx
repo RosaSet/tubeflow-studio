@@ -180,7 +180,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             setSidebarOpen(false);
             onOpenPostPE();
           }}
-          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#3b82f6] to-[#4f46e5] px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/30 transition hover:-translate-y-0.5 hover:brightness-110"
+          className="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] px-4 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-600/25 transition hover:-translate-y-0.5 hover:brightness-110"
         >
           <Layers className="h-4 w-4" />
           <span>បង្កើតផុស Post PE ថ្មី</span>
@@ -204,7 +204,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       onClick={() => handleNav(id)}
                       className={`relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-bold transition ${
                         isActive
-                          ? 'bg-[#2563eb] text-white shadow-md shadow-blue-600/25'
+                          ? 'bg-[#1877F2] text-white shadow-md shadow-blue-600/20'
                           : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
