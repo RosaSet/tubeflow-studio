@@ -943,10 +943,10 @@ export default function App() {
               </section>
 
               {/* ROW 2: FACEBOOK PAGE PUBLISHING DECK WITH CATEGORY FILTERS */}
-              <section className="rounded-[24px] border border-slate-900/[0.08] bg-white/85 p-4 shadow-sm backdrop-blur-xl sm:p-6 dark:border-white/[0.08] dark:bg-[#0d1221]/85">
-                <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <section className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div>
-                    <h2 className="font-display text-base font-extrabold tracking-tight sm:text-lg">
+                    <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                       ឧបករណ៍ផុសចូលផេក Facebook
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -955,7 +955,7 @@ export default function App() {
                   </div>
 
                   {/* Single-Line Swipeable Category Filter Pills on Phone */}
-                  <div className="no-scrollbar flex w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-900/10 bg-slate-100 p-1 sm:inline-flex sm:w-auto dark:border-white/10 dark:bg-[#070913]">
+                  <div className="no-scrollbar flex w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm sm:inline-flex sm:w-auto dark:border-white/10 dark:bg-[#0d121f]">
                     {(
                       [
                         { id: 'all', label: 'ទាំងអស់ (10)' },
@@ -968,10 +968,10 @@ export default function App() {
                         key={cat.id}
                         type="button"
                         onClick={() => setToolFilter(cat.id)}
-                        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
+                        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
                           toolFilter === cat.id
-                            ? 'bg-slate-900 text-white shadow-sm dark:bg-[#2563eb] dark:text-white'
-                            : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                            ? 'bg-[#1877F2] text-white shadow-sm'
+                            : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                         }`}
                       >
                         {cat.label}
@@ -981,7 +981,7 @@ export default function App() {
                 </div>
 
                 {/* Mobile 2-Column Grid View -> Desktop Horizontal Bento Cards */}
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
                   {filteredPageTools.map((tool) => {
                     const isPE = tool.id === 'video-carousel';
                     const requiredTier = getRequiredTierForTool(tool.id);
@@ -991,10 +991,10 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] sm:p-4 ${
+                        className={`group flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${
                           isPE
-                            ? 'border-blue-500/45 bg-gradient-to-br from-blue-500/10 to-indigo-500/5 shadow-sm hover:border-blue-500 dark:bg-blue-500/10'
-                            : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/40 hover:shadow-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]'
+                            ? 'border-[#1877F2]/45 bg-gradient-to-br from-blue-50 to-white hover:border-[#1877F2] dark:from-blue-500/15 dark:to-[#0d121f]'
+                            : 'border-slate-200/80 bg-white hover:border-[#1877F2]/45 dark:border-white/[0.08] dark:bg-[#0d121f] dark:hover:bg-[#11182b]'
                         }`}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
