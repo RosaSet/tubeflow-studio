@@ -202,25 +202,24 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       key={id}
                       type="button"
                       onClick={() => handleNav(id)}
-                      className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold transition ${
+                      className={`relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-bold transition ${
                         isActive
-                          ? 'bg-blue-600/12 text-blue-700 ring-1 ring-blue-600/25 dark:bg-blue-500/15 dark:text-white dark:ring-blue-400/30'
+                          ? 'bg-[#2563eb] text-white shadow-md shadow-blue-600/25'
                           : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
-                      {isActive && (
-                        <span className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-[#2563eb]" />
-                      )}
                       <Icon
                         className={`h-4 w-4 shrink-0 ${
-                          isActive ? 'text-[#2563eb] dark:text-blue-400' : 'text-slate-400'
+                          isActive ? 'text-white' : 'text-slate-400'
                         }`}
                       />
                       <span className="flex-1">{label}</span>
                       {badge && (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                            badgeTone === 'green'
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : badgeTone === 'green'
                               ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                               : 'bg-slate-900/10 text-slate-600 dark:bg-white/10 dark:text-slate-300'
                           }`}

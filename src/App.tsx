@@ -579,67 +579,79 @@ export default function App() {
             <div className="animate-fade-up space-y-5 sm:space-y-8">
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
-                {/* Compact Executive Mobile Studio Card */}
-                <div className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0d1220]">
+                {/* Rich Gradient Mobile Studio Hero Card */}
+                <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1d4ed8] via-[#1e3a8a] to-[#0b1224] p-4.5 text-white shadow-xl shadow-blue-900/25">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-blue-500/15 blur-2xl"
+                    className="pointer-events-none absolute -top-14 -right-14 h-40 w-40 rounded-full bg-sky-400/20 blur-2xl"
                   />
                   <div className="relative z-10 space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                        <p className="truncate text-sm font-extrabold text-white">
                           {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សួស្ដី! TubeFlow Studio'}
                         </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] text-blue-100/80">
                           ផុសវីដេអូ Carousel (Post PE) &amp; Auto Reply
                         </p>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500/12 px-2.5 py-1 text-[10px] font-bold text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                         Meta API
                       </span>
                     </div>
 
-                    {fbConnection ? (
+                    <div className="grid grid-cols-1 gap-2">
                       <button
                         type="button"
-                        onClick={handleRequestConnectFb}
-                        className="flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-left transition active:scale-[0.99] dark:border-white/[0.08] dark:bg-white/[0.04]"
+                        onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs font-extrabold text-[#1e3a8a] shadow-lg transition active:scale-[0.98]"
                       >
-                        <span className="flex min-w-0 items-center gap-3">
-                          {fbConnection.profilePicture ? (
-                            <img
-                              src={fbConnection.profilePicture}
-                              alt={fbConnection.profileName}
-                              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-2 ring-blue-500/30"
-                            />
-                          ) : (
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1877F2] text-white">
-                              <Facebook className="h-4.5 w-4.5" />
-                            </span>
-                          )}
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-extrabold text-slate-900 dark:text-white">
-                              {fbConnection.profileName}
-                            </span>
-                            <span className="block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                              បានភ្ជាប់ {selectedFbPageCount} ផេក រួចរាល់
+                        {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
+                        <span>បង្កើតផុស Post PE ថ្មី</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+
+                      {fbConnection ? (
+                        <button
+                          type="button"
+                          onClick={handleRequestConnectFb}
+                          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-left backdrop-blur-md transition active:scale-[0.99]"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            {fbConnection.profilePicture ? (
+                              <img
+                                src={fbConnection.profilePicture}
+                                alt={fbConnection.profileName}
+                                className="h-8 w-8 shrink-0 rounded-xl object-cover ring-2 ring-white/30"
+                              />
+                            ) : (
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1877F2] text-white">
+                                <Facebook className="h-4 w-4" />
+                              </span>
+                            )}
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-extrabold text-white">
+                                {fbConnection.profileName}
+                              </span>
+                              <span className="block text-[10.5px] font-semibold text-emerald-300">
+                                បានភ្ជាប់ {selectedFbPageCount} ផេក រួចរាល់
+                              </span>
                             </span>
                           </span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={user ? handleRequestConnectFb : () => setAuthModalOpen(true)}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2563eb] py-3 text-xs font-extrabold text-white shadow-md shadow-blue-600/25 transition active:scale-[0.98]"
-                      >
-                        <Facebook className="h-4 w-4" />
-                        <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី / បង្កើតគណនីថ្មី'}</span>
-                      </button>
-                    )}
+                          <ChevronRight className="h-4 w-4 shrink-0 text-white/70" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={user ? handleRequestConnectFb : () => setAuthModalOpen(true)}
+                          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 py-2.5 text-xs font-bold text-white backdrop-blur-md transition active:scale-[0.98]"
+                        >
+                          <Facebook className="h-4 w-4" />
+                          <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី / បង្កើតគណនីថ្មី'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -837,15 +849,29 @@ export default function App() {
                         </p>
                       </div>
 
-                      <div className="hidden items-center gap-2.5 rounded-2xl border border-white/12 bg-white/[0.05] px-3.5 py-2.5 backdrop-blur-md xl:flex">
-                        <img
-                          src="/tubeflow-icon.png"
-                          alt="TubeFlow"
-                          className="h-10 w-10 rounded-xl bg-white p-0.5 shadow-md"
-                        />
-                        <div>
-                          <div className="text-xs font-extrabold text-white">Post PE Engine</div>
-                          <div className="text-[10.5px] font-semibold text-emerald-400">HD • Fast • Auto</div>
+                      {/* Live Mini Post PE Preview Visual */}
+                      <div className="hidden w-56 shrink-0 rounded-2xl border border-white/15 bg-white/[0.06] p-3 backdrop-blur-md xl:block">
+                        <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-blue-200">
+                          <span>Post PE Preview</span>
+                          <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                            LIVE
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <div className="rounded-xl border border-white/10 bg-gradient-to-br from-blue-600/40 to-indigo-900/60 p-2 text-center">
+                            <Clapperboard className="mx-auto h-5 w-5 text-sky-300" />
+                            <div className="mt-1 text-[9.5px] font-bold text-white">Card 1</div>
+                            <div className="text-[8.5px] text-blue-200/80">Video HD</div>
+                          </div>
+                          <div className="rounded-xl border border-white/10 bg-gradient-to-br from-slate-800/80 to-slate-900/90 p-2 text-center">
+                            <ImageIcon className="mx-auto h-5 w-5 text-emerald-300" />
+                            <div className="mt-1 text-[9.5px] font-bold text-white">Card 2</div>
+                            <div className="text-[8.5px] text-blue-200/80">Auto Photo</div>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between rounded-lg bg-white/10 px-2 py-1 text-[9.5px] font-bold text-white">
+                          <span>Follow Page</span>
+                          <span className="rounded bg-[#2563eb] px-1.5 py-0.5 text-[8.5px]">+ Follow</span>
                         </div>
                       </div>
                     </div>
