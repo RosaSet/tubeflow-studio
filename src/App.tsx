@@ -267,7 +267,7 @@ export default function App() {
   const [paywallInitialPlan, setPaywallInitialPlan] = useState<PlanTierDef | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [toolFilter, setToolFilter] = useState<ToolCategory>('all');
-  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') !== 'light');
+  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') === 'dark');
   const [autoReplyRules, setAutoReplyRules] = useState<AutoReplyRule[]>(INITIAL_AUTO_REPLY_RULES);
   const [modal, setModal] = useState<ModalState>({ kind: 'none' });
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -579,11 +579,11 @@ export default function App() {
             <div className="animate-fade-up space-y-5 sm:space-y-8">
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
-                {/* Rich Gradient Mobile Studio Hero Card */}
-                <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1d4ed8] via-[#1e3a8a] to-[#0b1224] p-4.5 text-white shadow-xl shadow-blue-900/25">
+                {/* Clean Modern SaaS Mobile Hero Card (Facebook/Canva Blue) */}
+                <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1877F2] via-[#2563eb] to-[#1d4ed8] p-4.5 text-white shadow-xl shadow-blue-600/25">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-14 -right-14 h-40 w-40 rounded-full bg-sky-400/20 blur-2xl"
+                    className="pointer-events-none absolute -top-14 -right-14 h-40 w-40 rounded-full bg-white/15 blur-2xl"
                   />
                   <div className="relative z-10 space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
@@ -822,56 +822,56 @@ export default function App() {
                 </div>
               </section>
 
-              {/* ROW 1: CLEAN EXECUTIVE TUBEFLOW HERO (desktop) */}
+              {/* ROW 1: CLEAN MODERN SAAS HERO (desktop) */}
               <section className="hidden grid-cols-1 gap-4 lg:grid xl:grid-cols-12">
-                <div className="relative overflow-hidden rounded-[24px] border border-slate-800/80 bg-gradient-to-br from-[#0a1020] via-[#0e162c] to-[#132042] p-6 text-white shadow-xl ring-1 ring-inset ring-white/10 sm:p-7 xl:col-span-8">
+                <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#1877F2] via-[#2563eb] to-[#1d4ed8] p-6 text-white shadow-xl shadow-blue-600/20 sm:p-7 xl:col-span-8">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl"
+                    className="pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-white/15 blur-3xl"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-indigo-500/15 blur-3xl"
+                    className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-300/15 blur-3xl"
                   />
 
                   <div className="relative z-10 flex h-full flex-col justify-between gap-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="max-w-xl">
-                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-[11px] font-semibold text-blue-100 backdrop-blur-md">
-                          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
                           <span>TubeFlow Studio • ភ្ជាប់ផ្ទាល់ជាមួយ Meta Official API</span>
                         </div>
                         <h1 className="font-display text-2xl leading-[1.3] font-extrabold tracking-tight sm:text-[28px]">
                           ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
                         </h1>
-                        <p className="mt-2.5 text-[13.5px] leading-relaxed text-blue-100/75">
+                        <p className="mt-2.5 text-[13.5px] leading-relaxed text-blue-50/90">
                           បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ប្រព័ន្ធនឹងទាញវីដេអូ HD + Caption អូតូ បង្កើត Card 1 វីដេអូ &amp; Card 2 រូបភាព មានប៊ូតុង Follow ហើយផុស ឬកំណត់ម៉ោងផុសចូលផេកភ្លាម។
                         </p>
                       </div>
 
                       {/* Live Mini Post PE Preview Visual */}
-                      <div className="hidden w-56 shrink-0 rounded-2xl border border-white/15 bg-white/[0.06] p-3 backdrop-blur-md xl:block">
-                        <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-blue-200">
+                      <div className="hidden w-56 shrink-0 rounded-2xl border border-white/25 bg-white/15 p-3 backdrop-blur-md xl:block">
+                        <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-white">
                           <span>Post PE Preview</span>
-                          <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                          <span className="rounded-full bg-emerald-400/25 px-1.5 py-0.5 text-[9px] text-emerald-100">
                             LIVE
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
-                          <div className="rounded-xl border border-white/10 bg-gradient-to-br from-blue-600/40 to-indigo-900/60 p-2 text-center">
-                            <Clapperboard className="mx-auto h-5 w-5 text-sky-300" />
+                          <div className="rounded-xl border border-white/20 bg-white/15 p-2 text-center">
+                            <Clapperboard className="mx-auto h-5 w-5 text-white" />
                             <div className="mt-1 text-[9.5px] font-bold text-white">Card 1</div>
-                            <div className="text-[8.5px] text-blue-200/80">Video HD</div>
+                            <div className="text-[8.5px] text-blue-100">Video HD</div>
                           </div>
-                          <div className="rounded-xl border border-white/10 bg-gradient-to-br from-slate-800/80 to-slate-900/90 p-2 text-center">
-                            <ImageIcon className="mx-auto h-5 w-5 text-emerald-300" />
+                          <div className="rounded-xl border border-white/20 bg-white/15 p-2 text-center">
+                            <ImageIcon className="mx-auto h-5 w-5 text-white" />
                             <div className="mt-1 text-[9.5px] font-bold text-white">Card 2</div>
-                            <div className="text-[8.5px] text-blue-200/80">Auto Photo</div>
+                            <div className="text-[8.5px] text-blue-100">Auto Photo</div>
                           </div>
                         </div>
-                        <div className="mt-2 flex items-center justify-between rounded-lg bg-white/10 px-2 py-1 text-[9.5px] font-bold text-white">
+                        <div className="mt-2 flex items-center justify-between rounded-lg bg-white/20 px-2 py-1 text-[9.5px] font-bold text-white">
                           <span>Follow Page</span>
-                          <span className="rounded bg-[#2563eb] px-1.5 py-0.5 text-[8.5px]">+ Follow</span>
+                          <span className="rounded bg-white px-1.5 py-0.5 text-[8.5px] font-extrabold text-[#1877F2]">+ Follow</span>
                         </div>
                       </div>
                     </div>
@@ -880,7 +880,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                        className="inline-flex items-center gap-2 rounded-2xl bg-[#2563eb] px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-900/40 transition hover:-translate-y-0.5 hover:bg-[#1d4ed8]"
+                        className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-xs font-extrabold text-[#1877F2] shadow-lg shadow-blue-950/20 transition hover:-translate-y-0.5 hover:bg-blue-50"
                       >
                         {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
                         <span>បើកផ្ទាំងផុស Post PE</span>
@@ -890,7 +890,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleRequestConnectFb}
-                        className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
+                        className="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25"
                       >
                         {fbConnection?.profilePicture ? (
                           <img
@@ -899,7 +899,7 @@ export default function App() {
                             className="h-4 w-4 rounded-full object-cover"
                           />
                         ) : (
-                          <Facebook className="h-4 w-4 text-sky-300" />
+                          <Facebook className="h-4 w-4 text-white" />
                         )}
                         <span>
                           {fbConnection
@@ -910,18 +910,18 @@ export default function App() {
                     </div>
 
                     {/* 3-Step Visual Workflow Strip */}
-                    <div className="grid grid-cols-3 gap-2.5 border-t border-white/10 pt-4 text-[11px]">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
-                        <div className="font-extrabold text-blue-300">១. បិទភ្ជាប់លីង / Upload</div>
-                        <div className="mt-0.5 text-slate-300/80">ទាញ HD + Caption អូតូ</div>
+                    <div className="grid grid-cols-3 gap-2.5 border-t border-white/20 pt-4 text-[11px]">
+                      <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
+                        <div className="font-extrabold text-white">១. បិទភ្ជាប់លីង / Upload</div>
+                        <div className="mt-0.5 text-blue-100/85">ទាញ HD + Caption អូតូ</div>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
-                        <div className="font-extrabold text-blue-300">២. Post PE ឆ្លាតវៃ</div>
-                        <div className="mt-0.5 text-slate-300/80">Card 1 វីដេអូ • Card 2 រូប</div>
+                      <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
+                        <div className="font-extrabold text-white">២. Post PE ឆ្លាតវៃ</div>
+                        <div className="mt-0.5 text-blue-100/85">Card 1 វីដេអូ • Card 2 រូប</div>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
-                        <div className="font-extrabold text-blue-300">៣. ផុស &amp; Auto Love</div>
-                        <div className="mt-0.5 text-slate-300/80">កំណត់ម៉ោង + Reply Comment</div>
+                      <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
+                        <div className="font-extrabold text-white">៣. ផុស &amp; Auto Love</div>
+                        <div className="mt-0.5 text-blue-100/85">កំណត់ម៉ោង + Reply Comment</div>
                       </div>
                     </div>
                   </div>

@@ -427,7 +427,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               <button
                 type="button"
                 onClick={onQuickCreate}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-2.5 text-xs font-bold text-white transition hover:bg-indigo-600 sm:px-3.5 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-400 dark:hover:text-white"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#1877F2] px-2.5 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#166fe5] sm:px-3.5"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span className="hidden sm:inline">ផុសរហ័ស</span>

@@ -687,7 +687,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
         {/* Top Studio Bar */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-900/10 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#062592]/30 bg-gradient-to-br from-[#062592]/15 to-[#dc0e28]/15 text-[#062592] sm:h-10 sm:w-10 dark:text-blue-400">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-[#1877F2] sm:h-10 sm:w-10 dark:text-blue-400">
               <Layers className="h-5 w-5" />
             </div>
             <div>
@@ -695,7 +695,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                   ផុសវីដេអូ Carousel
                 </h2>
-                <span className="rounded-full bg-[#dc0e28]/15 px-2 py-0.5 text-[10.5px] font-bold text-[#dc0e28] dark:text-rose-400">
+                <span className="rounded-full bg-[#1877F2]/12 px-2.5 py-0.5 text-[10.5px] font-bold text-[#1877F2] dark:text-blue-400">
                   Post PE
                 </span>
               </div>
@@ -721,7 +721,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             onClick={() => setMobilePane('edit')}
             className={`rounded-xl py-2 text-xs font-bold transition ${
               mobilePane === 'edit'
-                ? 'bg-gradient-to-r from-[#062592] to-[#dc0e28] text-white shadow-sm'
+                ? 'bg-[#1877F2] text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -732,7 +732,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
             onClick={() => setMobilePane('preview')}
             className={`rounded-xl py-2 text-xs font-bold transition ${
               mobilePane === 'preview'
-                ? 'bg-gradient-to-r from-[#062592] to-[#dc0e28] text-white shadow-sm'
+                ? 'bg-[#1877F2] text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
