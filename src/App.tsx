@@ -267,6 +267,7 @@ export default function App() {
   const [paywallInitialPlan, setPaywallInitialPlan] = useState<PlanTierDef | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [toolFilter, setToolFilter] = useState<ToolCategory>('all');
+  const [homeWorkspaceTab, setHomeWorkspaceTab] = useState<'fb-tools' | 'socials'>('fb-tools');
   const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('pulsepost-theme') === 'dark');
   const [autoReplyRules, setAutoReplyRules] = useState<AutoReplyRule[]>(INITIAL_AUTO_REPLY_RULES);
   const [modal, setModal] = useState<ModalState>({ kind: 'none' });
@@ -655,36 +656,42 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Quick action tiles (App-like 4-up dock) */}
+                {/* Clean 4-Icon App Dock (1-Click Access to Core Features) */}
                 <div className="grid grid-cols-4 gap-2.5">
                   {[
                     {
                       label: 'Post PE',
                       icon: Layers,
                       primary: true,
-                      tint: 'bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-md shadow-blue-600/30',
+                      tint: 'bg-[#1877F2] text-white shadow-md shadow-blue-600/25',
                       action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)),
                     },
                     {
-                      label: 'Reels',
-                      icon: Clapperboard,
+                      label: 'Auto Reply',
+                      icon: MessageCircleReply,
                       primary: false,
-                      tint: 'bg-fuchsia-500/15 text-fuchsia-500 border border-fuchsia-500/20',
-                      action: () => openComposer('ផុស Reels', 'Facebook Pages'),
+                      tint: 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/20',
+                      action: () => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
                     },
                     {
-                      label: 'រូបភាព',
-                      icon: ImageIcon,
+                      label: 'ទាញវីដេអូ',
+                      icon: Download,
                       primary: false,
-                      tint: 'bg-cyan-500/15 text-cyan-500 border border-cyan-500/20',
-                      action: () => openComposer('ផុសរូបភាព (Photos)', 'Facebook Pages'),
+                      tint: 'bg-sky-500/15 text-sky-600 border border-sky-500/20',
+                      action: () => setDownloaderOpen(true),
                     },
                     {
-                      label: 'អត្ថបទ',
-                      icon: PenSquare,
+                      label: 'ប្រវត្តិផុស',
+                      icon: History,
                       primary: false,
-                      tint: 'bg-indigo-500/15 text-indigo-500 border border-indigo-500/20',
-                      action: () => openComposer('អត្ថបទ & លីង', 'Facebook Pages'),
+                      tint: 'bg-indigo-500/15 text-indigo-600 border border-indigo-500/20',
+                      action: () => {
+                        if (!user) {
+                          setAuthModalOpen(true);
+                          return;
+                        }
+                        setHistoryOpen(true);
+                      },
                     },
                   ].map((q) => (
                     <button
@@ -694,130 +701,44 @@ export default function App() {
                       className={`flex flex-col items-center gap-2 rounded-2xl border py-3 text-[11px] font-bold shadow-sm transition active:scale-95 ${
                         q.primary
                           ? 'border-blue-500/35 bg-blue-500/[0.08] dark:bg-blue-500/15'
-                          : 'border-slate-900/[0.08] bg-white/95 hover:border-blue-500/35 dark:border-white/[0.08] dark:bg-[#0d1221]/95'
+                          : 'border-slate-200/80 bg-white hover:border-blue-500/35 dark:border-white/[0.08] dark:bg-[#0d121f]'
                       }`}
                     >
                       <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${q.tint}`}>
                         <q.icon className="h-5 w-5" />
                       </span>
-                      <span className="truncate text-slate-700 dark:text-slate-100">{q.label}</span>
+                      <span className="truncate text-slate-800 dark:text-slate-100">{q.label}</span>
                     </button>
                   ))}
                 </div>
 
-                {/* Stats strip */}
+                {/* Compact 2-Column Live Status Pills */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={handleRequestConnectFb}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d121f]"
                   >
                     <div>
-                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ផេកដែលបានភ្ជាប់</div>
-                      <div className="font-display text-xl font-extrabold tabular-nums text-blue-600 dark:text-blue-400">
+                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ផេក Facebook</div>
+                      <div className="font-display text-base font-extrabold text-[#1877F2] tabular-nums">
                         {selectedFbPageCount} ផេក
                       </div>
                     </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/12 text-[#1877F2]">
-                      <Facebook className="h-5 w-5" />
-                    </span>
+                    <Facebook className="h-5 w-5 text-[#1877F2]" />
                   </button>
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3.5 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d1221]/95"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-white/[0.08] dark:bg-[#0d121f]"
                   >
                     <div>
-                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ឆ្លើយតបស្វ័យប្រវត្តិ</div>
-                      <div className="font-display text-xl font-extrabold tabular-nums text-emerald-500">
+                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Auto Reply</div>
+                      <div className="font-display text-base font-extrabold text-emerald-500 tabular-nums">
                         {activeRuleCount} កំពុងបើក
                       </div>
                     </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                      <MessageCircleReply className="h-5 w-5" />
-                    </span>
-                  </button>
-                </div>
-
-                {/* Mobile 2x2 Quick Utilities Grid */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!user) {
-                        setAuthModalOpen(true);
-                        return;
-                      }
-                      setHistoryOpen(true);
-                    }}
-                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400">
-                      <History className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold">ប្រវត្តិផុស</div>
-                      <div className="truncate text-[10px] text-slate-400">មើលផុសលើ FB</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGuideOpen(true)}
-                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
-                      <BookOpen className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold">របៀបប្រើ</div>
-                      <div className="truncate text-[10px] text-slate-400">ណែនាំ ៥ ជំហាន</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                      <MessageCircleReply className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold">Auto Reply</div>
-                      <div className="truncate text-[10px] text-slate-400">Love ❤️ + Inbox</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => requirePaidAccess('លុបផុសចាស់ៗ', () => setModal({ kind: 'delete-posts' }))}
-                    className="flex items-center gap-2.5 rounded-2xl border border-slate-900/[0.08] bg-white/95 p-3 text-left shadow-sm active:scale-[0.98] dark:border-white/[0.08] dark:bg-[#0d1221]/95"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-500">
-                      <Trash2 className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-extrabold">លុបផុសចាស់ៗ</div>
-                      <div className="truncate text-[10px] text-slate-400">សម្អាតផេកលឿន</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDownloaderOpen(true)}
-                    className="col-span-2 flex items-center justify-between gap-2.5 rounded-2xl border border-blue-500/30 bg-gradient-to-r from-blue-500/[0.08] to-cyan-500/[0.06] p-3.5 text-left shadow-sm active:scale-[0.98] dark:from-blue-500/15 dark:to-cyan-500/10"
-                  >
-                    <span className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb] to-cyan-500 text-white shadow-sm">
-                        <Download className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                          ដោនឡូតវីដេអូ (FB / TikTok / IG)
-                        </div>
-                        <div className="text-[10.5px] text-slate-500 dark:text-slate-300">
-                          ទាញវីដេអូ HD គ្មាន Watermark + Copy Caption
-                        </div>
-                      </div>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-blue-500" />
+                    <MessageCircleReply className="h-5 w-5 text-emerald-500" />
                   </button>
                 </div>
               </section>
@@ -878,83 +799,94 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Clean 3-Column KPI Strip */}
-                <div className="grid grid-cols-3 gap-4">
-                  <button
-                    type="button"
-                    onClick={handleRequestConnectFb}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500/40 dark:border-white/[0.08] dark:bg-[#0d121f]"
-                  >
-                    <div>
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                        ផេក Facebook ដែលបានភ្ជាប់
-                      </span>
-                      <div className="font-display mt-0.5 text-xl font-extrabold text-slate-900 dark:text-white">
-                        {selectedFbPageCount} ផេក
-                      </div>
-                    </div>
-                    <span
-                      className={`rounded-xl px-2.5 py-1 text-[11px] font-bold ${
-                        fbConnection
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-[#1877F2] text-white'
-                      }`}
+                {/* 4 Direct 1-Click Core Feature Cards */}
+                <div className="grid grid-cols-4 gap-3.5">
+                  {[
+                    {
+                      title: 'Post PE Carousel',
+                      sub: `${selectedFbPageCount} ផេកភ្ជាប់`,
+                      icon: Layers,
+                      iconCls: 'bg-[#1877F2]/12 text-[#1877F2]',
+                      onClick: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)),
+                    },
+                    {
+                      title: 'Auto Reply & Love ❤️',
+                      sub: `${activeRuleCount} ច្បាប់កំពុងបើក`,
+                      icon: MessageCircleReply,
+                      iconCls: 'bg-emerald-500/12 text-emerald-600',
+                      onClick: () => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
+                    },
+                    {
+                      title: 'ដោនឡូតវីដេអូ HD',
+                      sub: 'FB • TikTok • IG',
+                      icon: Download,
+                      iconCls: 'bg-sky-500/12 text-sky-600',
+                      onClick: () => setDownloaderOpen(true),
+                    },
+                    {
+                      title: 'ប្រវត្តិផុស & ស្ថិតិ',
+                      sub: 'មើលផុសលើ Facebook',
+                      icon: History,
+                      iconCls: 'bg-indigo-500/12 text-indigo-600',
+                      onClick: () => {
+                        if (!user) {
+                          setAuthModalOpen(true);
+                          return;
+                        }
+                        setHistoryOpen(true);
+                      },
+                    },
+                  ].map((card) => (
+                    <button
+                      key={card.title}
+                      type="button"
+                      onClick={card.onClick}
+                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#1877F2]/45 hover:shadow-md dark:border-white/[0.08] dark:bg-[#0d121f]"
                     >
-                      {fbConnection ? 'កំពុងដំណើរការ' : user ? 'ភ្ជាប់ឥឡូវ' : 'ចូលគណនី'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-500/40 dark:border-white/[0.08] dark:bg-[#0d121f]"
-                  >
-                    <div>
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                        ឧបករណ៍ផុស Post PE
+                      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-105 ${card.iconCls}`}>
+                        <card.icon className="h-5 w-5" />
                       </span>
-                      <div className="font-display mt-0.5 text-xl font-extrabold text-[#1877F2] dark:text-blue-400">
-                        ១០ ប្រភេទ
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                          {card.title}
+                        </div>
+                        <div className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          {card.sub}
+                        </div>
                       </div>
-                    </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/12 text-[#1877F2] dark:text-blue-400">
-                      <Layers className="h-4.5 w-4.5" />
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => requirePaidAccess('ច្បាប់ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500/40 dark:border-white/[0.08] dark:bg-[#0d121f]"
-                  >
-                    <div>
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                        ច្បាប់ឆ្លើយតបស្វ័យប្រវត្តិ
-                      </span>
-                      <div className="font-display mt-0.5 text-xl font-extrabold text-emerald-500">
-                        {activeRuleCount} កំពុងបើក
-                      </div>
-                    </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-500">
-                      <MessageCircleReply className="h-4.5 w-4.5" />
-                    </span>
-                  </button>
+                    </button>
+                  ))}
                 </div>
               </section>
 
-              {/* ROW 2: FACEBOOK PAGE PUBLISHING DECK WITH CATEGORY FILTERS */}
-              <section className="space-y-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
-                      ឧបករណ៍ផុសចូលផេក Facebook
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      ជ្រើសរើសទម្រង់ផុស ដើម្បីផុស ឬកំណត់ម៉ោងផុសចូលផេកដែលបានភ្ជាប់ដោយផ្ទាល់
-                    </p>
-                  </div>
+              {/* WORKSPACE TAB SWITCHER (1 Clean Grid at a Time — Zero Clutter) */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-[#0d121f]">
+                  <button
+                    type="button"
+                    onClick={() => setHomeWorkspaceTab('fb-tools')}
+                    className={`rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+                      homeWorkspaceTab === 'fb-tools'
+                        ? 'bg-[#1877F2] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    ឧបករណ៍ផុសផេក Facebook (10)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHomeWorkspaceTab('socials')}
+                    className={`rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+                      homeWorkspaceTab === 'socials'
+                        ? 'bg-[#1877F2] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    បណ្ដាញសង្គម &amp; ឧបករណ៍ជំនួយ
+                  </button>
+                </div>
 
-                  {/* Single-Line Swipeable Category Filter Pills on Phone */}
+                {homeWorkspaceTab === 'fb-tools' && (
                   <div className="no-scrollbar flex w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm sm:inline-flex sm:w-auto dark:border-white/10 dark:bg-[#0d121f]">
                     {(
                       [
@@ -970,7 +902,7 @@ export default function App() {
                         onClick={() => setToolFilter(cat.id)}
                         className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
                           toolFilter === cat.id
-                            ? 'bg-[#1877F2] text-white shadow-sm'
+                            ? 'bg-slate-900 text-white shadow-sm dark:bg-blue-600'
                             : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                         }`}
                       >
@@ -978,7 +910,12 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                </div>
+                )}
+              </div>
+
+              {/* TAB 1: FACEBOOK PAGE PUBLISHING TOOLS */}
+              {homeWorkspaceTab === 'fb-tools' && (
+              <section>
 
                 {/* Mobile 2-Column Grid View -> Desktop Horizontal Bento Cards */}
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
@@ -1027,8 +964,10 @@ export default function App() {
                   })}
                 </div>
               </section>
+              )}
 
-              {/* ROW 3: ASYMMETRIC BENTO — CROSS-PLATFORM SOCIALS (LEFT) + AUTOMATION DOCK (RIGHT) */}
+              {/* TAB 2: CROSS-PLATFORM SOCIALS + UTILITIES */}
+              {homeWorkspaceTab === 'socials' && (
               <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
                 {/* Left: Other Socials 2x2 */}
                 <div className="rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-7 dark:border-white/[0.07] dark:bg-[#0d121f]">
@@ -1177,6 +1116,7 @@ export default function App() {
                   </div>
                 </div>
               </section>
+              )}
             </div>
           )}
 
