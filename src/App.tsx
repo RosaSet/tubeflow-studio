@@ -58,15 +58,15 @@ import {
 import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuthUrl, getSavedMetaAppId } from './lib/facebookApi';
 
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
-  blue: 'bg-blue-600/12 text-blue-600 border-blue-600/25 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
-  cyan: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  indigo: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  rose: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  violet: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  sky: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  fuchsia: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  amber: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
-  emerald: 'bg-slate-900/[0.04] text-slate-700 border-slate-900/10 dark:bg-white/[0.06] dark:text-slate-200 dark:border-white/10',
+  blue: 'bg-blue-50 text-[#1877F2] border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
+  cyan: 'bg-cyan-50 text-cyan-600 border-cyan-200/80 dark:bg-cyan-500/15 dark:text-cyan-400 dark:border-cyan-400/25',
+  indigo: 'bg-indigo-50 text-indigo-600 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-400/25',
+  rose: 'bg-rose-50 text-rose-500 border-rose-200/80 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-400/25',
+  violet: 'bg-blue-50 text-[#1877F2] border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
+  sky: 'bg-sky-50 text-sky-600 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-400 dark:border-sky-400/25',
+  fuchsia: 'bg-fuchsia-50 text-fuchsia-600 border-fuchsia-200/80 dark:bg-fuchsia-500/15 dark:text-fuchsia-400 dark:border-fuchsia-400/25',
+  amber: 'bg-amber-50 text-amber-600 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-400/25',
+  emerald: 'bg-emerald-50 text-emerald-600 border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-400/25',
 };
 
 type ToolCategory = 'all' | 'video' | 'photo' | 'live';
