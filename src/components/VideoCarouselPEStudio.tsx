@@ -162,6 +162,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
     },
   ]);
 
+  const [showAdvancedCard, setShowAdvancedCard] = useState(false);
   const previewTrackRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
 
@@ -911,40 +912,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 placeholder="សរសេរ ឬទាញខ្លឹមសារផុស (Caption) ដោយស្វ័យប្រវត្តិពីលីង..."
                 className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#090d19]"
               />
-              {/* Quick 1-Click Khmer Caption & Hashtag Templates */}
-              <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-                {[
-                  {
-                    label: '🛍️ លក់ផលិតផល',
-                    text: '🔥 មកដល់ថ្មីហើយបង! គុណភាពល្អ តម្លៃសមរម្យ ដឹកជញ្ជូនរហ័សទូទាំងប្រទេស 🚚\n📩 ចាប់អារម្មណ៍សូម Comment ឬ Inbox មកឥឡូវនេះ!\n#ទំនិញល្អ #លក់អនឡាញ #CambodiaShopping',
-                  },
-                  {
-                    label: '🎬 វីដេអូកម្សាន្ត',
-                    text: '✨ មើលដល់ចប់ណា៎! កុំភ្លេចចុច Like & Follow ផេកដើម្បីទទួលបានវីដេអូថ្មីៗរាល់ថ្ងៃ 🎬❤️\n#វីដេអូថ្មី #កម្សាន្ត #ReelsKH',
-                  },
-                  {
-                    label: '⚡ ប្រូម៉ូសិនពិសេស',
-                    text: '⚡ ប្រូម៉ូសិនពិសេសមានកំណត់! បញ្ចុះតម្លៃភ្លាមៗសម្រាប់អតិថិជនថ្ងៃនេះ 🎁\n👉 ចុចប៊ូតុងខាងក្រោម ឬ Comment «ចង់បាន» ឥឡូវនេះ!\n#Promotion #SpecialOffer',
-                  },
-                  {
-                    label: '📌 ហៅ Follow ផេក',
-                    text: '🙏 សូមជួយចុច Follow ផេកម្នាក់មួយផងបងៗ ដើម្បីកុំឱ្យខកខានមាតិកាល្អៗបន្ទាប់! 💙\n#FollowUs #TubeFlow',
-                  },
-                ].map((tpl) => (
-                  <button
-                    key={tpl.label}
-                    type="button"
-                    onClick={() => {
-                      setCaption(tpl.text);
-                      setCaptionAutoFilled(false);
-                      onNotify(`បានដាក់គំរូ "${tpl.label}" រួចរាល់!`);
-                    }}
-                    className="shrink-0 rounded-lg border border-slate-900/10 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:border-blue-500/40 hover:text-blue-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:text-blue-400"
-                  >
-                    {tpl.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Carousel Cards Tabs + Editor */}
@@ -1182,55 +1149,66 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                     </div>
                   )}
 
-                  {/* Card Headline */}
-                  <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                      Card Headline (Bottom Left)
-                    </label>
-                    <input
-                      type="text"
-                      value={activeCard.headline}
-                      onChange={(e) => updateCard(activeCard.id, { headline: e.target.value })}
-                      placeholder="e.g. Follow our page for more videos"
-                      className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                    />
-                  </div>
+                  {/* Optional Collapsible Headline & CTA Settings */}
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedCard((v) => !v)}
+                    className="text-[11px] font-bold text-slate-500 hover:text-[#1877F2] dark:text-slate-400"
+                  >
+                    {showAdvancedCard ? '▾ លាក់ការកំណត់ Headline & ប៊ូតុង CTA' : '▸ កែ Headline & ប៊ូតុង Follow (កំណត់អូតូស្រាប់)'}
+                  </button>
 
-                  {/* CTA Button + Link */}
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                        CTA Button (Bottom Right)
-                      </label>
-                      <select
-                        value={activeCard.ctaType}
-                        onChange={(e) =>
-                          updateCard(activeCard.id, {
-                            ctaType: e.target.value as CarouselCardItem['ctaType'],
-                          })
-                        }
-                        className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs font-semibold outline-none dark:border-slate-400/15 dark:bg-[#111829]"
-                      >
-                        {CTA_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
+                  {showAdvancedCard && (
+                    <div className="space-y-2.5 pt-1">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                          Card Headline (Bottom Left)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeCard.headline}
+                          onChange={(e) => updateCard(activeCard.id, { headline: e.target.value })}
+                          placeholder="e.g. Follow our page for more videos"
+                          className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                            CTA Button (Bottom Right)
+                          </label>
+                          <select
+                            value={activeCard.ctaType}
+                            onChange={(e) =>
+                              updateCard(activeCard.id, {
+                                ctaType: e.target.value as CarouselCardItem['ctaType'],
+                              })
+                            }
+                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs font-semibold outline-none dark:border-slate-400/15 dark:bg-[#111829]"
+                          >
+                            {CTA_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                            Page / Destination URL
+                          </label>
+                          <input
+                            type="text"
+                            value={activeCard.linkUrl}
+                            onChange={(e) => updateCard(activeCard.id, { linkUrl: e.target.value })}
+                            placeholder="https://facebook.com/..."
+                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                        Page / Destination URL
-                      </label>
-                      <input
-                        type="text"
-                        value={activeCard.linkUrl}
-                        onChange={(e) => updateCard(activeCard.id, { linkUrl: e.target.value })}
-                        placeholder="https://facebook.com/..."
-                        className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                      />
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1669,34 +1647,6 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Pre-Flight Summary Checklist (fills right pane cleanly like a pro SaaS studio) */}
-            <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-900/10 bg-white p-3.5 text-xs dark:border-white/10 dark:bg-[#111829]">
-              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
-                <div className="text-[10px] font-bold text-slate-400">ផេកគោលដៅ</div>
-                <div className="mt-0.5 truncate font-bold text-slate-800 dark:text-slate-100">
-                  {selectedPages.length > 0 ? `${selectedPages.length} ផេក (${selectedPages[0]})` : 'មិនទាន់ជ្រើសផេក'}
-                </div>
-              </div>
-              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
-                <div className="text-[10px] font-bold text-slate-400">ពេលវេលាផុស</div>
-                <div className="mt-0.5 truncate font-bold text-slate-800 dark:text-slate-100">
-                  {publishMode === 'schedule' ? `កំណត់ម៉ោង (${scheduleAt.replace('T', ' ')})` : 'ផុសផ្ទាល់ឥឡូវ'}
-                </div>
-              </div>
-              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
-                <div className="text-[10px] font-bold text-slate-400">Card 1 (វីដេអូ)</div>
-                <div className={`mt-0.5 font-bold ${cards[0]?.mediaKind !== 'none' ? 'text-emerald-500' : 'text-amber-500'}`}>
-                  {cards[0]?.mediaKind !== 'none' ? 'រួចរាល់ ✓' : 'រង់ចាំវីដេអូ...'}
-                </div>
-              </div>
-              <div className="rounded-xl bg-slate-100/80 px-3 py-2 dark:bg-white/[0.04]">
-                <div className="text-[10px] font-bold text-slate-400">Card 2 (រូបភាព)</div>
-                <div className={`mt-0.5 font-bold ${cards[1]?.mediaKind !== 'none' ? 'text-emerald-500' : 'text-slate-400'}`}>
-                  {cards[1]?.mediaKind !== 'none' ? 'រួចរាល់ ✓' : 'បង្កើតពី Card 1 អូតូ'}
                 </div>
               </div>
             </div>
