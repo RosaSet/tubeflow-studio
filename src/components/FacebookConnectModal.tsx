@@ -210,7 +210,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative w-full max-w-[440px] overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-7 dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="animate-fade-up relative w-full max-w-[500px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-6 dark:border-slate-400/20 dark:bg-[#0e1526]">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
         <button
           type="button"
@@ -224,12 +224,12 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
         {/* CONNECTED VIEW: SELECT PAGES */}
         {connection ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1877F2] text-white shadow-lg shadow-blue-500/35">
+            <div className="flex items-center gap-3 pr-8">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white shadow-md shadow-blue-600/25">
                 <Facebook className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                <h2 className="font-display text-base font-extrabold text-slate-900 sm:text-lg dark:text-white">
                   គណនី Facebook និងផេក
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -241,15 +241,15 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
             {/* Connected Facebook Accounts List (supports multiple FB accounts / shared friends) */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500">
-                  គណនី Facebook ដែលបានភ្ជាប់ (
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  គណនី Facebook (
                   {connection.accounts && connection.accounts.length > 0 ? connection.accounts.length : 1})
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => handleContinueWithFacebook('rerequest')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2]/15 px-2.5 py-1 text-[11px] font-bold text-[#1877F2] hover:bg-[#1877F2]/25 dark:text-sky-300"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1877F2]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#1877F2] transition hover:bg-[#1877F2] hover:text-white dark:text-blue-300"
                   >
                     <Plus className="h-3 w-3" />
                     <span>បន្ថែមផេក / គណនីថ្មី</span>
@@ -258,18 +258,14 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                     type="button"
                     onClick={() => handleContinueWithFacebook('reauthenticate')}
                     title="ប្ដូរគណនី Facebook ផ្សេង"
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-900/10 bg-slate-100 px-2 py-1 text-[10.5px] font-bold text-slate-600 hover:border-blue-500/40 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#1877F2]/40 hover:text-[#1877F2] dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300"
                   >
                     <ArrowLeftRight className="h-3 w-3" />
                     <span>គណនីផ្សេង</span>
                   </button>
                 </div>
               </div>
-              <p className="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-3 py-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                💡 <b>ចង់យកផេកថ្មីបន្ថែម?</b> ចុច <b>«បន្ថែមផេក / គណនីថ្មី»</b> រួចក្នុងផ្ទាំង Facebook ចុចពាក្យ{' '}
-                <b>Edit Access</b> (កែសម្រួលការចូលប្រើ) ដើម្បីធីកផេកថ្មីបន្ថែម!
-              </p>
-              <div className="max-h-32 space-y-1.5 overflow-y-auto pr-1">
+              <div className="max-h-32 space-y-1.5 overflow-y-auto pr-0.5">
                 {(connection.accounts && connection.accounts.length > 0
                   ? connection.accounts
                   : [
@@ -284,23 +280,26 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                 ).map((acc) => (
                   <div
                     key={acc.profileId}
-                    className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2"
+                    className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/[0.04]"
                   >
                     <div className="flex items-center gap-2.5">
                       {acc.profilePicture ? (
                         <img
                           src={acc.profilePicture}
                           alt={acc.profileName}
-                          className="h-7 w-7 rounded-full object-cover ring-2 ring-emerald-500/50"
+                          className="h-8 w-8 rounded-full object-cover ring-2 ring-emerald-500/40"
                         />
                       ) : (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2]/10 text-[#1877F2]">
+                          <CheckCircle2 className="h-4 w-4" />
+                        </span>
                       )}
                       <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
-                          {acc.profileName}
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                          <span>{acc.profileName}</span>
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         </div>
-                        <div className="text-[10.5px] text-slate-500 dark:text-slate-300">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
                           {acc.pages.length} ផេក • {acc.connectedAt}
                         </div>
                       </div>
@@ -308,17 +307,20 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveSingleAccount(acc.profileId)}
-                      className="rounded-lg px-2 py-1 text-[10.5px] font-bold text-rose-500 hover:bg-rose-500/15"
+                      className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-rose-500 transition hover:bg-rose-500/10"
                     >
                       ដកចេញ
                     </button>
                   </div>
                 ))}
               </div>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                💡 ចង់យកផេកថ្មី? ចុច <b>«បន្ថែមផេក / គណនីថ្មី»</b> រួចចុច <b>Edit Access</b> ក្នុងផ្ទាំង Facebook ដើម្បីធីកផេកបន្ថែម។
+              </p>
             </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs font-bold text-slate-500">
+            <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/10">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 ជ្រើសរើសផេក ({draftSelectedIds.length}/{connection.pages.length})
               </span>
               <button
@@ -330,7 +332,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                       : connection.pages.map((p) => p.id)
                   )
                 }
-                className="text-xs font-semibold text-indigo-500 hover:underline"
+                className="text-xs font-semibold text-[#1877F2] hover:underline"
               >
                 {draftSelectedIds.length === connection.pages.length ? 'ដកចេញទាំងអស់' : 'ជ្រើសទាំងអស់'}
               </button>
@@ -343,7 +345,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
               </div>
             )}
 
-            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-0.5">
               {connection.pages.map((p) => {
                 const isSelected = draftSelectedIds.includes(p.id);
                 return (
@@ -353,16 +355,16 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                     onClick={() => toggleDraftPage(p.id)}
                     className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
                       isSelected
-                        ? 'border-indigo-500 bg-indigo-500/12 dark:bg-indigo-500/15'
-                        : 'border-slate-900/10 bg-slate-50 hover:border-slate-400/40 dark:border-slate-400/15 dark:bg-white/[0.04]'
+                        ? 'border-[#1877F2] bg-[#1877F2]/[0.06] shadow-2xs dark:bg-[#1877F2]/15'
+                        : 'border-slate-200/80 bg-white hover:border-[#1877F2]/40 dark:border-slate-400/15 dark:bg-white/[0.04]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                           isSelected
-                            ? 'border-indigo-500 bg-indigo-500 text-white'
-                            : 'border-slate-400/40 bg-white dark:bg-transparent'
+                            ? 'border-[#1877F2] bg-[#1877F2] text-white'
+                            : 'border-slate-300 bg-white dark:border-slate-500 dark:bg-transparent'
                         }`}
                       >
                         {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
@@ -376,18 +378,18 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                         className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-slate-900/10 dark:ring-white/15"
                       />
                       <div>
-                        <div className="text-sm font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-sm font-bold text-slate-900 dark:text-white">{p.name}</div>
+                        <div className="text-[11px] text-slate-500">
                           {p.followers} followers
                           {p.ownerProfileName ? ` • គណនី៖ ${p.ownerProfileName}` : ''}
                         </div>
                       </div>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                         isSelected
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-slate-500/15 text-slate-500'
+                          ? 'bg-[#1877F2]/12 text-[#1877F2] dark:bg-blue-500/20 dark:text-blue-300'
+                          : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'
                       }`}
                     >
                       {isSelected ? 'បានជ្រើស' : 'មិនប្រើ'}
@@ -397,24 +399,24 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
               })}
             </div>
 
-            <div className="flex flex-wrap justify-between gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => {
                   onDisconnect();
                   onNotify('Disconnected Facebook account.');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 px-3.5 py-2 text-xs font-semibold text-rose-500 transition hover:bg-rose-500/10"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>ផ្ដាច់ការភ្ជាប់</span>
               </button>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={loading}
                   onClick={handleRealSync}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-400/30 px-3.5 py-2 text-xs font-semibold hover:bg-slate-500/10 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                   <span>ទាញផេកថ្មី</span>
@@ -422,7 +424,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveSelectedPages}
-                  className="rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/30 hover:brightness-110"
+                  className="rounded-xl bg-[#1877F2] px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-[#166fe5]"
                 >
                   រក្សាទុកផេក ({draftSelectedIds.length})
                 </button>
