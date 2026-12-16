@@ -84,6 +84,11 @@ export interface StoredUser {
   resetRequestedAt?: number;
   connectedPagesCount: number;
   fbConnection?: unknown;
+  referralCode?: string;
+  referredByUserId?: string;
+  referralRewarded?: boolean;
+  referralCount?: number;
+  referralBonusDays?: number;
   createdAt: string;
   lastActiveAt: string;
 }
@@ -320,6 +325,45 @@ function inferTierFromPlanName(planName?: string): PlanTierKey {
   return 'standard';
 }
 
+function ensureReferralCode(u: StoredUser): string {
+  if (!u.referralCode) {
+    u.referralCode = `TF-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  }
+  return u.referralCode;
+}
+
+function applyReferralReward(db: TubeFlowDb, buyer: StoredUser) {
+  if (!buyer.referredByUserId || buyer.referralRewarded) return;
+  const referrer = db.users.find((u) => u.id === buyer.referredByUserId);
+  if (!referrer) return;
+  buyer.referralRewarded = true;
+  const bonusDays = 7;
+  const bonusMs = bonusDays * 24 * 60 * 60 * 1000;
+  const nowMs = Date.now();
+  const baseMs =
+    referrer.paidUntil && new Date(referrer.paidUntil).getTime() > nowMs
+      ? new Date(referrer.paidUntil).getTime()
+      : nowMs;
+  if (referrer.role !== 'admin') {
+    referrer.paid = true;
+    referrer.paidUntil = new Date(baseMs + bonusMs).toISOString();
+    if (!referrer.planTier || referrer.planTier === 'free') {
+      referrer.planTier = 'standard';
+      referrer.plan = 'Standard (រង្វាន់ណែនាំ +7 ថ្ងៃ)';
+    }
+    referrer.paymentStatus = 'approved';
+  }
+  referrer.referralCount = (referrer.referralCount || 0) + 1;
+  referrer.referralBonusDays = (referrer.referralBonusDays || 0) + bonusDays;
+  pushActivity(
+    db,
+    referrer.email,
+    referrer.name,
+    `រង្វាន់ណែនាំមិត្តភក្ដិ (+${bonusDays} ថ្ងៃ)`,
+    `${buyer.email} បានទិញកញ្ចប់`
+  );
+}
+
 export function toPublicUser(u: StoredUser, token?: string) {
   return {
     id: u.id,
@@ -332,6 +376,9 @@ export function toPublicUser(u: StoredUser, token?: string) {
     paid: u.role === 'admin' ? true : u.paid,
     paidUntil: u.paidUntil,
     paymentStatus: u.paymentStatus,
+    referralCode: ensureReferralCode(u),
+    referralCount: u.referralCount || 0,
+    referralBonusDays: u.referralBonusDays || 0,
     ...(token ? { token } : {}),
   };
 }
@@ -380,7 +427,12 @@ function pushActivity(db: TubeFlowDb, userEmail: string, userName: string, actio
   }
 }
 
-export function registerAccount(emailRaw: string, password: string, customName?: string) {
+export function registerAccount(
+  emailRaw: string,
+  password: string,
+  customName?: string,
+  referralCodeRaw?: string
+) {
   const email = emailRaw.trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false as const, error: 'សូមបញ្ចូលអាសយដ្ឋានអ៊ីមែលឱ្យបានត្រឹមត្រូវ។' };
@@ -398,6 +450,10 @@ export function registerAccount(emailRaw: string, password: string, customName?:
   const { salt, hash } = hashPassword(password);
   const now = new Date().toISOString();
   const name = customName?.trim() || deriveNameFromEmail(email);
+  const cleanRef = (referralCodeRaw || '').trim().toUpperCase();
+  const referrer = cleanRef
+    ? db.users.find((u) => (u.referralCode || '').toUpperCase() === cleanRef)
+    : undefined;
 
   const newUser: StoredUser = {
     id: `usr_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
@@ -412,6 +468,8 @@ export function registerAccount(emailRaw: string, password: string, customName?:
     paymentStatus: isAdmin ? 'approved' : 'none',
     postsCount: 0,
     connectedPagesCount: 0,
+    referralCode: `TF-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+    ...(referrer ? { referredByUserId: referrer.id } : {}),
     createdAt: now,
     lastActiveAt: now,
   };
@@ -1043,6 +1101,7 @@ export function adminReviewPaymentRequest(
       target.plan = `${payment.planName} (${payment.amount})`;
       target.paidUntil = until;
       target.paymentStatus = 'approved';
+      applyReferralReward(db, target);
       pushActivity(
         db,
         adminUser.email,
@@ -1189,6 +1248,7 @@ export function approveIntentFromBakong(token: string, refCode: string, paidAmou
     user.plan = `${intent.planName} ($${intent.expectedAmount}/ខែ)`;
     user.paidUntil = until;
     user.paymentStatus = 'approved';
+    applyReferralReward(db, user);
   }
   user.lastActiveAt = paidAtIso;
   pushActivity(db, user.email, user.name, 'Auto-Unlock (Bakong KHQR)', `${intent.planName} ($${paidAmount.toFixed(2)})`);
@@ -1330,6 +1390,7 @@ export function processTelegramAbaMessage(rawText: string) {
     user.plan = `${targetIntent.planName} ($${targetIntent.expectedAmount}/ខែ)`;
     user.paidUntil = until;
     user.paymentStatus = 'approved';
+    applyReferralReward(db, user);
   }
   user.lastActiveAt = new Date(nowMs).toISOString();
 

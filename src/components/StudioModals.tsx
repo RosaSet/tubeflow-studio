@@ -756,12 +756,68 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
       </div>
     );
   } else if (modal.kind === 'account') {
-    eyebrow = 'WORKSPACE PROFILE';
-    title = 'My Account';
+    eyebrow = 'គណនី & ការណែនាំមិត្តភក្ដិ';
+    title = 'គណនីរបស់ខ្ញុំ (My Account)';
+    const myRefCode = user?.referralCode || 'TF-USER';
+    const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://tubeflow.space'}/?ref=${myRefCode}`;
     content = (
       <div className="space-y-4">
+        {/* Referral Bonus Card */}
+        {user && (
+          <div className="rounded-2xl border border-blue-500/25 bg-gradient-to-br from-blue-500/[0.08] to-indigo-500/[0.05] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold text-[#1877F2] dark:text-blue-400">
+                  🎁 ណែនាំមិត្តភក្ដិ — ទទួល +7 ថ្ងៃ Free!
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                  មិត្តភក្ដិចុះឈ្មោះតាមលីងរបស់អ្នក ហើយទិញកញ្ចប់ → អ្នកទទួលបាន <strong>+7 ថ្ងៃ Free</strong> ដោយស្វ័យប្រវត្តិ!
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-slate-900/10 bg-white/80 px-3 py-2 dark:border-white/10 dark:bg-[#090d19]">
+                <div className="text-[10px] font-bold text-slate-400">មិត្តភក្ដិបានណែនាំ</div>
+                <div className="font-display text-base font-extrabold text-slate-900 dark:text-white">
+                  {user.referralCount || 0} នាក់
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-900/10 bg-white/80 px-3 py-2 dark:border-white/10 dark:bg-[#090d19]">
+                <div className="text-[10px] font-bold text-slate-400">ថ្ងៃ Free ទទួលបាន</div>
+                <div className="font-display text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                  +{user.referralBonusDays || 0} ថ្ងៃ
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={inviteUrl}
+                className="min-w-0 flex-1 rounded-xl border border-slate-900/10 bg-white px-3 py-2 font-mono text-[11px] text-slate-700 outline-none dark:border-white/10 dark:bg-[#090d19] dark:text-slate-200"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(inviteUrl);
+                  onNotify(`បានចម្លងលីងណែនាំ (${myRefCode}) រួចរាល់!`);
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#1877F2] px-3 py-2 text-[11px] font-extrabold text-white shadow-sm hover:bg-[#166fe5]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy លីង</span>
+              </button>
+            </div>
+            <div className="mt-1.5 text-[10.5px] font-semibold text-slate-500">
+              កូដណែនាំរបស់អ្នក៖ <strong className="font-mono text-slate-800 dark:text-white">{myRefCode}</strong>
+            </div>
+          </div>
+        )}
+
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Full Name</label>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">ឈ្មោះពេញ</label>
           <input
             type="text"
             defaultValue={user?.name ?? 'Guest User'}
@@ -769,15 +825,15 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Email</label>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">អ៊ីមែល</label>
           <input
             type="email"
-            defaultValue={user?.email ?? 'guest@pulsepost.io'}
+            defaultValue={user?.email ?? 'guest@tubeflow.space'}
             className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]"
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Timezone</label>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">ល្វែងម៉ោង (Timezone)</label>
           <select className="w-full rounded-xl border border-slate-900/10 bg-slate-100 px-3.5 py-2.5 text-sm dark:border-slate-400/15 dark:bg-[#090d19]">
             <option>Asia/Phnom_Penh (GMT+7)</option>
             <option>Asia/Bangkok (GMT+7)</option>
@@ -786,17 +842,17 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
         </div>
         <div className="flex justify-end gap-2.5 pt-2">
           <button type="button" onClick={onClose} className="rounded-full border border-slate-400/30 px-4 py-2 text-xs font-semibold">
-            Cancel
+            បិទ
           </button>
           <button
             type="button"
             onClick={() => {
-              onNotify('Account profile saved!');
+              onNotify('បានរក្សាទុកព័ត៌មានគណនី!');
               onClose();
             }}
-            className="rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 px-5 py-2 text-xs font-semibold text-white"
+            className="rounded-full bg-[#1877F2] px-5 py-2 text-xs font-semibold text-white hover:bg-[#166fe5]"
           >
-            Save Changes
+            រក្សាទុក
           </button>
         </div>
       </div>

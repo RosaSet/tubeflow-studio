@@ -13,6 +13,9 @@ export interface AuthUser {
   paid: boolean;
   paidUntil?: string | null;
   paymentStatus?: 'none' | 'pending' | 'approved' | 'rejected';
+  referralCode?: string;
+  referralCount?: number;
+  referralBonusDays?: number;
   token?: string;
 }
 

@@ -431,7 +431,8 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const result = registerAccount(
             String(body.email || ''),
             String(body.password || ''),
-            typeof body.name === 'string' ? body.name : undefined
+            typeof body.name === 'string' ? body.name : undefined,
+            typeof body.referralCode === 'string' ? body.referralCode : undefined
           );
           return sendJson(res, result.ok ? 200 : 400, result);
         } catch (err) {

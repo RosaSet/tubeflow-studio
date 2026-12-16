@@ -29,6 +29,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
+  const [referralCode, setReferralCode] = useState(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const fromUrl = sp.get('ref')?.trim();
+      if (fromUrl) {
+        sessionStorage.setItem('tubeflow-ref', fromUrl);
+        return fromUrl.toUpperCase();
+      }
+      return (sessionStorage.getItem('tubeflow-ref') || '').toUpperCase();
+    } catch {
+      return '';
+    }
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
@@ -189,7 +202,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, password }),
+        body: JSON.stringify({
+          email: cleanEmail,
+          password,
+          ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
+        }),
       });
       const data = (await res.json()) as { ok?: boolean; user?: AuthUser; error?: string };
       if (!res.ok || !data.ok || !data.user) {
@@ -306,6 +323,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     />
                   </>
                 )}
+                <div>
+                  <label
+                    htmlFor="signup-ref"
+                    className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    កូដណែនាំមិត្តភក្ដិ (ស្រេចចិត្ត)
+                  </label>
+                  <input
+                    id="signup-ref"
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="ឧ. TF-A1B2C3"
+                    className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm font-mono uppercase text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white"
+                  />
+                </div>
+
                 <button
                   type="submit"
                   disabled={submitting}
@@ -422,6 +456,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     />
                     <span>ចងចាំការចូលគណនី</span>
                   </label>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="signup-ref"
+                    className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    កូដណែនាំមិត្តភក្ដិ (ស្រេចចិត្ត)
+                  </label>
+                  <input
+                    id="signup-ref"
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="ឧ. TF-A1B2C3"
+                    className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm font-mono uppercase text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white"
+                  />
                 </div>
 
                 <button
@@ -596,6 +647,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       ពាក្យសម្ងាត់ទាំង ២ មិនដូចគ្នាទេ
                     </p>
                   )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="signup-ref"
+                    className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    កូដណែនាំមិត្តភក្ដិ (ស្រេចចិត្ត)
+                  </label>
+                  <input
+                    id="signup-ref"
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    placeholder="ឧ. TF-A1B2C3"
+                    className="w-full rounded-xl border border-slate-900/10 bg-slate-100/90 px-3.5 py-2.5 text-sm font-mono uppercase text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-400/15 dark:bg-[#090d19] dark:text-white"
+                  />
                 </div>
 
                 <button
