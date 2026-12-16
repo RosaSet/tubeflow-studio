@@ -11,6 +11,11 @@
     font-family: 'Kantumruy Pro', 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.6;
     overscroll-behavior-y: none;
+    background-color: #f3f6fb;
+  }
+
+  html.dark body {
+    background-color: #070b14;
   }
 
   h1, h2, h3, .font-display {

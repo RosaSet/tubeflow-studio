@@ -902,7 +902,7 @@ export default function App() {
                         onClick={() => setToolFilter(cat.id)}
                         className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
                           toolFilter === cat.id
-                            ? 'bg-slate-900 text-white shadow-sm dark:bg-blue-600'
+                            ? 'bg-[#1877F2] text-white shadow-sm'
                             : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                         }`}
                       >
