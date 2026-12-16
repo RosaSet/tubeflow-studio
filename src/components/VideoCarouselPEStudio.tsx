@@ -1066,73 +1066,40 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                   </button>
 
                   {showAdvancedCard && card1 && (
-                    <div className="mt-2.5 space-y-2.5">
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                            Card 1 Headline
-                          </label>
-                          <input
-                            type="text"
-                            value={card1.headline}
-                            onChange={(e) => updateCard(card1.id, { headline: e.target.value })}
-                            placeholder="Follow our page for more daily stories."
-                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                          />
-                        </div>
-                        {card2 && (
-                          <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                              Card 2 Headline
-                            </label>
-                            <input
-                              type="text"
-                              value={card2.headline}
-                              onChange={(e) => updateCard(card2.id, { headline: e.target.value })}
-                              placeholder="Share & follow for part 2 tonight."
-                              className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                            />
-                          </div>
-                        )}
+                    <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-[1.5fr_1fr]">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                          Headline (ប្រើអូតូសម្រាប់គ្រប់កាត)
+                        </label>
+                        <input
+                          type="text"
+                          value={card1.headline}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setCards((prev) => prev.map((c) => ({ ...c, headline: val })));
+                          }}
+                          placeholder="Follow our page for more daily stories."
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#1877F2] dark:border-slate-400/15 dark:bg-[#111829]"
+                        />
                       </div>
-
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                            CTA Button
-                          </label>
-                          <select
-                            value={card1.ctaType}
-                            onChange={(e) => {
-                              const val = e.target.value as CarouselCardItem['ctaType'];
-                              updateCard(card1.id, { ctaType: val });
-                              if (card2) updateCard(card2.id, { ctaType: val });
-                            }}
-                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs font-semibold outline-none dark:border-slate-400/15 dark:bg-[#111829]"
-                          >
-                            {CTA_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-                            Page / Destination URL
-                          </label>
-                          <input
-                            type="text"
-                            value={card1.linkUrl}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              updateCard(card1.id, { linkUrl: val });
-                              if (card2) updateCard(card2.id, { linkUrl: val });
-                            }}
-                            placeholder="https://facebook.com/..."
-                            className="w-full rounded-xl border border-slate-900/10 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-400/15 dark:bg-[#111829]"
-                          />
-                        </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                          CTA Button
+                        </label>
+                        <select
+                          value={card1.ctaType}
+                          onChange={(e) => {
+                            const val = e.target.value as CarouselCardItem['ctaType'];
+                            setCards((prev) => prev.map((c) => ({ ...c, ctaType: val })));
+                          }}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-[#1877F2] dark:border-slate-400/15 dark:bg-[#111829]"
+                        >
+                          {CTA_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   )}
