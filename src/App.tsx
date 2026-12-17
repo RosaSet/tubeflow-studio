@@ -17,6 +17,7 @@ import {
   PenSquare,
   PlayCircle,
   Radio,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   Trash2,
@@ -1152,6 +1153,47 @@ export default function App() {
                 </div>
               </section>
               )}
+
+              {/* SaaS Trust & Core Capabilities Strip */}
+              <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                {[
+                  {
+                    icon: ShieldCheck,
+                    iconCls: 'bg-[#1877F2]/10 text-[#1877F2]',
+                    title: 'សុវត្ថិភាព Meta Official API',
+                    desc: 'ភ្ជាប់ផេកផ្ទាល់តាមប្រព័ន្ធផ្លូវការរបស់ Meta និងមានប្រព័ន្ធការពារលីង Private មិនឱ្យ Copy។',
+                  },
+                  {
+                    icon: Zap,
+                    iconCls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+                    title: 'ទាញវីដេអូ HD & Card 2 អូតូ',
+                    desc: 'គាំទ្រ Facebook, TikTok, Instagram, YouTube — ទាញវីដេអូ និងរូបភាព Card 2 ដោយស្វ័យប្រវត្តិ។',
+                  },
+                  {
+                    icon: MessageCircleReply,
+                    iconCls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                    title: 'Auto Reply ❤️ & Post Insights',
+                    desc: 'ឆ្លើយតប Comment ហៅឈ្មោះ + ទម្លាក់ ❤️ Love ស្វ័យប្រវត្តិ និងតាមដាន Views/Likes ផ្ទាល់។',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] dark:border-white/[0.08] dark:bg-[#0d121f]"
+                  >
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconCls}`}>
+                      <item.icon className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </section>
             </div>
           )}
 
@@ -1202,13 +1244,13 @@ export default function App() {
                   <span>BAKONG KHQR</span>
                 </span>
               </div>
-              <button type="button" onClick={() => setGuideOpen(true)} className="hover:text-indigo-500">
+              <button type="button" onClick={() => setGuideOpen(true)} className="transition hover:text-[#1877F2]">
                 របៀបប្រើ
               </button>
-              <button type="button" onClick={() => setActiveTab('pricing')} className="hover:text-indigo-500">
+              <button type="button" onClick={() => setActiveTab('pricing')} className="transition hover:text-[#1877F2]">
                 តម្លៃកញ្ចប់
               </button>
-              <button type="button" onClick={() => setActiveTab('contact')} className="hover:text-indigo-500">
+              <button type="button" onClick={() => setActiveTab('contact')} className="transition hover:text-[#1877F2]">
                 ទំនាក់ទំនង
               </button>
               <button
@@ -1221,7 +1263,7 @@ export default function App() {
                       'TubeFlow Studio ផ្ដល់សេវាកម្មផុស និងកំណត់ម៉ោងផុសទៅកាន់ផេក Facebook ដោយអនុលោមតាមគោលការណ៍ផ្លូវការរបស់ Meta API។',
                   })
                 }
-                className="hover:text-indigo-500"
+                className="transition hover:text-[#1877F2]"
               >
                 លក្ខខណ្ឌ
               </button>
@@ -1235,7 +1277,7 @@ export default function App() {
                       'ទិន្នន័យភ្ជាប់ Facebook និងផេករបស់អ្នកត្រូវបានការពារសុវត្ថិភាព និងមិនត្រូវបានចែករំលែកទៅភាគីទី ៣ ឡើយ។',
                   })
                 }
-                className="hover:text-indigo-500"
+                className="transition hover:text-[#1877F2]"
               >
                 ឯកជនភាព
               </button>

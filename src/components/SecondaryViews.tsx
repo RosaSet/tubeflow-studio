@@ -30,6 +30,33 @@ export const PricingView: React.FC<PricingViewProps> = ({ user, onSelectPlan }) 
       </div>
 
       <PlanTierCards user={user} onSelectPlan={onSelectPlan} />
+
+      {/* Clean SaaS Pricing FAQ Strip */}
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-[#0d1424]">
+        <h2 className="font-display mb-4 text-base font-extrabold text-slate-900 sm:text-lg dark:text-white">
+          សំណួរដែលសួរញឹកញាប់ (FAQ)
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="text-xs font-extrabold text-[#1877F2]">តើបង់ប្រាក់ហើយបើកសិទ្ធិភ្លាមទេ?</div>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+              បាទ/ចាស! ស្កេន Bakong KHQR រួចប្រព័ន្ធនឹងបើកសិទ្ធិប្រើប្រាស់កញ្ចប់របស់អ្នកដោយស្វ័យប្រវត្តិភ្លាមៗ។
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="text-xs font-extrabold text-[#1877F2]">តើអាចប្រើលើទូរស័ព្ទបានទេ?</div>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+              ប្រើបាន ១០០% ទាំងលើទូរស័ព្ទ (iPhone / Android) និងកុំព្យូទ័រ ដោយមិនចាំបាច់ដំឡើងកម្មវិធីបន្ថែម។
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="text-xs font-extrabold text-[#1877F2]">តើមានប្រព័ន្ធណែនាំមិត្តភក្ដិទេ?</div>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+              មាន! ចែករំលែកកូដណែនាំរបស់អ្នក — ពេលមិត្តភក្ដិទិញកញ្ចប់ អ្នកទទួលបានថ្ងៃប្រើបន្ថែម +7 ថ្ងៃ Free ភ្លាមៗ។
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
