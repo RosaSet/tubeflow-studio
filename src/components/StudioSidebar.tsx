@@ -564,66 +564,53 @@ export const StudioShell: React.FC<StudioShellProps> = ({
         <div className="flex-1 pb-24 lg:pb-0">{children}</div>
       </div>
 
-      {/* ============ MOBILE-ONLY BOTTOM TAB BAR (App-like UI on phones) ============ */}
+      {/* ============ MOBILE-ONLY BOTTOM TAB BAR (App-like 4-Button 3D UI on phones) ============ */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 bg-white/95 px-2 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(2,6,23,0.12)] backdrop-blur-2xl lg:hidden dark:border-slate-400/15 dark:bg-[#080d1a]/95"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-3 pt-1.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(15,23,42,0.1)] backdrop-blur-2xl lg:hidden dark:border-slate-700/60 dark:bg-[#0d1424]/95"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 items-end">
+        <div className="mx-auto grid max-w-md grid-cols-4 items-end gap-1">
           <MobileTab
             icon={LayoutDashboard}
             label="ទំព័រដើម"
             active={activeTab === 'dashboard'}
             onClick={() => handleNav('dashboard')}
           />
-          <MobileTab
-            icon={Facebook}
-            label="ផេក"
-            badge={selectedFbPageCount > 0 ? String(selectedFbPageCount) : undefined}
-            active={false}
-            onClick={onOpenConnectFb}
-          />
 
-          {/* Center floating Post PE button */}
           <div className="flex flex-col items-center">
             <button
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="relative -mt-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-white shadow-[0_8px_22px_rgba(37,99,235,0.45)] ring-4 ring-white transition active:scale-90 dark:ring-[#080d1a]"
+              className="btn-3d relative -mt-4 flex h-11 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white ring-4 ring-white dark:ring-[#0d1424]"
             >
-              <Layers className="h-6 w-6" />
+              <Layers className="h-5 w-5" />
               {isLocked && (
-                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white shadow">
+                <span className="absolute -top-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500 text-white shadow">
                   <Lock className="h-2.5 w-2.5" />
                 </span>
               )}
             </button>
-            <span className="mt-0.5 text-[10px] font-extrabold text-[#2563eb] dark:text-blue-400">
+            <span className="mt-0.5 text-[10.5px] font-extrabold text-[#1877F2] dark:text-blue-400">
               Post PE
             </span>
           </div>
 
-          {user?.role === 'admin' ? (
-            <MobileTab
-              icon={ShieldCheck}
-              label="Admin"
-              active={activeTab === 'admin'}
-              onClick={() => handleNav('admin')}
-            />
-          ) : (
-            <MobileTab
-              icon={Tag}
-              label="កញ្ចប់"
-              active={activeTab === 'pricing'}
-              onClick={() => handleNav('pricing')}
-            />
-          )}
           <MobileTab
-            icon={Menu}
-            label="ម៉ឺនុយ"
+            icon={History}
+            label="ប្រវត្តិផុស"
             active={false}
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => {
+              if (onOpenHistory) onOpenHistory();
+              else onOpenModal({ kind: 'none' });
+            }}
+          />
+
+          <MobileTab
+            icon={Tag}
+            label="តម្លៃ"
+            active={activeTab === 'pricing'}
+            onClick={() => handleNav('pricing')}
           />
         </div>
       </nav>
