@@ -210,7 +210,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative w-full max-w-[500px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-6 dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="animate-fade-up relative w-full max-w-[500px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-6 dark:border-slate-700/70 dark:bg-[#111827]">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
         <button
           type="button"
@@ -224,7 +224,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
         {/* CONNECTED VIEW: SELECT PAGES */}
         {connection ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 pr-8">
+            <div className="flex items-center gap-3 border-b border-slate-100 pb-4 pr-8 dark:border-white/10">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white shadow-md shadow-blue-600/25">
                 <Facebook className="h-5 w-5" />
               </div>
@@ -307,15 +307,15 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveSingleAccount(acc.profileId)}
-                      className="rounded-lg px-2.5 py-1 text-[11px] font-semibold text-rose-500 transition hover:bg-rose-500/10"
+                      className="rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-500"
                     >
                       ដកចេញ
                     </button>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                💡 ចង់យកផេកថ្មី? ចុច <b>«បន្ថែមផេក / គណនីថ្មី»</b> រួចចុច <b>Edit Access</b> ក្នុងផ្ទាំង Facebook ដើម្បីធីកផេកបន្ថែម។
+              <p className="rounded-xl bg-slate-100/70 px-3 py-2 text-[11px] text-slate-500 dark:bg-white/[0.04] dark:text-slate-400">
+                💡 ចង់យកផេកថ្មី? ចុច <b className="text-slate-700 dark:text-slate-200">«បន្ថែមផេក / គណនីថ្មី»</b> រួចចុច <b className="text-slate-700 dark:text-slate-200">Edit Access</b> ក្នុងផ្ទាំង Facebook ដើម្បីធីកផេកបន្ថែម។
               </p>
             </div>
 
@@ -406,7 +406,7 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
                   onDisconnect();
                   onNotify('Disconnected Facebook account.');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/50 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-500 dark:text-slate-400"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>ផ្ដាច់ការភ្ជាប់</span>
