@@ -582,7 +582,7 @@ export default function App() {
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
                 {/* Clean Modern SaaS Mobile Hero Card (Facebook/Canva Blue) */}
-                <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1877F2] via-[#2563eb] to-[#1d4ed8] p-4.5 text-white shadow-xl shadow-blue-600/25 dark:border dark:border-blue-400/20 dark:from-[#0f295c] dark:via-[#153e8a] dark:to-[#0c2352]">
+                <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1877F2] via-[#2563eb] to-[#1d4ed8] p-4.5 text-white shadow-[0_18px_38px_-10px_rgba(24,119,242,0.48)] ring-1 ring-inset ring-white/25 dark:border dark:border-blue-400/25 dark:from-[#0f295c] dark:via-[#153e8a] dark:to-[#0c2352]">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-14 -right-14 h-40 w-40 rounded-full bg-white/15 blur-2xl"
@@ -699,13 +699,13 @@ export default function App() {
                       key={q.label}
                       type="button"
                       onClick={q.action}
-                      className={`flex flex-col items-center gap-2 rounded-2xl border py-3 text-[11px] font-bold shadow-sm transition active:scale-95 ${
+                      className={`card-3d flex flex-col items-center gap-2 rounded-2xl border py-3 text-[11px] font-bold active:scale-95 ${
                         q.primary
                           ? 'border-blue-500/35 bg-blue-500/[0.08] dark:border-blue-400/30 dark:bg-[#1877F2]/20'
                           : 'border-slate-200/80 bg-white hover:border-blue-500/35 dark:border-slate-700/60 dark:bg-[#111827]'
                       }`}
                     >
-                      <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${q.tint}`}>
+                      <span className={`icon-3d flex h-11 w-11 items-center justify-center rounded-2xl ${q.tint}`}>
                         <q.icon className="h-5 w-5" />
                       </span>
                       <span className="truncate text-slate-800 dark:text-slate-100">{q.label}</span>
@@ -746,7 +746,7 @@ export default function App() {
 
               {/* ROW 1: COMPACT SAAS HERO + 3-COL KPI STRIP (desktop) */}
               <section className="hidden space-y-4 lg:block">
-                <div className="relative overflow-hidden rounded-3xl border border-blue-500/20 bg-gradient-to-br from-[#1877F2] via-[#1b6ef3] to-[#0b5ed7] px-7 py-6 text-white shadow-xl shadow-blue-600/20 dark:border-blue-400/20 dark:from-[#0f295c] dark:via-[#153e8a] dark:to-[#0c2352]">
+                <div className="relative overflow-hidden rounded-3xl border border-blue-500/25 bg-gradient-to-br from-[#1877F2] via-[#1b6ef3] to-[#0b5ed7] px-7 py-6 text-white shadow-[0_22px_50px_-12px_rgba(24,119,242,0.45)] ring-1 ring-inset ring-white/25 dark:border-blue-400/25 dark:from-[#0f295c] dark:via-[#153e8a] dark:to-[#0c2352]">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-white/15 blur-3xl"
@@ -876,9 +876,9 @@ export default function App() {
                       key={card.title}
                       type="button"
                       onClick={card.onClick}
-                      className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#1877F2]/45 hover:shadow-md dark:border-slate-700/60 dark:bg-[#111827] dark:hover:border-blue-500/50"
+                      className="card-3d group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#111827] dark:hover:border-blue-500/50"
                     >
-                      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-105 ${card.iconCls}`}>
+                      <span className={`icon-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-105 ${card.iconCls}`}>
                         <card.icon className="h-5 w-5" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -964,15 +964,15 @@ export default function App() {
                         key={tool.id}
                         type="button"
                         onClick={() => openComposer(tool.name, 'Facebook Pages')}
-                        className={`group flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${
+                        className={`card-3d group flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left ${
                           isPE
-                            ? 'border-[#1877F2]/50 bg-gradient-to-br from-blue-50/90 via-white to-white shadow-sm ring-1 ring-[#1877F2]/10 hover:border-[#1877F2] dark:border-blue-500/40 dark:from-[#1877F2]/20 dark:via-[#111c33] dark:to-[#111827] dark:ring-blue-400/15'
-                            : 'border-slate-200/80 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#111827] dark:hover:border-blue-500/40 dark:hover:bg-[#162033]'
+                            ? 'border-[#1877F2]/50 bg-gradient-to-br from-blue-50/90 via-white to-white ring-1 ring-[#1877F2]/10 hover:border-[#1877F2] dark:border-blue-500/40 dark:from-[#1877F2]/20 dark:via-[#111c33] dark:to-[#111827] dark:ring-blue-400/15'
+                            : 'border-slate-200/80 bg-white hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#111827] dark:hover:border-blue-500/40 dark:hover:bg-[#162033]'
                         }`}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
                           <div
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 ${ACCENT_ICON_STYLES[tool.accent]}`}
+                            className={`icon-3d flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105 ${ACCENT_ICON_STYLES[tool.accent]}`}
                           >
                             {renderPageToolIcon(tool.iconKey)}
                           </div>
@@ -1178,9 +1178,9 @@ export default function App() {
                 ].map((item) => (
                   <div
                     key={item.title}
-                    className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] dark:border-slate-700/60 dark:bg-[#111827]"
+                    className="card-3d flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-700/60 dark:bg-[#111827]"
                   >
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconCls}`}>
+                    <span className={`icon-3d flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconCls}`}>
                       <item.icon className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
