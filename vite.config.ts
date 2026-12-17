@@ -121,8 +121,8 @@ function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
     let total = 0;
     req.on('data', (chunk: Buffer) => {
       total += chunk.length;
-      if (total > 50 * 1024 * 1024) {
-        reject(new Error('Payload too large (max 50MB)'));
+      if (total > 150 * 1024 * 1024) {
+        reject(new Error('Payload too large (max 150MB)'));
         return;
       }
       chunks.push(chunk);
@@ -145,7 +145,7 @@ function sendJson(res: ServerResponse, status: number, data: unknown) {
   res.end(JSON.stringify(data));
 }
 
-function pickBestMp4Url(info: YtDlpInfo): string | null {
+function pickBestMp4Url(info: YtDlpInfo, allowLowRes = false): string | null {
   const formats = info.formats || [];
   const isHttp = (f: YtDlpFormat) =>
     Boolean(f.url && /^https?:\/\//i.test(f.url) && f.protocol !== 'm3u8_native' && f.protocol !== 'm3u8');
@@ -154,25 +154,34 @@ function pickBestMp4Url(info: YtDlpInfo): string | null {
   const hasVideo = (f: YtDlpFormat) => f.vcodec !== 'none';
   const hasAudio = (f: YtDlpFormat) => f.acodec !== 'none';
 
-  // Priority 1: Facebook progressive 'hd' or 'sd' (guaranteed muxed video + audio!)
+  // Priority 1: Facebook progressive 'hd' (guaranteed muxed HD video + audio!)
   const fbHd = formats.find((f) => isHttp(f) && f.format_id === 'hd' && hasVideo(f) && hasAudio(f));
   if (fbHd?.url) return fbHd.url;
-  const fbSd = formats.find((f) => isHttp(f) && f.format_id === 'sd' && hasVideo(f) && hasAudio(f));
-  if (fbSd?.url) return fbSd.url;
 
-  // Priority 2: Combined MP4 with both video AND audio (explicitly not 'none')
+  // Priority 2: Combined MP4 with both video AND audio (prefer >= 720p HD unless allowLowRes)
   const combinedMp4 = formats
     .filter((f) => isHttp(f) && f.ext === 'mp4' && hasVideo(f) && hasAudio(f))
     .sort((a, b) => (b.height || 0) - (a.height || 0));
 
-  if (combinedMp4[0]?.url) return combinedMp4[0].url;
+  if (combinedMp4[0]?.url && (allowLowRes || (combinedMp4[0].height || 0) >= 720)) {
+    return combinedMp4[0].url;
+  }
 
-  // Priority 3: Any combined stream with both video AND audio
+  // Priority 3: Any combined stream with both video AND audio (prefer >= 720p HD unless allowLowRes)
   const combinedAny = formats
     .filter((f) => isHttp(f) && hasVideo(f) && hasAudio(f))
     .sort((a, b) => (b.height || 0) - (a.height || 0));
 
-  if (combinedAny[0]?.url) return combinedAny[0].url;
+  if (combinedAny[0]?.url && (allowLowRes || (combinedAny[0].height || 0) >= 720)) {
+    return combinedAny[0].url;
+  }
+
+  if (allowLowRes) {
+    const fbSd = formats.find((f) => isHttp(f) && f.format_id === 'sd' && hasVideo(f) && hasAudio(f));
+    if (fbSd?.url) return fbSd.url;
+    if (combinedMp4[0]?.url) return combinedMp4[0].url;
+    if (combinedAny[0]?.url) return combinedAny[0].url;
+  }
 
   // Never silently return a video-only stream without audio
   return null;
@@ -1387,7 +1396,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           for (const target of urlsToTry) {
             try {
               const info = await runYtDlp(target);
-              const mp4Url = pickBestMp4Url(info);
+              let mp4Url = pickBestMp4Url(info, false);
               const thumb = info.thumbnail || og?.image || '';
 
               let streamProxyUrl = mp4Url ? `/api/proxy-media?url=${encodeURIComponent(mp4Url)}` : '';
@@ -1395,6 +1404,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 const mergedId = await downloadMergedMp4(target);
                 if (mergedId) {
                   streamProxyUrl = `/api/local-video?id=${encodeURIComponent(mergedId)}`;
+                } else {
+                  mp4Url = pickBestMp4Url(info, true);
+                  if (mp4Url) streamProxyUrl = `/api/proxy-media?url=${encodeURIComponent(mp4Url)}`;
                 }
               }
 
@@ -1580,7 +1592,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 (m) => m.url && m.type !== 'audio' && m.extension !== 'mp3' && m.type !== 'image'
               );
               const bestVid =
-                videoCandidates.find((m) => /hd|720|1080|no_watermark|nowatermark/i.test(m.quality || '')) ||
+                videoCandidates.find((m) => /1080|fhd|hd_no_watermark/i.test(m.quality || '')) ||
+                videoCandidates.find((m) => /\bhd\b|720/i.test(m.quality || '')) ||
+                videoCandidates.find((m) => /no_watermark|nowatermark/i.test(m.quality || '')) ||
                 videoCandidates.find((m) => m.type === 'video' || m.extension === 'mp4') ||
                 videoCandidates[0];
               const directVidUrl = bestVid?.url || nested.hd || nested.video_url || nested.sd || '';
@@ -2023,9 +2037,13 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                   const up = await uploadAdVideo(unwrapped, c.mediaDataUrl, c.headline);
                   if (up?.videoId) {
                     cardSpec.video_id = up.videoId;
+                    const hdFrameDataUrl = slicedCards[1]?.mediaDataUrl;
                     const posterUrl = unwrapProxyUrl(c.posterSrc || '') || up.thumbUrl;
                     if (posterUrl) firstVideoThumbUrl = posterUrl;
-                    const hash = posterUrl ? await uploadAdImage(posterUrl) : null;
+                    const hash = await uploadAdImage(
+                      unwrapProxyUrl(c.posterSrc || '') || (!hdFrameDataUrl ? up.thumbUrl : ''),
+                      !c.posterSrc ? hdFrameDataUrl : undefined
+                    );
                     if (hash) {
                       cardSpec.image_hash = hash;
                       firstVideoImageHash = hash;

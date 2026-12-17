@@ -433,7 +433,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
             updateCard(targetCardId, {
               mediaKind: 'image',
               previewSrc: dataUrl,
@@ -884,7 +884,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                                   const ctx = canvas.getContext('2d');
                                   if (!ctx) return prev;
                                   ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-                                  const frameDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                                  const frameDataUrl = canvas.toDataURL('image/jpeg', 0.95);
                                   return prev.map((item, i) =>
                                     i === 1
                                       ? {
