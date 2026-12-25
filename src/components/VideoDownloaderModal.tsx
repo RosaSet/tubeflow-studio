@@ -13,6 +13,7 @@ import {
 import type { FacebookConnection } from '../types';
 
 interface VideoDownloaderModalProps {
+  token?:string;
   open: boolean;
   onClose: () => void;
   fbConnection: FacebookConnection | null;
@@ -31,6 +32,7 @@ interface ResolvedResult {
 
 export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
   open,
+  token,
   onClose,
   fbConnection,
   onOpenPostPEWithUrl,
@@ -56,7 +58,7 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
     try {
       const r = await fetch('/api/resolve-video', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization:'Bearer '+token },
         body: JSON.stringify({
           url: clean,
           fbPages: (fbConnection?.pages || [])

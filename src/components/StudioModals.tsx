@@ -239,6 +239,8 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
 
                 // Direct local video file upload to graph-video.facebook.com
                 if (isVideoKind && uploadedVideo) {
+                  const check=await fetch('/api/subscription/check',{cache:'no-store',headers:{Authorization:'Bearer '+user?.token}});
+                  if(!check.ok) throw Error(tr('សូមបន្តកញ្ចប់','Renew your subscription'));
                   const vForm = new FormData();
                   vForm.append('access_token', page.accessToken);
                   vForm.append('source', uploadedVideo, uploadedVideo.name);
@@ -263,7 +265,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                 } else {
                   const res = await fetch('/api/publish-fb-page', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', Authorization:'Bearer '+user?.token },
                     body: JSON.stringify({
                       pageId: page.id,
                       pageAccessToken: page.accessToken,

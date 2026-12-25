@@ -1,7 +1,8 @@
-export function transfer(body: string | FormData, progress: (percent: number) => void, url = "/api/publish-fb-page") {
+export function transfer(body: string | FormData, progress: (percent: number) => void, url = "/api/publish-fb-page", token?: string) {
   return new Promise<Response>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
+    if (url==='/api/publish-fb-page' && token) xhr.setRequestHeader('Authorization','Bearer '+token);
     if(typeof body==='string') xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.upload.onprogress = e => {
       if (e.lengthComputable) progress(Math.floor(100 * e.loaded / e.total));

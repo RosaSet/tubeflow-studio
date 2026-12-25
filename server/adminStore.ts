@@ -1,3 +1,4 @@
+import { active, expiresAfter } from '../src/lib/subscription';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -311,13 +312,12 @@ function normalizeUserAccess(u: StoredUser): boolean {
     u.paid = true;
     return false;
   }
-  if (u.paid && u.paidUntil) {
-    const exp = new Date(u.paidUntil).getTime();
-    if (!Number.isNaN(exp) && exp < Date.now()) {
-      u.paid = false;
-      u.plan = 'ផុតកំណត់ (សូមបន្តកញ្ចប់)';
-      return true;
-    }
+  if (u.paid && !active(u)) {
+    u.planTier = 'free';
+    if (u.paymentStatus === 'approved') u.paymentStatus = 'none';
+    u.paid = false;
+    u.plan = 'ផុតកំណត់ (សូមបន្តកញ្ចប់)';
+    return true;
   }
   return false;
 }
@@ -592,7 +592,7 @@ export function submitPaymentRequest(
     userName: user.name,
     planName: payload.planName || 'Pro Studio',
     amount: payload.amount || '$24',
-    durationDays: Math.max(1, Number(payload.durationDays) || 30),
+    durationDays: 30,
     note: (payload.note || '').slice(0, 300),
     slipDataUrl: payload.slipDataUrl && payload.slipDataUrl.startsWith('data:image/') ? payload.slipDataUrl : undefined,
     status: 'pending',
@@ -716,7 +716,7 @@ export async function createUserAutoReplyRule(
   saveDb(db);
 
   // Trigger an immediate first scan
-  const check = await processSingleAutoReplyRule(rule);
+  const check = await processSingleAutoReplyRule(rule, () => active(user));
   if (check.changed) saveDb(db);
 
   const { pageAccessToken: _t, repliedCommentIds: _i, ...safeRule } = rule;
@@ -756,7 +756,7 @@ export async function runUserAutoReplyRuleNow(token: string, ruleId: string, fre
   }
   const wasActive = rule.active;
   rule.active = true;
-  const res = await processSingleAutoReplyRule(rule);
+  const res = await processSingleAutoReplyRule(rule, () => active(user));
   rule.active = wasActive;
   if (res.changed || tokenUpdated) saveDb(db);
   return {
@@ -798,7 +798,9 @@ export function startAutoReplyWorker() {
       if (activeRules.length === 0) return;
       let anyChanged = false;
       for (const rule of activeRules) {
-        const res = await processSingleAutoReplyRule(rule);
+        const owner = db.users.find(u=>u.id===rule.userId);
+        if (!active(owner)) continue;
+        const res = await processSingleAutoReplyRule(rule, () => active(owner));
         if (res.changed) anyChanged = true;
       }
       if (anyChanged) saveDb(db);
@@ -1066,8 +1068,8 @@ export function adminUpdateUserSubscription(
 
   if (opts.paid) {
     const days = Math.max(1, Number(opts.durationDays) || 30);
-    const until = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
     const tier = inferTierFromPlanName(opts.plan);
+    const until = expiresAfter(target, tier, days);
     target.paid = true;
     target.planTier = tier;
     target.plan = opts.plan || `Standard ($${config(db).prices.standard}/ខែ)`;
@@ -1099,12 +1101,13 @@ export function adminReviewPaymentRequest(
   const payment = db.payments.find((p) => p.id === paymentId);
   if (!payment) return { ok: false as const, error: 'រកមិនឃើញសំណើទូទាត់នេះទេ។' };
 
+  if (payment.status !== 'pending') return {ok:false as const,error:'Payment already reviewed'};
   payment.status = decision;
   if (decision === 'approved') payment.approvedAt ??= new Date().toISOString();
   const target = db.users.find((u) => u.id === payment.userId || u.email === payment.userEmail);
   if (target && target.role !== 'admin') {
     if (decision === 'approved') {
-      const until = new Date(Date.now() + payment.durationDays * 24 * 60 * 60 * 1000).toISOString();
+      const until = expiresAfter(target, inferTierFromPlanName(payment.planName), payment.durationDays);
       target.paid = true;
       target.planTier = inferTierFromPlanName(payment.planName);
       target.plan = `${payment.planName} (${payment.amount})`;
@@ -1306,7 +1309,7 @@ export function approveIntentFromBakong(token: string, refCode: string, paidAmou
   }
   const nowMs = Date.now();
   const paidAtIso = new Date(nowMs).toISOString();
-  const until = new Date(nowMs + intent.durationDays * 24 * 60 * 60 * 1000).toISOString();
+  const until = expiresAfter(user, intent.planId, intent.durationDays, nowMs);
   intent.status = 'approved';
   intent.approvedAt = paidAtIso;
   if (user.role !== 'admin') {
@@ -1446,7 +1449,7 @@ export function processTelegramAbaMessage(rawText: string) {
   }
 
   // AUTO-UNLOCK USER IMMEDIATELY!
-  const until = new Date(nowMs + targetIntent.durationDays * 24 * 60 * 60 * 1000).toISOString();
+  const until = expiresAfter(user, targetIntent.planId, targetIntent.durationDays, nowMs);
   targetIntent.status = 'approved';
   targetIntent.approvedAt = new Date(nowMs).toISOString();
   targetIntent.matchedMessage = text.slice(0, 240);

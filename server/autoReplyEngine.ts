@@ -28,12 +28,12 @@ interface GraphComment {
   from?: { id?: string; name?: string };
 }
 
-export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Promise<{
+export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule, allowed: () => boolean): Promise<{
   changed: boolean;
   repliedNow: number;
   error?: string;
 }> {
-  if (!rule.active || !rule.pageAccessToken || !rule.postId || !rule.replyMessage.trim()) {
+  if (!allowed() || !rule.active || !rule.pageAccessToken || !rule.postId || !rule.replyMessage.trim()) {
     return { changed: false, repliedNow: 0 };
   }
 
@@ -61,6 +61,7 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
 
     const allComments: GraphComment[] = [];
     for (const pid of targetPostIds) {
+      if (!allowed()) break;
       const url =
         `https://graph.facebook.com/v21.0/${encodeURIComponent(pid)}/comments` +
         `?fields=id,message,from,created_time&order=chronological&limit=50` +
@@ -95,6 +96,7 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
       .filter(Boolean);
 
     for (const c of allComments) {
+      if (!allowed()) break;
       if (!c.id || seen.has(c.id)) continue;
       // Skip comments authored by the Page itself
       if (c.from?.id && c.from.id === rule.pageId) {
@@ -134,7 +136,7 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
         changed = true;
 
         // Optional: Auto Love (❤️) reaction on the comment (with fallback to /likes)
-        if (rule.autoLike) {
+        if (allowed() && rule.autoLike) {
           try {
             const reactParams = new URLSearchParams();
             reactParams.set('access_token', rule.pageAccessToken);
@@ -157,7 +159,7 @@ export async function processSingleAutoReplyRule(rule: StoredAutoReplyRule): Pro
         }
 
         // Optional: Auto Inbox (Private Reply to Messenger)
-        if (rule.autoInbox && rule.inboxMessage?.trim()) {
+        if (allowed() && rule.autoInbox && rule.inboxMessage?.trim()) {
           const inboxParams = new URLSearchParams();
           inboxParams.set('access_token', rule.pageAccessToken);
           inboxParams.set('message', rule.inboxMessage.replace(/\{name\}/gi, commenterName));

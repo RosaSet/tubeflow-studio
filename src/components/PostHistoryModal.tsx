@@ -82,7 +82,7 @@ export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({
     try {
       const r = await fetch('/api/posts/insights', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization:'Bearer '+user?.token },
         body: JSON.stringify({
           posts: publishedWithIds.slice(0, 20).map((p) => ({
             id: p.id,

@@ -297,7 +297,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
     try {
       const res = await fetch('/api/resolve-video', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization:'Bearer '+getAuthSessionToken() },
         body: JSON.stringify({
           url: cleanUrl,
           fbPages: (fbConnection?.pages || [])
@@ -659,7 +659,7 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               mediaDataUrl: c.mediaDataUrl,
               mediaKind: c.mediaKind,
             })),
-          }), setUpload);
+          }), setUpload, '/api/publish-fb-page', getAuthSessionToken());
         const data = (await res.json()) as {
           ok?: boolean;
           postId?: string;

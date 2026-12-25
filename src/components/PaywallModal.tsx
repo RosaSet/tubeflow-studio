@@ -228,18 +228,17 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
             {/* Full-Width Modern CTA Button */}
             <button
               type="button"
-              disabled={isCurrent}
               onClick={() => onSelectPlan(plan)}
               className={`relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-extrabold transition active:scale-[0.98] ${
                 isCurrent
-                  ? 'cursor-default bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/35 dark:text-emerald-300'
+                  ? 'cursor-pointer bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/35 dark:text-emerald-300'
                   : st.btnCls
               }`}
             >
               {isCurrent ? (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>{tr("កំពុងប្រើកញ្ចប់នេះ", "Current plan")}</span>
+                  <span>{tr("បន្តកញ្ចប់ ៣០ ថ្ងៃ", "Renew for 30 days")}</span>
                 </>
               ) : (
                 <span>{tr("ជ្រើសរើសកញ្ចប់", "Choose")} {plan.name} →</span>

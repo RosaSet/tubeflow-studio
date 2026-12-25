@@ -1,3 +1,5 @@
+import {Subscription} from './components/Subscription';
+import {active} from './lib/subscription';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -253,6 +255,7 @@ function loadFbConnection(email?: string): FacebookConnection | null {
 }
 
 export default function App() {
+  const [clockOffset,setClockOffset]=useState(0);
   const [user, setUser] = useState<AuthUser | null>(loadSession);
   const [fbConnection, setFbConnection] = useState<FacebookConnection | null>(() => {
     const s = loadSession();
@@ -329,20 +332,46 @@ export default function App() {
   // Refresh live paid / role status AND synced Facebook Accounts/Pages from backend on load
   useEffect(() => {
     if (!user?.token) return;
-    fetch('/api/auth/me', {
-      headers: { Authorization: `Bearer ${user.token}` },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { ok?: boolean; user?: AuthUser } | null) => {
-        if (data?.ok && data.user) {
-          setUser(data.user);
-          localStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
+    let alive=true;
+    let pending=false;
+    const refresh=async()=>{
+      if(pending || document.hidden) return;
+      pending=true;
+      try {
+        const r=await fetch('/api/auth/me',{cache:'no-store',headers:{Authorization:'Bearer '+user.token}});
+        if (!alive) return;
+        if (r.status===401) {
+          setUser(null);
+          localStorage.removeItem(SESSION_KEY);
+          setFbConnection(null);
+          return;
         }
-      })
-      .catch(() => {
-        // ignore offline check
-      });
+        if(!r.ok)return;
+        const data=await r.json();
+        if(!alive || !data.ok || !data.user)return;
+        if(Number.isFinite(data.serverNow))setClockOffset(data.serverNow-Date.now());
+        setUser(old=>{
+          if(!old || old.token!==user.token || JSON.stringify(old)===JSON.stringify(data.user))return old;
+          return data.user;
+        });
+        localStorage.setItem(SESSION_KEY,JSON.stringify(data.user));
+      } catch { /* Local expiration still runs when offline. */ }
+      finally { pending=false; }
+    };
+    void refresh();
+    const timer=setInterval(refresh,60000);
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      alive=false;
+      clearInterval(timer);
+      window.removeEventListener('focus',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[user?.token,user?.paidUntil]);
 
+  useEffect(()=>{
+    if(!user?.token)return;
     fetch('/api/fb/connection', {
       headers: { Authorization: `Bearer ${user.token}` },
     })
@@ -419,7 +448,33 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const isPaidAccess = Boolean(user && (user.role === 'admin' || user.paid));
+  useEffect(()=>{
+    if (!user?.paid || user.role==='admin')return;
+    const end=Date.parse(user.paidUntil||'');
+    let timer:ReturnType<typeof setTimeout>;
+    const expire=()=>{
+      clearTimeout(timer);
+      const left=end-Date.now()-clockOffset;
+      if(left>0){
+        timer=setTimeout(expire,Math.min(left,60000));
+        return;
+      }
+      const locked:AuthUser={...user,paid:false,planTier:'free'};
+      setUser(locked);
+      localStorage.setItem(SESSION_KEY,JSON.stringify(locked));
+    };
+    expire();
+    document.addEventListener('visibilitychange',expire);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',expire)};
+  },[user,clockOffset]);
+
+  const isPaidAccess=active(user,Date.now()+clockOffset);
+  useEffect(()=>{
+    if(isPaidAccess)return;
+    setPeStudioOpen(false);
+    setDownloaderOpen(false);
+    setModal(prev=>['composer','auto-reply','delete-posts'].includes(prev.kind)?{kind:'none'}:prev);
+  },[isPaidAccess]);
   const isLocked = !isPaidAccess;
 
   const requirePaidAccess = (
@@ -428,7 +483,7 @@ export default function App() {
     requiredTier?: 'standard' | 'advance' | 'professional'
   ) => {
     const tier = requiredTier || getRequiredTierForTool(featureName);
-    if (canUserAccessTier(user, tier)) {
+    if (active(user,Date.now()+clockOffset) && canUserAccessTier(user, tier)) {
       action();
       return;
     }
@@ -465,7 +520,9 @@ export default function App() {
 
   const handleLogout = () => {
     setUser(null);
+    setClockOffset(0);
     setFbConnection(null);
+    void fetch('/api/media/logout',{method:'POST'}).catch(()=>{});
     localStorage.removeItem(SESSION_KEY);
     setModal({ kind: 'none' });
     setFbModalOpen(false);
@@ -559,50 +616,21 @@ export default function App() {
           }
           setHistoryOpen(true);
         }}
-        onOpenDownloader={() => setDownloaderOpen(true)}
+        onOpenDownloader={() => requirePaidAccess('Video downloader',()=>setDownloaderOpen(true))}
         onOpenGuide={() => setGuideOpen(true)}
-        onOpenModal={setModal}
+        onOpenModal={next=>next.kind==='auto-reply'||next.kind==='delete-posts'
+          ? requirePaidAccess(next.kind,()=>setModal(next)) : setModal(next)}
         onOpenConnectFb={handleRequestConnectFb}
         onOpenLogin={() => setAuthModalOpen(true)}
         onLogout={handleLogout}
       >
         <main className="tf-workspace mx-auto max-w-[1260px] px-3.5 py-4 sm:px-7 sm:py-7">
           {config?.message && <aside role="status" className="mb-4 whitespace-pre-wrap rounded-2xl border border-blue-400/30 bg-blue-500/10 p-4 text-sm font-semibold">{config.message}</aside>}
-          {/* Subscription expiry reminder */}
-          {(() => {
-            if (!user || user.role === 'admin' || !user.paidUntil) return null;
-            const msLeft = new Date(user.paidUntil).getTime() - Date.now();
-            if (Number.isNaN(msLeft)) return null;
-            const daysLeft = Math.ceil(msLeft / 86400000);
-            if (msLeft > 0 && daysLeft > 3) return null;
-            const expired = msLeft <= 0;
-            return (
-              <div
-                className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
-                  expired
-                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300'
-                    : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                <span>
-                  {expired
-                    ? '🔒 កញ្ចប់របស់អ្នកបានផុតកំណត់ហើយ — មុខងារត្រូវបានចាក់សោ។ សូមបន្តកញ្ចប់ដើម្បីប្រើបន្ត។'
-                    : `⏳ កញ្ចប់របស់អ្នកនឹងផុតកំណត់ក្នុង ${daysLeft} ថ្ងៃ (${new Date(user.paidUntil).toLocaleDateString()}) — បន្តកញ្ចប់ឥឡូវដើម្បីកុំឱ្យដាច់។`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaywallFeature('');
-                    setPaywallInitialPlan(null);
-                    setPaywallOpen(true);
-                  }}
-                  className="rounded-xl bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-4 py-2 font-extrabold text-white shadow-md"
-                >
-                  បន្តកញ្ចប់ឥឡូវ
-                </button>
-              </div>
-            );
-          })()}
+          {user && <Subscription user={user} offset={clockOffset} renew={()=>{
+            setPaywallFeature('');
+            setPaywallInitialPlan(null);
+            setPaywallOpen(true);
+          }}/>}
           {activeTab === 'dashboard' && (
             <div className="animate-fade-up space-y-5 sm:space-y-8">
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
@@ -705,7 +733,7 @@ export default function App() {
                       icon: Download,
                       primary: false,
                       tint: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/20',
-                      action: () => setDownloaderOpen(true),
+                      action: () => requirePaidAccess('Video downloader',()=>setDownloaderOpen(true)),
                     },
                     {
                       label: tr("ប្រវត្តិផុស", "History"),
@@ -882,7 +910,7 @@ export default function App() {
                       sub: 'FB • TikTok • IG',
                       icon: Download,
                       iconCls: 'bg-sky-500/12 text-sky-600 dark:text-sky-300',
-                      onClick: () => setDownloaderOpen(true),
+                      onClick: () => requirePaidAccess('Video downloader',()=>setDownloaderOpen(true)),
                     },
                     {
                       title: tr("ប្រវត្តិផុស & ស្ថិតិ", "History and insights"),
@@ -1147,7 +1175,7 @@ export default function App() {
                         badgeCls: 'bg-[#2563eb] text-white',
                         iconBg: 'bg-[#2563eb] text-white',
                         Icon: Download,
-                        onClick: () => setDownloaderOpen(true),
+                        onClick: () => requirePaidAccess('Video downloader',()=>setDownloaderOpen(true)),
                       },
                     ].map((row) => (
                       <button
@@ -1311,7 +1339,7 @@ export default function App() {
       {/* Modals & Command Palette */}
       <StudioModals
         user={user}
-        modal={modal}
+        modal={!isPaidAccess && ['composer','delete-posts'].includes(modal.kind)?{kind:'none'}:modal}
         onClose={() => setModal({ kind: 'none' })}
         fbConnection={fbConnection}
         onOpenConnectFb={handleRequestConnectFb}
@@ -1332,7 +1360,8 @@ export default function App() {
         onClose={() => setCmdOpen(false)}
         onSelectTool={openComposer}
         onSelectTab={setActiveTab}
-        onOpenModal={setModal}
+        onOpenModal={next=>next.kind==='auto-reply'||next.kind==='delete-posts'
+          ? requirePaidAccess(next.kind,()=>setModal(next)) : setModal(next)}
       />
 
       {authModalOpen && (
@@ -1358,7 +1387,7 @@ export default function App() {
       />
 
       <VideoCarouselPEStudio key={user?.id} owner={user?.id || ""}
-        open={peStudioOpen}
+        open={peStudioOpen && isPaidAccess}
         onClose={() => setPeStudioOpen(false)}
         fbConnection={fbConnection}
         onOpenConnectFb={handleRequestConnectFb}
@@ -1381,7 +1410,7 @@ export default function App() {
       />
 
       <AutoReplyModal
-        open={modal.kind === 'auto-reply'}
+        open={isPaidAccess && modal.kind === 'auto-reply'}
         onClose={() => setModal({ kind: 'none' })}
         user={user}
         fbConnection={fbConnection}
@@ -1405,7 +1434,7 @@ export default function App() {
       />
 
       <VideoDownloaderModal
-        open={downloaderOpen}
+        open={downloaderOpen && isPaidAccess} token={user?.token}
         onClose={() => setDownloaderOpen(false)}
         fbConnection={fbConnection}
         onOpenPostPEWithUrl={() => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true))}

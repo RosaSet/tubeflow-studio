@@ -139,7 +139,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
     try {
       const r = await fetch('/api/fb/page-posts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization:'Bearer '+user?.token },
         body: JSON.stringify({ pageId: page.id, pageAccessToken: page.accessToken }),
       });
       const d = (await r.json()) as { ok?: boolean; posts?: PagePostItem[]; error?: string };

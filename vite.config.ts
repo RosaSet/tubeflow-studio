@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { active } from './src/lib/subscription';
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
@@ -384,6 +385,16 @@ async function extractFacebookDirectMediaFromHtml(
   return null;
 }
 
+const mediaSessions = new Map<string,{token:string; until:number}>();
+function grantMedia(req: IncomingMessage,res: ServerResponse,token:string) {
+  const now = Date.now();
+  for (const [id,session] of mediaSessions) if (session.until <= now) mediaSessions.delete(id);
+  const handle = crypto.createHash('sha256').update(token).digest('hex');
+  mediaSessions.set(handle,{token,until:now+3600000});
+  const secure = req.headers['x-forwarded-proto'] === 'https' || 'encrypted' in req.socket;
+  res.setHeader('Set-Cookie', 'tf_media='+handle+'; Path=/api/; HttpOnly; SameSite=Strict; Max-Age=3600'+(secure?'; Secure':''));
+}
+
 function extractBearerToken(req: IncomingMessage): string {
   const auth = req.headers.authorization || '';
   if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
@@ -416,6 +427,23 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
         const urlPath = (req.url || '').split('?')[0];
+        // Media elements cannot send a bearer header. Only admit their scoped media session.
+        const media = /^\/api\/(?:proxy-media|local-video)(?:\/|$)/i.test(urlPath);
+        const paidTool = /^\/api\/(?:publish-fb-page|resolve-video|auto-reply|fb\/page-posts|user\/card-images|posts\/(?:insights|toggle-protect)|subscription\/check)(?:\/|$)/i.test(urlPath);
+        if (media || paidTool) {
+          const handle = req.headers.cookie?.match(/(?:^|;\s*)tf_media=([a-f0-9]+)/)?.[1];
+          const session = media && handle ? mediaSessions.get(handle) : undefined;
+          const bearer = extractBearerToken(req) || (session && session.until > Date.now() ? session.token : '');
+          const member = bearer && getAuthenticatedUser(bearer)?.user;
+          if (!member) return sendJson(res,401,{ok:false,error:'Sign in required'});
+          if (!active(member)) return sendJson(res,403,{ok:false,error:'Subscription expired. Please renew.',code:'SUBSCRIPTION_REQUIRED'});
+          if (urlPath === '/api/subscription/check') {
+            res.setHeader('Cache-Control','no-store');
+            if(publicConfig().maintenance && member.role!=='admin') return sendJson(res,503,{ok:false,error:'Maintenance in progress'});
+            return sendJson(res,200,{ok:true});
+          }
+          if (urlPath === '/api/resolve-video') grantMedia(req,res,bearer);
+        }
         if (urlPath.startsWith('/api/') && !/^\/api\/(auth\/|admin\/|studio\/config$|telegram\/|payment\/(status|verify-bakong)$)/.test(urlPath)
           && publicConfig().maintenance && getAuthenticatedUser(extractBearerToken(req))?.user.role !== 'admin')
           return sendJson(res,503,{ok:false,error:'Maintenance in progress'});
@@ -437,6 +465,12 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
       });
 
       // ================= AUTH, PAYMENT & ADMIN API =================
+      middlewares.use('/api/media/logout',(req,res)=>{
+        const key=req.headers.cookie?.match(/(?:^|;\s*)tf_media=([a-f0-9]+)/)?.[1];
+        if(key)mediaSessions.delete(key);
+        res.setHeader('Set-Cookie','tf_media=; Path=/api/; HttpOnly; Max-Age=0');
+        return sendJson(res,200,{ok:true});
+      });
       middlewares.use('/api/studio/config', (req,res) => sendJson(res,200, publicConfig()));
       middlewares.use('/api/admin/console', async (req,res) => {
         try {
@@ -543,7 +577,10 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         const token = extractBearerToken(req);
         const auth = getAuthenticatedUser(token);
         if (!auth) return sendJson(res, 401, { ok: false, error: 'Not authenticated' });
-        return sendJson(res, 200, { ok: true, user: toPublicUser(auth.user, token) });
+        res.setHeader('Cache-Control','no-store');
+        if(active(auth.user)) grantMedia(req,res,token);
+        else res.setHeader('Set-Cookie','tf_media=; Path=/api/; HttpOnly; Max-Age=0');
+        return sendJson(res, 200, { ok: true, serverNow:Date.now(), user: toPublicUser(auth.user, token) });
       });
 
       middlewares.use('/api/payment/create-intent', async (req, res, next) => {
