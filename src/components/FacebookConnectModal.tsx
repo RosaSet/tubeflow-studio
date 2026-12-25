@@ -438,8 +438,8 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
             <div className="flex items-center justify-center gap-4 pt-2">
               <div className="h-14 w-14 overflow-hidden rounded-2xl bg-white p-1 shadow-lg ring-1 ring-slate-900/10 dark:ring-white/15">
                 <img
-                  src="/tubeflow-icon.png"
-                  alt="TubeFlow"
+                  src="/tubeflow-post.svg"
+                  alt="TubeFlow Post"
                   className="h-full w-full rounded-xl object-contain"
                 />
               </div>

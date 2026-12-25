@@ -144,19 +144,17 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             type="button"
             onClick={() => handleNav('dashboard')}
             className="group flex flex-1 items-center gap-2.5 rounded-xl py-1 text-left transition"
-            title="TubeFlow Studio Home"
+            title="TubeFlow Post Home"
           >
             <img
-              src="/tubeflow-icon.png"
-              alt="TubeFlow"
-              className="h-9 w-9 shrink-0 rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-900/10 transition group-hover:scale-105 dark:ring-white/15"
+              src="/tubeflow-post.svg"
+              alt="TubeFlow Post"
+              className="h-10 w-10 shrink-0 rounded-xl shadow-sm ring-1 ring-slate-900/10 transition group-hover:scale-105 dark:ring-white/15"
             />
             <div className="min-w-0">
               <div className="font-display flex items-center gap-1.5 text-base font-extrabold tracking-tight">
                 <span className="text-slate-900 dark:text-white">TubeFlow</span>
-                <span className="rounded-md bg-blue-500/15 px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-blue-600 uppercase dark:text-blue-400">
-                  PRO
-                </span>
+                <span className="text-[#ed0026] dark:text-rose-500">Post</span>
               </div>
               <div className="truncate text-[10.5px] font-medium text-slate-400">
                 Facebook Auto Studio
@@ -389,13 +387,12 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 className="flex items-center gap-2 lg:hidden"
               >
                 <img
-                  src="/tubeflow-icon.png"
-                  alt="TubeFlow"
-                  className="h-8 w-8 rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-900/10 dark:ring-white/15"
+                  src="/tubeflow-post.svg"
+                  alt="TubeFlow Post"
+                  className="h-8 w-8 rounded-xl shadow-sm ring-1 ring-slate-900/10 dark:ring-white/15"
                 />
-                <span className="font-display text-base font-extrabold tracking-tight">
-                  <span className="text-[#0a2a9c] dark:text-blue-400">Tube</span>
-                  <span className="text-[#dc0e28] dark:text-rose-500">Flow</span>
+                <span className="font-display hidden min-[390px]:inline text-sm font-extrabold tracking-tight">
+                  <span className="text-slate-950 dark:text-white">TubeFlow</span>{' '}<span className="text-[#ed0026] dark:text-rose-500">Post</span>
                 </span>
               </button>
 

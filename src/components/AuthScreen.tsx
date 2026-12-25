@@ -243,20 +243,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         {/* Compact Brand Header */}
         <div className="mb-6 flex items-center gap-2.5">
-          <div className="h-10 w-10 overflow-hidden rounded-xl bg-white p-0.5 shadow-md shadow-blue-900/25 ring-1 ring-slate-900/10 dark:ring-white/15">
+          <div className="h-12 w-12 overflow-hidden rounded-xl shadow-md shadow-blue-900/25 ring-1 ring-slate-900/10 dark:ring-white/15">
             <img
-              src="/tubeflow-icon.png"
-              alt="TubeFlow Logo"
+              src="/tubeflow-post.svg"
+              alt="TubeFlow Post"
               className="h-full w-full rounded-[9px] object-contain"
             />
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="font-display text-lg font-extrabold tracking-tight">
-              <span className="text-[#0a2a9c] dark:text-blue-400">Tube</span>
-              <span className="text-[#dc0e28] dark:text-rose-500">Flow</span>
-            </span>
-            <span className="rounded-md border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-bold tracking-widest text-indigo-600 dark:text-indigo-300">
-              STUDIO
+              <span className="text-slate-950 dark:text-white">TubeFlow</span>{' '}<span className="text-[#ed0026] dark:text-rose-500">Post</span>
             </span>
           </div>
         </div>

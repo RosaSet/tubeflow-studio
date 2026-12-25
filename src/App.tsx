@@ -1224,12 +1224,12 @@ export default function App() {
           <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-4 px-4 sm:px-7">
             <div className="flex items-center gap-2.5 text-xs text-slate-500">
               <img
-                src="/tubeflow-icon.png"
-                alt="TubeFlow"
-                className="h-6 w-6 rounded-md bg-white p-0.5 ring-1 ring-slate-900/10"
+                src="/tubeflow-post.svg"
+                alt="TubeFlow Post"
+                className="h-6 w-6 rounded-md ring-1 ring-slate-900/10"
               />
               <span>
-                <strong className="text-slate-700 dark:text-slate-200">TubeFlow Studio</strong> • © 2026 All rights reserved.
+                <strong className="text-slate-700 dark:text-slate-200">TubeFlow Post</strong> • © 2026 All rights reserved.
               </span>
             </div>
 
