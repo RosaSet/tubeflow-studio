@@ -5,7 +5,6 @@ import {
   Clapperboard,
   Clock,
   Copy,
-  ExternalLink,
   Facebook,
   Film,
   Flag,
@@ -276,7 +275,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   onNotify,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTierDef | null>(initialPlan || null);
-  const [payMethod, setPayMethod] = useState<'aba' | 'khqr'>('aba');
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [dynamicQrDataUrl, setDynamicQrDataUrl] = useState('');
@@ -395,12 +393,12 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <div>
               <h2 className="font-display text-base font-extrabold text-white sm:text-lg">
                 {selectedPlan
-                  ? `ទូទាត់តាម ABA KHQR — ${selectedPlan.name} (${selectedPlan.priceLabel})`
+                  ? `ទូទាត់តាម Bakong KHQR — ${selectedPlan.name} (${selectedPlan.priceLabel})`
                   : 'ជ្រើសរើសកញ្ចប់សេវាកម្ម ដើម្បីបើកមុខងារ'}
               </h2>
               <p className="text-xs text-slate-400">
                 {selectedPlan
-                  ? 'ស្កេន KHQR បាញ់លុយ រួច Upload វិក្កយបត្រដើម្បីឱ្យ Admin បើកសិទ្ធិភ្លាម'
+                  ? 'ស្កេន Bakong KHQR បាញ់លុយ — ប្រព័ន្ធនឹងដោះសោជូនដោយស្វ័យប្រវត្តិភ្លាមៗ ⚡'
                   : lockedFeatureName
                   ? `មុខងារ "${lockedFeatureName}" តម្រូវឱ្យមានកញ្ចប់ ${
                       requiredTier === 'professional'
@@ -496,126 +494,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 </div>
               </div>
 
-              {/* Payment Method Selector Buttons: Pay with ABA | Pay with KHQR (Bakong) */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPayMethod('aba');
-                    setQrImgFailed(false);
-                  }}
-                  className={`group flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition active:scale-[0.99] ${
-                    payMethod === 'aba'
-                      ? 'border-[#0099cc] bg-gradient-to-r from-[#004e6b]/60 to-[#007399]/35 shadow-lg shadow-cyan-950/50 ring-1 ring-[#00b4e6]/50'
-                      : 'border-white/10 bg-white/[0.03] hover:border-white/25'
-                  }`}
-                >
-                  <img
-                    src="/aba-icon.png"
-                    alt="ABA"
-                    className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/15"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-extrabold text-white">Pay with ABA</div>
-                    <div className="truncate text-[11px] text-sky-200/80">
-                      បើក ABA Mobile ឬផ្ទេរចូលគណនីផ្ទាល់
-                    </div>
-                  </div>
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                      payMethod === 'aba'
-                        ? 'border-sky-400 bg-sky-400 text-slate-950'
-                        : 'border-white/25'
-                    }`}
-                  >
-                    {payMethod === 'aba' && <Check className="h-3 w-3 stroke-[3]" />}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPayMethod('khqr');
-                    setQrImgFailed(false);
-                  }}
-                  className={`group flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition active:scale-[0.99] ${
-                    payMethod === 'khqr'
-                      ? 'border-[#e1232e] bg-gradient-to-r from-[#7f131b]/60 to-[#e1232e]/25 shadow-lg shadow-rose-950/50 ring-1 ring-[#e1232e]/50'
-                      : 'border-white/10 bg-white/[0.03] hover:border-white/25'
-                  }`}
-                >
-                  <img
-                    src="/bakong-icon.png"
-                    alt="Bakong KHQR"
-                    className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/15"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-extrabold text-white">Pay with KHQR (Bakong)</div>
-                    <div className="truncate text-[11px] text-rose-100/80">
-                      ស្កេនបានគ្រប់ធនាគារ (ABA, ACLEDA, Wing, Bakong)
-                    </div>
-                  </div>
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                      payMethod === 'khqr'
-                        ? 'border-rose-400 bg-rose-500 text-white'
-                        : 'border-white/25'
-                    }`}
-                  >
-                    {payMethod === 'khqr' && <Check className="h-3 w-3 stroke-[3]" />}
-                  </span>
-                </button>
-              </div>
-
-              {/* Centered Checkout Card (Auto-Unlock Mode) */}
+              {/* Centered Bakong KHQR Checkout Card (Auto-Unlock Mode) */}
               <div className="mx-auto max-w-md">
-                {payMethod === 'aba' ? (
-                  <div className="relative flex flex-col items-center justify-between overflow-hidden rounded-[22px] border border-[#00a8d6]/30 bg-gradient-to-br from-[#003147] via-[#004f6e] to-[#002238] p-6 text-center text-white shadow-xl">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-sky-400/20 blur-3xl"
-                    />
-                    <div className="relative z-10 flex w-full items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-extrabold tracking-wide">
-                        <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        ABA PAY
-                      </span>
-                      <span className="font-display text-xl font-extrabold text-sky-300">
-                        ${selectedPlan.priceMonthly}.00
-                      </span>
-                    </div>
-
-                    <div className="relative z-10 my-6 flex flex-col items-center space-y-2.5">
-                      <img
-                        src="/aba-icon.png"
-                        alt="ABA Mobile"
-                        className="h-16 w-16 rounded-2xl object-cover shadow-lg ring-1 ring-white/25"
-                      />
-                      <div className="font-display text-base font-extrabold text-white">
-                        ទូទាត់ផ្ទាល់តាម ABA Mobile
-                      </div>
-                      <p className="max-w-[240px] text-xs leading-relaxed text-sky-100/80">
-                        ចុចប៊ូតុងខាងក្រោមដើម្បីបើក App ABA Mobile ដោយមានតម្លៃ{' '}
-                        <strong className="text-white">${selectedPlan.priceMonthly}.00</strong> ស្រាប់ —
-                        គ្រាន់តែចុចយល់ព្រមទូទាត់ជាការស្រេច!
-                      </p>
-                    </div>
-
-                    <a
-                      href={selectedPlan.abaPayLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => {
-                        onNotify(`កំពុងបើក ABA Mobile ទូទាត់ ($${selectedPlan.priceMonthly}.00)...`);
-                      }}
-                      className="relative z-10 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-xs font-extrabold text-[#004466] shadow-lg transition hover:bg-sky-50 active:scale-[0.98]"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      <span>បើក ABA Mobile ទូទាត់ (${selectedPlan.priceMonthly}.00)</span>
-                    </a>
-                  </div>
-                ) : (
-                  /* Authentic Vertical Bakong KHQR Card (Red Theme) */
+                  {/* Authentic Vertical Bakong KHQR Card (Red Theme) */}
                   <div className="mx-auto flex w-full max-w-[272px] flex-col overflow-hidden rounded-[26px] border border-rose-500/25 bg-white text-slate-900 shadow-[0_20px_50px_rgba(225,35,46,0.24)]">
                     {/* Official KHQR Red Header with angled corner */}
                     <div className="relative flex items-center justify-between bg-gradient-to-r from-[#d91c27] to-[#ef2b37] px-5 py-3.5 text-white">
@@ -780,15 +661,13 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       </div>
                     </div>
                   </div>
-                )}
-
               </div>
 
               {/* Live Auto-Unlock Waiting Indicator */}
               <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3 text-center text-xs font-semibold text-emerald-300">
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-400" />
                 <span>
-                  កំពុងរង់ចាំការទូទាត់ពី ABA... ពេលបាញ់លុយរួច ប្រព័ន្ធនឹងដោះសោអូតូក្នុង ២ វិនាទី ⚡
+                  កំពុងរង់ចាំការទូទាត់តាម Bakong KHQR... ពេលបាញ់លុយរួច ប្រព័ន្ធនឹងដោះសោអូតូភ្លាម ⚡
                 </span>
               </div>
             </div>
