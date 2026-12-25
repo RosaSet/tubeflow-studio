@@ -226,7 +226,7 @@ export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({
               return (
                 <div
                   key={it.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:border-[#1877F2]/35 dark:border-white/10 dark:bg-white/[0.03]"
+                  className="card-3d flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 transition hover:border-[#1877F2]/35 dark:border-slate-700/60 dark:bg-[#111827]"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">

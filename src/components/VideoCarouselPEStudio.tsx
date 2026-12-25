@@ -120,6 +120,23 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
   const [protectLink, setProtectLink] = useState(true);
   const [savedImages, setSavedImages] = useState<{ id: string; dataUrl: string; label: string }[]>([]);
+  const [savedCaptions, setSavedCaptions] = useState<{ id: string; label: string; text: string }[]>(() => {
+    const defaults = [
+      { id: 'def-1', label: '🔥 Follow Page', text: 'ចុច Follow ផេកដើម្បីទស្សនាវីដេអូថ្មីៗរាល់ថ្ងៃ! ❤️' },
+      { id: 'def-2', label: '🎬 ភាគបន្ត', text: 'Share & Follow សម្រាប់ភាគបន្តយប់នេះ! 🔥' },
+      { id: 'def-3', label: '#️⃣ Hashtags', text: '#reels #viral #cambodia #fyp #trending' },
+    ];
+    try {
+      const raw = localStorage.getItem('tubeflow-saved-captions');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { id: string; label: string; text: string }[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return defaults;
+  });
   const [scheduleAt, setScheduleAt] = useState(() =>
     toLocalDateTimeInput(new Date(Date.now() + 30 * 60 * 1000))
   );
@@ -1184,6 +1201,76 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
                 placeholder="សរសេរ ឬទាញខ្លឹមសារផុស (Caption) ដោយស្វ័យប្រវត្តិពីលីង..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm shadow-2xs outline-none transition focus:border-[#1877F2] focus:bg-white focus:ring-2 focus:ring-[#1877F2]/15 dark:border-slate-400/15 dark:bg-[#090d19]"
               />
+
+              {/* Saved Caption & Hashtag Templates */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {savedCaptions.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white text-[10.5px] font-semibold text-slate-600 shadow-2xs transition hover:border-[#1877F2]/50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCaption((prev) => (prev.trim() ? `${prev.trim()}\n${tpl.text}` : tpl.text));
+                        setCaptionAutoFilled(false);
+                      }}
+                      title={tpl.text}
+                      className="px-2.5 py-1 transition hover:text-[#1877F2]"
+                    >
+                      {tpl.label}
+                    </button>
+                    {!tpl.id.startsWith('def-') && (
+                      <button
+                        type="button"
+                        title="លុប Template"
+                        onClick={() => {
+                          setSavedCaptions((prev) => {
+                            const next = prev.filter((x) => x.id !== tpl.id);
+                            try {
+                              localStorage.setItem('tubeflow-saved-captions', JSON.stringify(next));
+                            } catch {
+                              // ignore
+                            }
+                            return next;
+                          });
+                        }}
+                        className="border-l border-slate-200 px-1.5 py-1 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500 dark:border-white/10"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {caption.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const clean = caption.trim();
+                      const shortLabel = clean.split(/\s+/).slice(0, 3).join(' ').slice(0, 18);
+                      const nextItem = {
+                        id: `cap-${Date.now()}`,
+                        label: `📌 ${shortLabel}${clean.length > 18 ? '…' : ''}`,
+                        text: clean,
+                      };
+                      setSavedCaptions((prev) => {
+                        const next = [nextItem, ...prev.filter((x) => x.text !== clean)].slice(0, 10);
+                        try {
+                          localStorage.setItem('tubeflow-saved-captions', JSON.stringify(next));
+                        } catch {
+                          // ignore
+                        }
+                        return next;
+                      });
+                      onNotify('បានរក្សាទុក Caption Template ទុកប្រើលើកក្រោយ!');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-[#1877F2]/40 bg-[#1877F2]/[0.06] px-2.5 py-1 text-[10.5px] font-bold text-[#1877F2] transition hover:bg-[#1877F2] hover:text-white dark:text-blue-300"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>រក្សាទុក Caption នេះ</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* 3. Connected Facebook Pages (Moved to Bottom) */}
@@ -1485,10 +1572,10 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
               <button
                 type="submit"
                 disabled={publishing}
-                className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] disabled:opacity-70 sm:min-h-0 sm:rounded-xl sm:text-xs ${
+                className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70 sm:min-h-0 sm:rounded-xl sm:text-xs ${
                   publishStage === 'posted'
-                    ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-500'
-                    : 'bg-[#2563eb] shadow-blue-600/25 hover:bg-[#1d4ed8]'
+                    ? 'bg-emerald-600 shadow-lg shadow-emerald-600/30 hover:bg-emerald-500'
+                    : 'btn-3d bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] hover:brightness-110'
                 }`}
               >
                 {publishing ? (
