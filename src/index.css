@@ -15,7 +15,7 @@
   }
 
   html.dark body {
-    background-color: #070b14;
+    background-color: #040922;
   }
 
   h1, h2, h3, .font-display {
@@ -64,9 +64,10 @@
    TubeFlow Design System v2 — global polish (applies to every screen)
    ===================================================================== */
 :root {
-  --tf-coral: #ff4d6d;
-  --tf-sapphire: #3b6bff;
-  --tf-violet: #8b5cf6;
+  --tf-navy: #01062f;
+  --tf-blue: #003ee5;
+  --tf-red: #ff0024;
+  --tf-sapphire: #2463ff;
   --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -159,23 +160,64 @@ img { -webkit-user-drag: none; }
 
 
 .studio-shell {
-  background: radial-gradient(ellipse 75% 580px at 75% 0%, #6366f116, transparent);
+  background: radial-gradient(ellipse 76% 500px at 75% 0%, #0046ff14, transparent);
 }
-
 .studio-hero {
-  background: radial-gradient(ellipse at 95% 0%, #0e7490, transparent 55%),
-              linear-gradient(115deg, #172554, #3730a3 75%);
-  box-shadow: 0 14px 32px -16px #312e8180, inset 0 1px 0 #ffffff33;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 85% 5%, #0046ff, transparent 64%),
+              linear-gradient(115deg, var(--tf-navy), #092788);
+  box-shadow: 0 16px 36px -18px #032cb480, inset 0 1px 0 #ffffff38;
 }
-
-.studio-hero::before {
+.studio-hero::before, .studio-hero::after {
   content: '';
   position: absolute;
-  inset: 0;
   pointer-events: none;
-  background: repeating-radial-gradient(circle at 95% 140%, transparent 0 23px, #ffffff18 24px 25px);
-  mask-image: linear-gradient(90deg, transparent 25%, black);
+  border-radius: 50%;
+  transform: rotate(-16deg);
 }
+.studio-hero::before {
+  width: 90%;
+  height: 120%;
+  right: -30%;
+  bottom: -81%;
+  border-top: 4px solid var(--tf-red);
+  background: linear-gradient(180deg, #ff00245c, transparent 25%);
+  box-shadow: 0 -8px 44px #ff002438;
+}
+.studio-hero::after {
+  width: 75%;
+  height: 90%;
+  top: -68%;
+  left: -28%;
+  border-bottom: 2px solid #59baff;
+  box-shadow: 0 4px 24px #0046ff;
+}
+.tf-primary {
+  background: linear-gradient(115deg, var(--tf-blue), #002cbd);
+  box-shadow: inset 0 1px 0 #ffffff33, 0 6px 16px -7px #0046ff88;
+}
+.tf-create {
+  background: linear-gradient(115deg, #e00026, #bf0021);
+  box-shadow: 0 8px 20px -9px #e0002677;
+}
+.studio-shell aside button[aria-current="page"] {
+  background: linear-gradient(110deg, #07195d, #003ee5);
+  box-shadow: 0 6px 16px -8px #003ee577;
+}
+.studio-shell aside button[aria-current="page"]::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  width: 3px;
+  height: 50%;
+  background: var(--tf-red);
+  border-radius: 4px;
+}
+.studio-hero button.bg-white { color: #002fb8; }
+.tf-toolbar, .tf-page > div:first-child {
+  border-top: 3px solid var(--tf-blue);
+}
+.tf-account { border-top: 4px solid var(--tf-blue); }
 
 .card-3d {
   box-shadow: 0 4px 16px -8px #0f172a26;
@@ -184,7 +226,7 @@ img { -webkit-user-drag: none; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card-3d:is(button, a):hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 28px -12px #4338ca40;
+    box-shadow: 0 12px 28px -12px #003ee540;
   }
 }
 .icon-3d { box-shadow: inset 0 1px 0 #ffffff30, 0 3px 8px #0f172a12; }
@@ -200,16 +242,16 @@ img { -webkit-user-drag: none; }
 /* Shared surfaces and feature colors */
 :root {
   --surface: #fff;
-  --field: #f8faff;
+  --field: #f5f8ff;
   --edge: #dce3f0;
-  --accent: #4338ca;
+  --accent: #003ee5;
   --panel-shadow: 0 6px 22px -12px #17255430;
 }
 html.dark {
-  --surface: #10192b;
-  --field: #0b1324;
-  --edge: #29364e;
-  --accent: #a5b4fc;
+  --surface: #0c1633;
+  --field: #070f28;
+  --edge: #24365c;
+  --accent: #89b4ff;
   --panel-shadow: 0 8px 24px -12px #020617aa;
 }
 .tf-workspace, .tf-dialog { overflow-wrap: anywhere; }
@@ -222,7 +264,7 @@ html.dark {
   box-shadow: var(--panel-shadow);
 }
 .tf-page > div:first-child {
-  background: radial-gradient(ellipse at 0 0, #6366f11a, transparent 70%), var(--surface);
+  background: radial-gradient(ellipse at 0 0, #0046ff1a, transparent 70%), var(--surface);
   border: 1px solid var(--edge);
   border-radius: 1.5rem;
   padding: clamp(1rem, 3vw, 2rem);
@@ -234,19 +276,19 @@ html.dark {
 .studio-shell aside button[aria-current="page"] { min-height: 46px; }
 
 .tf-overlay {
-  background-image: radial-gradient(ellipse at 50% 0%, #4338ca33, transparent 70%);
+  background-image: radial-gradient(ellipse at 50% 0%, #003ee533, transparent 70%);
 }
 .tf-dialog {
-  --tone: #4f46e5;
+  --tone: #0046ff;
   border-color: var(--edge);
   box-shadow: 0 32px 96px -20px #02061799, 0 0 0 1px #ffffff0a;
 }
 .tf-facebook { --tone: #1877f2; }
 .tf-reply { --tone: #059669; }
-.tf-history { --tone: #7c3aed; }
+.tf-history { --tone: #124ff4; }
 .tf-download { --tone: #0284c7; }
 .tf-guide { --tone: #0d9488; }
-.tf-billing { --tone: #818cf8; border-color: #ffffff26; }
+.tf-billing { --tone: #78a2ff; border-color: #ffffff26; }
 .tf-dialog:not(.tf-billing) { background-color: var(--surface); }
 .tf-toolbar {
   flex-shrink: 0;
@@ -264,7 +306,7 @@ html.dark {
   background-image: radial-gradient(ellipse 95% 210px at 50% 0%, color-mix(in srgb, var(--tone) 12%, transparent), transparent);
 }
 .tf-account h1 { font-size: clamp(1.3rem, 4vw, 1.7rem); }
-.tf-account .btn-3d { min-height: 48px; box-shadow: 0 6px 16px -6px #4338ca88; }
+.tf-account .btn-3d { min-height: 48px; box-shadow: 0 6px 16px -6px #003ee588; }
 .tf-dialog:not(.tf-billing) :is(input:not([type]), input:is([type=text],[type=url],[type=email],[type=password],[type=number],[type=search],[type=tel]), textarea, select):not(.bg-transparent),
 .tf-page :is(input[type=search],select) {
   background-color: var(--field);

@@ -61,7 +61,7 @@ import { fetchRealFacebookConnection, parseFacebookOAuthHash, buildFacebookOAuth
 const ACCENT_ICON_STYLES: Record<AccentColor, string> = {
   blue: 'bg-blue-50 text-[#1877F2] border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
   cyan: 'bg-cyan-50 text-cyan-600 border-cyan-200/80 dark:bg-cyan-500/15 dark:text-cyan-400 dark:border-cyan-400/25',
-  indigo: 'bg-indigo-50 text-indigo-600 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-400/25',
+  indigo: 'bg-blue-50 text-blue-600 border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
   rose: 'bg-rose-50 text-rose-500 border-rose-200/80 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-400/25',
   violet: 'bg-blue-50 text-[#1877F2] border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-400/25',
   sky: 'bg-sky-50 text-sky-600 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-400 dark:border-sky-400/25',
@@ -501,7 +501,7 @@ export default function App() {
   }, [toolFilter]);
 
   return (
-    <div className="relative min-h-screen bg-[#f6f8fc] text-slate-900 transition-colors duration-300 dark:bg-[#070913] dark:text-slate-100">
+    <div className="relative min-h-screen bg-[#f3f6ff] text-slate-900 transition-colors duration-300 dark:bg-[#040922] dark:text-slate-100">
       {/* Subtle Clean Ambient Backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-44 left-1/3 h-[480px] w-[480px] rounded-full bg-blue-600/8 blur-[140px] dark:bg-blue-600/15" />
@@ -591,9 +591,9 @@ export default function App() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-extrabold text-white">
-                          {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សួស្ដី! TubeFlow Studio'}
+                          {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សួស្ដី! TubeFlow Post'}
                         </p>
-                        <p className="text-[11px] text-blue-100/80">
+                        <p className="text-[11px] text-blue-50">
                           ផុសវីដេអូ Carousel (Post PE) &amp; Auto Reply
                         </p>
                       </div>
@@ -671,21 +671,21 @@ export default function App() {
                       label: 'Auto Reply',
                       icon: MessageCircleReply,
                       primary: false,
-                      tint: 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/20',
+                      tint: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20',
                       action: () => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
                     },
                     {
                       label: 'ទាញវីដេអូ',
                       icon: Download,
                       primary: false,
-                      tint: 'bg-sky-500/15 text-sky-600 border border-sky-500/20',
+                      tint: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/20',
                       action: () => setDownloaderOpen(true),
                     },
                     {
                       label: 'ប្រវត្តិផុស',
                       icon: History,
                       primary: false,
-                      tint: 'bg-indigo-500/15 text-indigo-600 border border-indigo-500/20',
+                      tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/20',
                       action: () => {
                         if (!user) {
                           setAuthModalOpen(true);
@@ -702,7 +702,7 @@ export default function App() {
                       className={`card-3d flex flex-col items-center gap-2 rounded-2xl border py-3 text-xs font-bold active:scale-95 ${
                         q.primary
                           ? 'border-blue-500/35 bg-blue-500/[0.08] dark:border-blue-400/30 dark:bg-[#1877F2]/20'
-                          : 'border-slate-200/80 bg-white hover:border-blue-500/35 dark:border-slate-700/60 dark:bg-[#111827]'
+                          : 'border-slate-200/80 bg-white hover:border-blue-500/35 dark:border-slate-700/60 dark:bg-[#0c1633]'
                       }`}
                     >
                       <span className={`icon-3d flex h-11 w-11 items-center justify-center rounded-2xl ${q.tint}`}>
@@ -718,7 +718,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleRequestConnectFb}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-slate-700/60 dark:bg-[#111827]"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-slate-700/60 dark:bg-[#0c1633]"
                   >
                     <div>
                       <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ផេក Facebook</div>
@@ -731,7 +731,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' }))}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-slate-700/60 dark:bg-[#111827]"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-slate-700/60 dark:bg-[#0c1633]"
                   >
                     <div>
                       <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Auto Reply</div>
@@ -753,13 +753,13 @@ export default function App() {
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-cyan-300/15 blur-3xl"
+                    className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-blue-400/15 blur-3xl"
                   />
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
                     <div className="min-w-0 max-w-xl">
                       <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
-                        <span>TubeFlow Studio • Meta Official API</span>
+                        <span>TubeFlow Post • Meta Official API</span>
                       </div>
                       <h1 className="font-display text-2xl xl:text-3xl leading-snug font-extrabold tracking-tight">
                         ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
@@ -803,7 +803,7 @@ export default function App() {
                     </div>
 
                     {/* Right: Sleek 3-Step Workflow Glass Card */}
-                    <div className="hidden min-w-[270px] rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md xl:block">
+                    <div className="hidden min-w-[270px] rounded-2xl border border-white/25 bg-[#01062f]/45 p-4 backdrop-blur-md xl:block">
                       <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold text-blue-50">
                         <span>របៀបប្រើលឿនបំផុត</span>
                         <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] text-emerald-200">
@@ -841,28 +841,28 @@ export default function App() {
                       title: 'Post PE Carousel',
                       sub: `${selectedFbPageCount} ផេកភ្ជាប់`,
                       icon: Layers,
-                      iconCls: 'bg-[#1877F2]/12 text-[#1877F2]',
+                      iconCls: 'bg-[#1877F2]/12 text-[#0046cf] dark:text-blue-300',
                       onClick: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)),
                     },
                     {
                       title: 'Auto Reply & Love ❤️',
                       sub: `${activeRuleCount} ច្បាប់កំពុងបើក`,
                       icon: MessageCircleReply,
-                      iconCls: 'bg-emerald-500/12 text-emerald-600',
+                      iconCls: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300',
                       onClick: () => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
                     },
                     {
                       title: 'ដោនឡូតវីដេអូ HD',
                       sub: 'FB • TikTok • IG',
                       icon: Download,
-                      iconCls: 'bg-sky-500/12 text-sky-600',
+                      iconCls: 'bg-sky-500/12 text-sky-600 dark:text-sky-300',
                       onClick: () => setDownloaderOpen(true),
                     },
                     {
                       title: 'ប្រវត្តិផុស & ស្ថិតិ',
                       sub: 'មើលផុសលើ Facebook',
                       icon: History,
-                      iconCls: 'bg-indigo-500/12 text-indigo-600',
+                      iconCls: 'bg-blue-500/12 text-blue-600 dark:text-blue-300',
                       onClick: () => {
                         if (!user) {
                           setAuthModalOpen(true);
@@ -876,7 +876,7 @@ export default function App() {
                       key={card.title}
                       type="button"
                       onClick={card.onClick}
-                      className="card-3d group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#111827] dark:hover:border-blue-500/50"
+                      className="card-3d group flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#0c1633] dark:hover:border-blue-500/50"
                     >
                       <span className={`icon-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-105 ${card.iconCls}`}>
                         <card.icon className="h-5 w-5" />
@@ -967,7 +967,7 @@ export default function App() {
                         className={`card-3d group flex flex-col items-start gap-2.5 rounded-2xl border p-4 text-left ${
                           isPE
                             ? 'border-[#1877F2]/50 bg-gradient-to-br from-blue-50/90 via-white to-white ring-1 ring-[#1877F2]/10 hover:border-[#1877F2] dark:border-blue-500/40 dark:from-[#1877F2]/20 dark:via-[#111c33] dark:to-[#111827] dark:ring-blue-400/15'
-                            : 'border-slate-200/80 bg-white hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#111827] dark:hover:border-blue-500/40 dark:hover:bg-[#162033]'
+                            : 'border-slate-200/80 bg-white hover:border-[#1877F2]/45 dark:border-slate-700/60 dark:bg-[#0c1633] dark:hover:border-blue-500/40 dark:hover:bg-[#162033]'
                         }`}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
@@ -1109,8 +1109,8 @@ export default function App() {
                         title: 'ណែនាំរបៀបប្រើ (User Guide)',
                         desc: 'របៀបភ្ជាប់ផេក ផុស Post PE & Auto Reply',
                         badge: '៥ ជំហាន',
-                        badgeCls: 'bg-indigo-500/12 text-indigo-500',
-                        iconBg: 'bg-indigo-500/12 text-indigo-500',
+                        badgeCls: 'bg-blue-500/12 text-blue-500',
+                        iconBg: 'bg-blue-500/12 text-blue-500',
                         Icon: BookOpen,
                         onClick: () => setGuideOpen(true),
                       },
@@ -1159,7 +1159,7 @@ export default function App() {
                 {[
                   {
                     icon: ShieldCheck,
-                    iconCls: 'bg-[#1877F2]/10 text-[#1877F2]',
+                    iconCls: 'bg-[#1877F2]/10 text-[#0046cf] dark:text-blue-300',
                     title: 'សុវត្ថិភាព Meta Official API',
                     desc: 'ភ្ជាប់ផេកផ្ទាល់តាមប្រព័ន្ធផ្លូវការរបស់ Meta និងមានប្រព័ន្ធការពារលីង Private មិនឱ្យ Copy។',
                   },
@@ -1178,7 +1178,7 @@ export default function App() {
                 ].map((item) => (
                   <div
                     key={item.title}
-                    className="card-3d flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-700/60 dark:bg-[#111827]"
+                    className="card-3d flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-700/60 dark:bg-[#0c1633]"
                   >
                     <span className={`icon-3d flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconCls}`}>
                       <item.icon className="h-5 w-5" />

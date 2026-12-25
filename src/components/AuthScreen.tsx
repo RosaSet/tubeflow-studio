@@ -339,7 +339,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 py-3 text-sm font-bold text-white disabled:opacity-60"
+                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl tf-primary py-3 text-sm font-bold text-white disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   <span>{mode === 'forgot' ? 'ផ្ញើកូដ OTP ទៅអ៊ីមែល' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}</span>
@@ -474,7 +474,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
+                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl tf-primary py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   <span>ចូលគណនី</span>
@@ -664,7 +664,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
                 <button
                   type="submit"
-                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 py-3 text-sm font-bold text-white hover:brightness-110"
+                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl tf-primary py-3 text-sm font-bold text-white hover:brightness-110"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>បង្កើតគណនី</span>

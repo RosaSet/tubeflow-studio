@@ -178,7 +178,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             setSidebarOpen(false);
             onOpenPostPE();
           }}
-          className="btn-3d mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] px-4 py-3 text-xs font-extrabold text-white hover:brightness-110"
+          className="btn-3d mb-6 flex w-full items-center justify-center gap-2 rounded-2xl tf-create px-4 py-3 text-xs font-extrabold text-white hover:brightness-110"
         >
           <Layers className="h-4 w-4" />
           <span>បង្កើតផុស Post PE ថ្មី</span>
@@ -203,7 +203,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       onClick={() => handleNav(id)}
                       className={`relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition ${
                         isActive
-                          ? 'bg-linear-to-r from-blue-700 to-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                          ? 'text-white'
                           : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
@@ -264,7 +264,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
                   >
-                    <BookOpen className="h-4 w-4 shrink-0 text-indigo-500" />
+                    <BookOpen className="h-4 w-4 shrink-0 text-blue-500" />
                     <span className="flex-1">ណែនាំរបៀបប្រើ</span>
                   </button>
                 )}
@@ -302,7 +302,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                   className="h-8 w-8 rounded-full object-cover ring-2 ring-emerald-500/40"
                 />
               ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2] text-xs font-bold text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full tf-primary text-xs font-bold text-white">
                   {fbConnection.profileName.slice(0, 2).toUpperCase()}
                 </div>
               )}
@@ -321,7 +321,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 setSidebarOpen(false);
                 onOpenConnectFb();
               }}
-              className="w-full rounded-xl border border-slate-900/10 bg-white py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-500/40 hover:text-indigo-600 dark:border-slate-400/15 dark:bg-white/[0.05] dark:text-slate-200"
+              className="w-full rounded-xl border border-slate-900/10 bg-white py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-500/40 hover:text-blue-600 dark:border-slate-400/15 dark:bg-white/[0.05] dark:text-slate-200"
             >
               ជ្រើសរើស / គ្រប់គ្រងផេក
             </button>
@@ -333,7 +333,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               setSidebarOpen(false);
               onOpenConnectFb();
             }}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1877F2] py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#166fe5]"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl tf-primary py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#166fe5]"
           >
             <Facebook className="h-3.5 w-3.5" />
             <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី និងភ្ជាប់ FB'}</span>
@@ -346,7 +346,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   return (
     <div className="studio-shell flex min-h-screen">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 border-r border-slate-900/[0.08] bg-white/85 backdrop-blur-2xl lg:block dark:border-white/[0.07] dark:bg-[#090d1a]/90">
+      <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 border-r border-slate-900/[0.08] bg-white/85 backdrop-blur-2xl lg:block dark:border-white/[0.07] dark:bg-[#070f2b]/90">
         {SidebarContent}
       </aside>
 
@@ -358,7 +358,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             if (e.target === e.currentTarget) setSidebarOpen(false);
           }}
         >
-          <aside className="h-full w-[270px] border-r border-white/10 bg-white shadow-2xl dark:bg-[#090d1a]">
+          <aside className="h-full w-[270px] border-r border-white/10 bg-white shadow-2xl dark:bg-[#070f2b]">
             {SidebarContent}
           </aside>
         </div>
@@ -367,7 +367,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
       {/* Right Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Clean Top Command Header */}
-        <header className="sticky top-0 z-40 border-b border-slate-900/[0.08] bg-white/80 px-4 py-3 backdrop-blur-2xl sm:px-7 dark:border-white/[0.07] dark:bg-[#070913]/82">
+        <header className="sticky top-0 z-40 border-b border-slate-900/[0.08] bg-white/80 px-4 py-3 backdrop-blur-2xl sm:px-7 dark:border-white/[0.07] dark:bg-[#040922]/82">
           <div className="mx-auto flex max-w-[1260px] items-center justify-between gap-3">
             {/* Left: Mobile Brand Mark + Desktop Page Title */}
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -391,13 +391,13 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                   alt="TubeFlow Post"
                   className="h-8 w-8 rounded-xl shadow-sm ring-1 ring-slate-900/10 dark:ring-white/15"
                 />
-                <span className="font-display hidden min-[390px]:inline text-sm font-extrabold tracking-tight">
+                <span className="font-display hidden min-[460px]:inline whitespace-nowrap text-sm font-extrabold tracking-tight">
                   <span className="text-slate-950 dark:text-white">TubeFlow</span>{' '}<span className="text-[#ed0026] dark:text-rose-500">Post</span>
                 </span>
               </button>
 
               {/* Desktop Page Title */}
-              <div className="hidden min-w-0 border-l-4 border-indigo-500 pl-3 lg:block">
+              <div className="hidden min-w-0 border-l-4 border-[#ff0024] pl-3 lg:block">
                 <h2 className="font-display truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                   {TAB_TITLES[activeTab].title}
                 </h2>
@@ -413,7 +413,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 type="button"
                 onClick={onOpenCmd}
                 title="Search Tools (Ctrl+K)"
-                className="hidden items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-indigo-500/40 hover:text-slate-900 sm:inline-flex dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:text-white"
+                className="hidden items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-blue-500/40 hover:text-slate-900 sm:inline-flex dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:text-white"
               >
                 <Search className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">ស្វែងរកមុខងារ...</span>
@@ -425,7 +425,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               <button
                 type="button"
                 onClick={onQuickCreate}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#1877F2] px-2.5 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#166fe5] sm:px-3.5"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl tf-primary whitespace-nowrap px-2.5 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#166fe5] sm:px-3.5"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span className="hidden sm:inline">ផុសរហ័ស</span>
@@ -445,7 +445,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#1d4ed8]"
+                  className="inline-flex items-center gap-1.5 rounded-xl tf-primary whitespace-nowrap px-2 sm:px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#1d4ed8]"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   <span>ចូលគណនី</span>
@@ -483,7 +483,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                           <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {user.email}
                           </div>
-                          <span className="mt-1 inline-block rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-300">
+                          <span className="mt-1 inline-block rounded-full bg-blue-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-blue-600 dark:text-blue-300">
                             {user.plan}
                           </span>
                         </div>
@@ -580,7 +580,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               type="button"
               onClick={onOpenPostPE}
               aria-label="បង្កើតផុស Post PE ថ្មី"
-              className="btn-3d relative -mt-4 flex h-11 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white ring-4 ring-white dark:ring-[#0d1424]"
+              className="btn-3d relative -mt-4 flex h-11 w-12 items-center justify-center rounded-2xl tf-create text-white ring-4 ring-white dark:ring-[#0d1424]"
             >
               <Layers className="h-5 w-5" />
               {isLocked && (
@@ -634,7 +634,7 @@ const MobileTab: React.FC<MobileTabProps> = ({ icon: Icon, label, active, badge,
   >
     <span
       className={`relative flex h-7 w-11 items-center justify-center rounded-full transition ${
-        active ? 'bg-indigo-500/15 ring-1 ring-indigo-500/25 dark:bg-indigo-400/20' : ''
+        active ? 'bg-blue-500/15 ring-1 ring-blue-500/25 dark:bg-blue-400/20' : ''
       }`}
     >
       <Icon className={`h-5 w-5 ${active ? 'text-[#2563eb] dark:text-blue-400' : ''}`} />
