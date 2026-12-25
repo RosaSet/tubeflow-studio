@@ -71,15 +71,21 @@ export async function generateDynamicBakongKhqr(params: {
   const khqrString = generated.data.qr;
   const md5 = generated.data.md5;
 
-  const qrDataUrl = await QRCode.toDataURL(khqrString, {
-    width: 340,
+  // Keep a four-module quiet zone and extra redundancy around the center badge.
+  const svg = await QRCode.toString(khqrString, {
+    type: 'svg',
     margin: 4,
-    errorCorrectionLevel: 'M',
-    color: {
-      dark: '#000000',
-      light: '#ffffff',
-    },
+    errorCorrectionLevel: 'H',
+    color: { dark: '#ad1530', light: '#ffffff' },
   });
+  const badge = `<svg x="43.5%" y="43.5%" width="13%" height="13%" viewBox="0 0 40 40" shape-rendering="geometricPrecision">
+    <circle cx="20" cy="20" r="20" fill="white"/>
+    <circle cx="20" cy="20" r="17" fill="#ad1530"/>
+    <path d="M20 8V32 M26 14C23 10 14 11 14 15.5C14 21.5 26 18 26 24.5C26 29 17 30 13.5 26"
+      fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+  const markedSvg = svg.replace('</svg>', badge + '</svg>');
+  const qrDataUrl = 'data:image/svg+xml;base64,' + Buffer.from(markedSvg).toString('base64');
 
   return { khqrString, md5, qrDataUrl, accountId, merchantName };
 }

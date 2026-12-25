@@ -275,7 +275,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   onNotify,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTierDef | null>(initialPlan || null);
-  const [qrColor, setQrColor] = useState('#b91c1c');
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [dynamicQrDataUrl, setDynamicQrDataUrl] = useState('');
@@ -497,55 +496,28 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
               {/* Centered Bakong KHQR Checkout Card (Auto-Unlock Mode) */}
               <div className="mx-auto max-w-md">
-                  {/* Authentic Vertical Bakong KHQR Card (Red Theme) */}
-                  <div className="mx-auto flex w-full max-w-[316px] flex-col overflow-hidden rounded-[26px] border border-slate-200 bg-white text-slate-900 shadow-xl shadow-slate-950/10">
-                    {/* Official KHQR Red Header with angled corner */}
-                    <div className="relative flex items-center justify-between bg-gradient-to-r from-[#d91c27] to-[#ef2b37] px-5 py-3.5 text-white">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display text-lg font-black tracking-widest">KHQR</span>
-                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider">
-                          BAKONG
-                        </span>
-                      </div>
-                      <span className="rounded-full bg-black/20 px-2 py-0.5 text-[9.5px] font-bold">
-                        USD
-                      </span>
-                      <div
-                        aria-hidden="true"
-                        className="absolute right-0 -bottom-2 h-4 w-4 rotate-45 bg-white"
-                      />
+                  <div className="mx-auto w-full max-w-[352px] overflow-hidden rounded-[28px] bg-white text-slate-950 shadow-2xl shadow-black/30 [--ink:#ad1530]">
+                    <div className="relative flex items-center justify-between bg-[var(--ink)] px-6 py-3 text-white">
+                      <span className="text-xl font-black tracking-wider">KHQR</span>
+                      <span className="text-xs font-bold tracking-[0.18em]">BAKONG</span>
+                      <span aria-hidden="true" className="absolute right-0 bottom-0 size-0 border-b-[16px] border-l-[16px] border-b-white border-l-transparent" />
                     </div>
-
-                    {/* Merchant & Amount with ticket notches */}
-                    <div className="relative border-b-2 border-dashed border-slate-200 px-5 pt-4 pb-3.5 text-left">
-                      <span
-                        aria-hidden="true"
-                        className="absolute -bottom-2.5 -left-2.5 h-5 w-5 rounded-full bg-slate-950/90"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-2.5 -bottom-2.5 h-5 w-5 rounded-full bg-slate-950/90"
-                      />
-                      <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                        ឈ្មោះគណនីទទួលប្រាក់
-                      </div>
-                      <div className="mt-0.5 text-sm font-black tracking-wide text-slate-900">
-                        {khqrMerchantName}
-                      </div>
-                      <div className="font-display mt-1 flex items-baseline gap-1.5 text-3xl font-black text-[#e1232e] tabular-nums">
-                        <span>${selectedPlan.priceMonthly}.00</span>
-                        <span className="text-xs font-extrabold text-slate-400">USD</span>
+                    <div className="mx-5 border-b border-dashed border-slate-300 py-3 text-center">
+                      <div className="text-xs font-medium text-slate-500">ឈ្មោះគណនីទទួលប្រាក់</div>
+                      <div className="mt-1 text-sm font-bold tracking-wide">{khqrMerchantName}</div>
+                      <div className="mt-1 flex items-baseline justify-center gap-2 text-[var(--ink)]">
+                        <span className="text-3xl font-black tabular-nums">{selectedPlan.priceMonthly.toFixed(2)}</span>
+                        <span className="text-sm font-bold">USD</span>
                       </div>
                     </div>
 
-                    {/* Vertical QR Body + Expiration Countdown */}
-                    <div className="flex flex-col items-center justify-center px-5 pt-4 pb-5">
+                    <div className="flex flex-col items-center px-4 pt-3 pb-5">
                       {dynamicQrDataUrl ? (
-                        <div className="relative isolate w-full max-w-[244px] overflow-hidden rounded-xl border border-slate-100" style={{ backgroundColor: qrColor }}>
+                        <div className="relative w-full max-w-[288px] rounded-2xl bg-white ring-1 ring-slate-100">
                           <img
                             src={dynamicQrDataUrl}
-                            alt={`Dynamic Bakong KHQR $${selectedPlan.priceMonthly}`}
-                            className={`aspect-square w-full object-contain mix-blend-screen [image-rendering:pixelated] ${
+                            alt={`Bakong KHQR $${selectedPlan.priceMonthly}`}
+                            className={`block aspect-square w-full object-contain ${
                               qrSecondsLeft <= 0 ? 'opacity-25 blur-[2px]' : ''
                             }`}
                           />
@@ -561,7 +533,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                                   setQrSecondsLeft(300);
                                   setQrRefreshNonce((n) => n + 1);
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#e1232e] px-3.5 py-2 text-[11px] font-extrabold text-white shadow hover:brightness-110"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ink)] px-3.5 py-2 text-[11px] font-extrabold text-white shadow hover:brightness-110"
                               >
                                 <RefreshCw className="h-3.5 w-3.5" />
                                 <span>បង្កើត QR ថ្មី</span>
@@ -578,54 +550,18 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                         />
                       ) : (
                         <div className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/70 p-4 text-center">
-                          <Loader2 className="h-8 w-8 animate-spin text-[#e1232e]" />
+                          <Loader2 className="h-8 w-8 animate-spin text-[var(--ink)]" />
                           <span className="text-xs font-extrabold text-slate-800">
                             កំពុងបង្កើត Bakong KHQR...
                           </span>
                         </div>
                       )}
 
-                      {dynamicQrDataUrl && qrSecondsLeft > 0 && (
-                        <fieldset className="mt-3 rounded-2xl bg-slate-50 px-3 pb-2">
-                          <legend className="mx-auto text-xs font-bold text-slate-600">ពណ៌ QR</legend>
-                          <div className="flex justify-center gap-1">
-                            {[
-                              ['#b91c1c', 'ក្រហម'],
-                              ['#111827', 'ខ្មៅ'],
-                              ['#1e40af', 'ខៀវ'],
-                              ['#065f46', 'បៃតង'],
-                              ['#5b21b6', 'ស្វាយ'],
-                            ].map(([color, label]) => (
-                              <button
-                                type="button"
-                                key={color}
-                                title={label}
-                                aria-label={label}
-                                aria-pressed={qrColor === color}
-                                onClick={() => setQrColor(color)}
-                                className="grid size-10 place-items-center rounded-full"
-                              >
-                                <span
-                                  style={{ backgroundColor: color }}
-                                  className="grid size-7 place-items-center rounded-full font-bold text-white ring-offset-2 ring-offset-slate-50 in-aria-pressed:ring-2 in-aria-pressed:ring-slate-500"
-                                >
-                                  {qrColor === color && '✓'}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        </fieldset>
-                      )}
-
                       {/* QR Expiration Countdown Pill */}
                       {dynamicQrDataUrl && (
                         <div
                           className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold tabular-nums ${
-                            qrSecondsLeft <= 0
-                              ? 'bg-rose-100 text-rose-600'
-                              : qrSecondsLeft <= 60
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-slate-100 text-slate-600'
+                            qrSecondsLeft <= 60 ? 'bg-rose-50 text-[var(--ink)]' : 'bg-slate-100 text-slate-600'
                           }`}
                         >
                           <Clock className="h-3.5 w-3.5" />
@@ -672,7 +608,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                               setVerifyingBakong(false);
                             }
                           }}
-                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#d91c27] to-[#ef2b37] py-3 text-xs font-extrabold text-white shadow-md shadow-rose-600/25 transition hover:brightness-110 disabled:opacity-60"
+                          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[var(--ink)] py-3 text-xs font-extrabold text-white shadow-md shadow-rose-600/25 transition hover:brightness-110 disabled:opacity-60"
                         >
                           {verifyingBakong ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
