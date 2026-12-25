@@ -1,3 +1,4 @@
+import {PLAN_TIERS} from '../data/plansData';
 import React, { useState } from 'react';
 import { Activity, ArrowUpRight, Mail, Send, Users } from 'lucide-react';
 import type { AuthUser } from '../types';
@@ -20,7 +21,7 @@ export const PricingView: React.FC<PricingViewProps> = ({ user, onSelectPlan }) 
           ជ្រើសរើសកញ្ចប់សេវាកម្ម TubeFlow
         </h1>
         <p className="mx-auto mt-1.5 max-w-lg text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-          Standard ($3/ខែ) • Advance ($4/ខែ) • Professional ($5/ខែ) — បើកសិទ្ធិប្រើប្រាស់មុខងារតាមកញ្ចប់ភ្លាមៗ
+          {PLAN_TIERS.map(p=>p.name+' '+p.priceLabel).join(' / ')} — បើកសិទ្ធិប្រើប្រាស់មុខងារតាមកញ្ចប់ភ្លាមៗ
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
           <span className="rounded-full bg-slate-100 px-3 py-1 dark:bg-white/5">✓ Meta Official API</span>

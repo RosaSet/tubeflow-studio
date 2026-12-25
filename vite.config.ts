@@ -14,6 +14,7 @@ import {
   adminResetUserPassword,
   adminReviewPaymentRequest,
   adminUpdateUserSubscription,
+  adminConsole, publicConfig, updateAvatar,
   approveIntentFromBakong,
   attachIntentKhqrMd5,
   createPaymentIntent,
@@ -415,6 +416,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
         const urlPath = (req.url || '').split('?')[0];
+        if (urlPath.startsWith('/api/') && !/^\/api\/(auth\/|admin\/|studio\/config$|telegram\/|payment\/(status|verify-bakong)$)/.test(urlPath)
+          && publicConfig().maintenance && getAuthenticatedUser(extractBearerToken(req))?.user.role !== 'admin')
+          return sendJson(res,503,{ok:false,error:'Maintenance in progress'});
         if (
           req.method === 'POST' &&
           (urlPath.startsWith('/api/auth/login') ||
@@ -433,6 +437,22 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
       });
 
       // ================= AUTH, PAYMENT & ADMIN API =================
+      middlewares.use('/api/studio/config', (req,res) => sendJson(res,200, publicConfig()));
+      middlewares.use('/api/admin/console', async (req,res) => {
+        try {
+          if (!['GET','POST'].includes(req.method || '')) return sendJson(res,405,{ok:false});
+          const data=adminConsole(extractBearerToken(req),req.method==='POST'?await readJsonBody(req):undefined);
+          return sendJson(res,data.ok?200:400,data);
+        } catch { return sendJson(res,400,{ok:false,error:'Invalid settings'}); }
+      });
+      middlewares.use('/api/user/avatar', async (req,res) => {
+        try {
+          if(req.method!=='POST') return sendJson(res,405,{ok:false});
+          const data=updateAvatar(extractBearerToken(req),(await readJsonBody(req)).avatar);
+          return sendJson(res,data.ok?200:400,data);
+        } catch { return sendJson(res,400,{ok:false}); }
+      });
+
       middlewares.use('/api/auth/register', async (req, res, next) => {
         if (req.method !== 'POST') return next();
         try {
@@ -531,7 +551,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
         try {
           const token = extractBearerToken(req);
           const body = await readJsonBody(req);
-          const result = createPaymentIntent(token, String(body.planId || 'standard'));
+          const result = createPaymentIntent(token, String(body.planId || 'standard'),String(body.promo||''));
           if (!result.ok) return sendJson(res, 401, result);
 
           const khqr = await generateDynamicBakongKhqr({
@@ -1310,7 +1330,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
 
               for (const pg of candidatePages) {
                 try {
-                  let postObj: {
+                  type ResolvedPost = {
                     message?: string;
                     attachments?: {
                       data?: {
@@ -1324,19 +1344,20 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                         };
                       }[];
                     };
-                  } | null = null;
+                  };
+                  let postObj: ResolvedPost | null = null;
 
                   if (matchedPageId && matchedPostToken && /^\d+$/.test(matchedPostToken)) {
                     const g = await fetch(
                       `https://graph.facebook.com/v21.0/${pg.id}_${matchedPostToken}?fields=message,attachments{subattachments{media,target},media,target}&access_token=${encodeURIComponent(pg.accessToken!)}`
                     );
-                    if (g.ok) postObj = (await g.json()) as typeof postObj;
+                    if (g.ok) postObj = (await g.json()) as ResolvedPost;
                   } else {
                     const g = await fetch(
                       `https://graph.facebook.com/v21.0/${pg.id}/posts?fields=id,permalink_url,message,attachments{subattachments{media,target},media,target}&limit=20&access_token=${encodeURIComponent(pg.accessToken!)}`
                     );
                     if (g.ok) {
-                      const list = (await g.json()) as { data?: ({ permalink_url?: string; id?: string } & NonNullable<typeof postObj>)[] };
+                      const list = (await g.json()) as { data?: ({ permalink_url?: string; id?: string } & ResolvedPost)[] };
                       const found = list.data?.find((item) =>
                         urlsToTry.some(
                           (u) =>
@@ -1709,6 +1730,9 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               ? Math.floor(body.scheduledUnix)
               : null;
 
+          if ('scheduledUnix' in body && (!scheduledTime || !Number.isFinite(scheduledTime) ||
+            scheduledTime < Date.now()/1000 + 600 || scheduledTime > Date.now()/1000 + 75*86400))
+            return sendJson(res,400,{ok:false,error:'Select a time 10 minutes to 75 days ahead.'});
           if (!pageId || !pageAccessToken) {
             return sendJson(res, 400, {
               ok: false,
@@ -1836,12 +1860,6 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
                 if (match) {
                   mimeType = match[1];
                   imgBuffer = Buffer.from(match[2], 'base64');
-                }
-              } else if (srcUrl && srcUrl.startsWith('/api/local-video?id=')) {
-                const vidId = decodeURIComponent(srcUrl.slice('/api/local-video?id='.length));
-                const filePath = localMergedVideos.get(vidId);
-                if (filePath && fs.existsSync(filePath)) {
-                  videoBuffer = fs.readFileSync(filePath);
                 }
               } else if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
                 const dl = await fetch(srcUrl, {

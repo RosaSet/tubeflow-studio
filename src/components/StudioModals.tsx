@@ -1,3 +1,5 @@
+import {draft,transfer} from '../lib/studio';
+import {tr} from '../lib/language';
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarClock, CheckCircle2, Copy, Facebook, Film, ImagePlus, Loader2, Radio, Search, Trash2, X } from 'lucide-react';
 import type { AuthUser, AutoReplyRule, FacebookConnection, ModalState, TabId } from '../types';
@@ -98,6 +100,48 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     }
   }, [modal]);
 
+  const [upload,setUpload]=useState<number|null>(null);
+  const [preview,showPreview]=useState(false);
+  const [videoSrc,setVideoSrc]=useState('');
+  const [saved,status]=useState('');
+  const [loaded,markLoaded]=useState('');
+  const edited=useRef(false);
+  const key=modal.kind==='composer' && user ? JSON.stringify([user.id,modal.platform,detectComposerKind(modal.toolName)]) : '';
+  useEffect(()=>{
+    if(!uploadedVideo){ setVideoSrc(''); return; }
+    const src=URL.createObjectURL(uploadedVideo);
+    setVideoSrc(src);
+    return ()=>URL.revokeObjectURL(src);
+  },[uploadedVideo]);
+
+  const details={caption,mediaUrl,ctaType,ctaUrl,headline,uploadedImage,uploadedVideo,publishMode,scheduleAt};
+  useEffect(()=>{
+    if(!key){markLoaded('');return}
+    let active=true;
+    edited.current=false;status('');showPreview(false);setPublishMode('now');
+    draft<typeof details>(key).then(d=>{
+      if(!active||!d)return;
+      setCaption(d.caption);setMediaUrl(d.mediaUrl);setCtaType(d.ctaType);setCtaUrl(d.ctaUrl);
+      setHeadline(d.headline);setUploadedImage(d.uploadedImage);setUploadedVideo(d.uploadedVideo);
+      setPublishMode(d.publishMode);setScheduleAt(d.scheduleAt);status(tr('ព្រាងបានស្តារឡើងវិញ','Draft restored'));
+    }).catch(()=>{if(active)status('Draft storage unavailable')}).finally(()=>{if(active)markLoaded(key)});
+    return ()=>{active=false};
+  },[key]);
+  const activeKey=useRef(key);
+  activeKey.current=key;
+  useEffect(()=>{
+    if(!key || loaded!==key || !edited.current)return;
+    const save=()=>{
+      if(!edited.current)return;
+      void draft(key,details).then(()=>status(tr('បានរក្សាទុកក្នុងឧបករណ៍នេះ','Saved on this device'))).catch(()=>status('Draft not saved'));
+    };
+    const timer=setTimeout(save,450);
+    const before=key;
+    window.addEventListener('pagehide',save);
+    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save);if(before!==activeKey.current) save()};
+  },[key,loaded,caption,mediaUrl,ctaType,ctaUrl,headline,uploadedImage,uploadedVideo,publishMode,scheduleAt]);
+
+  if(key && loaded!==key)return <div role="status" className="fixed inset-0 z-50 animate-pulse bg-slate-900/40"/>;
   if (modal.kind === 'none' || modal.kind === 'auto-reply') return null;
 
   const togglePage = (name: string) => {
@@ -119,6 +163,8 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
     title = `ផុស៖ ${modal.toolName}`;
     content = (
       <form
+        onChangeCapture={()=>{edited.current=true}}
+        onClickCapture={e=>{if((e.target as HTMLElement).closest('button[type="button"]:not([data-preview])'))edited.current=true}}
         onSubmit={async (e) => {
           e.preventDefault();
           setPublishErr('');
@@ -207,10 +253,8 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                     vForm.append('published', 'false');
                     vForm.append('scheduled_publish_time', String(scheduledUnix));
                   }
-                  const vr = await fetch(`https://graph-video.facebook.com/v21.0/${encodeURIComponent(page.id)}/videos`, {
-                    method: 'POST',
-                    body: vForm,
-                  });
+                  setUpload(0);
+                  const vr = await transfer(vForm,setUpload,`https://graph-video.facebook.com/v21.0/${encodeURIComponent(page.id)}/videos`);
                   const vd = (await vr.json()) as { id?: string; error?: { message: string } };
                   okResp = vr.ok && Boolean(vd.id);
                   data = okResp
@@ -269,11 +313,16 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
                 errs.push(`${page.name}: ${err instanceof Error ? err.message : 'Network error'}`);
               }
             }
+            setUpload(null);
             setPublishing(false);
+            if(okPages.length && !errs.length && key){
+              edited.current=false;
+              void draft(key,null).then(()=>status('')).catch(()=>status('Draft cleanup failed'));
+            }
             if (okPages.length > 0) {
               setPublishDoneLinks(okPages);
               const names = okPages.map((p) => p.pageName).join(', ');
-              onNotify(`Already Posted LIVE to Facebook: ${names}!`);
+              onNotify(`${scheduledUnix?"Scheduled":"Published"}: ${names}!`);
             }
             if (errs.length > 0) {
               setPublishErr(errs.join(' | '));
@@ -287,6 +336,24 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
         }}
         className="space-y-4"
       >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button className="tf-primary rounded-xl px-3 py-2 text-white" type="button" data-preview onClick={()=>showPreview(!preview)}>{tr('មើលមុន','Live Preview')}</button>
+          <span role="status">{saved}</span>
+          {saved && <button type="button" onClick={async()=>{if(confirm(tr('លុបព្រាង?','Delete draft?'))){edited.current=false;await draft(key,null);status('')}}}>{tr('លុបព្រាង','Delete draft')}</button>}
+        </div>
+        {preview && <article className="space-y-2 rounded-2xl border border-slate-400/30 p-3 text-sm">
+          <b>{selectedPages.join(' · ')||modal.platform}</b>
+          <p className="whitespace-pre-wrap">{caption}</p>
+          {isVideoKind && (videoSrc||mediaUrl) ? <video src={videoSrc||mediaUrl} controls className="max-h-60 w-full rounded-lg" preload="metadata"/> :
+            (uploadedImage || (kind==='photos' && mediaUrl)) ? <img className="max-h-60 w-full object-contain" alt="" src={uploadedImage?.dataUrl || mediaUrl}/> : <p>{mediaUrl}</p>}
+          <strong>{headline}</strong>{isCtaKind && <span> · {ctaType.replaceAll('_',' ')}</span>}
+        </article>}
+        {isVideoKind && <button type="button" disabled={publishing} className="w-full rounded-xl border-2 border-dashed border-blue-400/50 p-4 text-sm" onClick={()=>videoInputRef.current?.click()}
+          onDragOver={e=>e.preventDefault()} onDrop={e=>{
+            e.preventDefault();const file=e.dataTransfer.files[0];
+            if(publishing || !file?.type.startsWith('video/'))return;
+            edited.current=true;setUploadedVideo(file);setMediaUrl('');
+          }}>{tr('ទម្លាក់វីដេអូនៅទីនេះ ឬចុចជ្រើសរើស','Drop video here or choose a file')}</button>}
         {(isLiveKind || kind === 'photo-cta' || kind === 'instant-exp') && (
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -567,6 +634,8 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
           </div>
         )}
 
+        {publishMode==="schedule" && !isLiveKind && !isStoryKind && <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>}
+        {publishing && upload!==null && <div role="status">Upload {upload}%<progress className="w-full" value={upload} max={100}/></div>}
         {publishing && (
           <div className="flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -575,7 +644,7 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
         )}
 
         {publishDoneLinks.length > 0 && !publishing && (
-          <div className="space-y-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs">
+          <div className="tf-success space-y-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs">
             <div className="flex items-center gap-2 font-bold text-emerald-600 dark:text-emerald-300">
               <CheckCircle2 className="h-4 w-4" />
               <span>{publishMode === 'schedule' ? 'បានកំណត់ម៉ោងផុសជោគជ័យ!' : 'បានផុសចូលផេក Facebook រួចរាល់!'}</span>

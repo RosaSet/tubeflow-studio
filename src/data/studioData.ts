@@ -1,3 +1,4 @@
+import {tr} from '../lib/language';
 import type {
   AutoReplyRule,
   ChartDataset,
@@ -8,16 +9,16 @@ import type {
 } from '../types';
 
 export const PAGE_TOOLS: PageToolItem[] = [
-  { id: 'video-carousel', name: 'វីដេអូ Carousel (Post PE)', subtitle: 'Card 1 វីដេអូ + Card 2 រូបភាព + ប៊ូតុង Follow', accent: 'violet', iconKey: 'carousel' },
-  { id: 'videos', name: 'ផុសវីដេអូ (Videos)', subtitle: 'បង្ហោះវីដេអូ HD ចូលផេកផ្ទាល់', accent: 'indigo', iconKey: 'videos' },
-  { id: 'reels', name: 'ផុស Reels', subtitle: 'វីដេអូខ្លីបញ្ឈរ 9:16', accent: 'fuchsia', iconKey: 'reels' },
-  { id: 'photos', name: 'ផុសរូបភាព (Photos)', subtitle: 'រូបភាពទោល ឬអាល់ប៊ុម', accent: 'cyan', iconKey: 'photos' },
-  { id: 'text-link', name: 'អត្ថបទ & លីង', subtitle: 'ផុសសារ និងភ្ជាប់លីងវេបសាយ', accent: 'blue', iconKey: 'text' },
-  { id: 'video-cta', name: 'វីដេអូមានប៊ូតុង CTA', subtitle: 'វីដេអូភ្ជាប់ប៊ូតុងចុចសកម្មភាព', accent: 'blue', iconKey: 'videoCta' },
-  { id: 'photo-cta', name: 'រូបភាពមានប៊ូតុង CTA', subtitle: 'កាតរូបភាពផ្សព្វផ្សាយចុចបាន', accent: 'sky', iconKey: 'photoCta' },
-  { id: 'stories', name: 'ផុស Stories', subtitle: 'រូបភាព និងវីដេអូ 24 ម៉ោង', accent: 'emerald', iconKey: 'stories' },
-  { id: 'live-stream', name: 'ផ្សាយផ្ទាល់ (Live)', subtitle: 'ផ្សាយផ្ទាល់វីដេអូតាម RTMP', accent: 'rose', iconKey: 'live' },
-  { id: 'instant-exp', name: 'Instant Experience', subtitle: 'ផ្ទាំងបង្ហាញពេញអេក្រង់ទូរស័ព្ទ', accent: 'amber', iconKey: 'instant' },
+  { id: 'video-carousel', name: tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), subtitle: tr("Card 1 វីដេអូ + Card 2 រូបភាព + ប៊ូតុង Follow", "Video, image and Follow button"), accent: 'violet', iconKey: 'carousel' },
+  { id: 'videos', name: tr("ផុសវីដេអូ (Videos)", "Videos"), subtitle: tr("បង្ហោះវីដេអូ HD ចូលផេកផ្ទាល់", "Upload HD videos"), accent: 'indigo', iconKey: 'videos' },
+  { id: 'reels', name: tr("ផុស Reels", "Reels"), subtitle: tr("វីដេអូខ្លីបញ្ឈរ 9:16", "9:16 vertical shorts"), accent: 'fuchsia', iconKey: 'reels' },
+  { id: 'photos', name: tr("ផុសរូបភាព (Photos)", "Photos"), subtitle: tr("រូបភាពទោល ឬអាល់ប៊ុម", "Single photo or album"), accent: 'cyan', iconKey: 'photos' },
+  { id: 'text-link', name: tr("អត្ថបទ & លីង", "Text & links"), subtitle: tr("ផុសសារ និងភ្ជាប់លីងវេបសាយ", "Share a message and link"), accent: 'blue', iconKey: 'text' },
+  { id: 'video-cta', name: tr("វីដេអូមានប៊ូតុង CTA", "Video CTA"), subtitle: tr("វីដេអូភ្ជាប់ប៊ូតុងចុចសកម្មភាព", "Video with an action button"), accent: 'blue', iconKey: 'videoCta' },
+  { id: 'photo-cta', name: tr("រូបភាពមានប៊ូតុង CTA", "Photo CTA"), subtitle: tr("កាតរូបភាពផ្សព្វផ្សាយចុចបាន", "Clickable image card"), accent: 'sky', iconKey: 'photoCta' },
+  { id: 'stories', name: tr("ផុស Stories", "Stories"), subtitle: tr("រូបភាព និងវីដេអូ 24 ម៉ោង", "24-hour photos and videos"), accent: 'emerald', iconKey: 'stories' },
+  { id: 'live-stream', name: tr("ផ្សាយផ្ទាល់ (Live)", "Live"), subtitle: tr("ផ្សាយផ្ទាល់វីដេអូតាម RTMP", "Stream via RTMP"), accent: 'rose', iconKey: 'live' },
+  { id: 'instant-exp', name: 'Instant Experience', subtitle: tr("ផ្ទាំងបង្ហាញពេញអេក្រង់ទូរស័ព្ទ", "Full-screen mobile experience"), accent: 'amber', iconKey: 'instant' },
 ];
 
 export const SOCIAL_PLATFORMS: SocialPlatformItem[] = [
@@ -44,7 +45,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformItem[] = [
     name: 'Instagram',
     subtitle: 'Reels និង រូបភាព',
     actions: [
-      { label: 'Reels', toolName: 'Instagram Reels', icon: 'reel' },
+      { label: tr("ផុស Reels", "Reels"), toolName: 'Instagram Reels', icon: 'reel' },
       { label: 'រូបភាព & Carousel', toolName: 'Instagram Photos & Carousel', icon: 'photo' },
     ],
   },
@@ -63,8 +64,8 @@ export const INITIAL_SCHEDULED_POSTS: ScheduledPost[] = [
   {
     id: 1,
     title: 'Weekend Tech Promo — 9:16 Vertical Reel',
-    platform: 'Facebook Pages',
-    tool: 'Reels',
+    platform: tr("ផេក Facebook", "Facebook Pages"),
+    tool: tr("ផុស Reels", "Reels"),
     target: 'Khmer Tech Daily, Pulse Gadgets',
     time: '2026-12-10 18:30',
   },

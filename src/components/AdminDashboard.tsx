@@ -1,3 +1,6 @@
+import {tr} from '../lib/language';
+import { PLAN_TIERS } from '../data/plansData';
+import {Controls} from './Console';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
@@ -252,7 +255,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
             <span>ផ្ទាំងគ្រប់គ្រង Admin ({user.email})</span>
           </span>
           <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight">
-            តាមដានអ្នកប្រើប្រាស់ និងការទូទាត់
+            {tr("តាមដានអ្នកប្រើប្រាស់ និងការទូទាត់", "Users and payments")}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -263,7 +266,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-600 shadow-sm hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>ទាញ CSV (Excel)</span>
+            <span>{tr("ទាញ CSV (Excel)", "Export CSV")}</span>
           </button>
           <button
             type="button"
@@ -272,23 +275,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white px-4 py-2 text-xs font-bold shadow-sm hover:border-blue-500 dark:border-white/15 dark:bg-[#0d1221]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>ផ្ទុកទិន្នន័យថ្មី</span>
+            <span>{tr("ផ្ទុកទិន្នន័យថ្មី", "Refresh")}</span>
           </button>
         </div>
       </div>
 
+      {loading && <div role="status" className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[1,2,3,4].map(n=><div key={n} className="h-24 animate-pulse rounded-2xl bg-slate-400/20"/>)}</div>}
+      <Controls token={user.token || ''}/>
       {/* KPI Cards */}
       <div className="tf-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'អ្នកប្រើសរុប', value: users.length, icon: Users, tone: 'text-blue-500 bg-blue-500/15' },
-          { label: 'បានទូទាត់ (បើកសិទ្ធិ)', value: paidCount, icon: Unlock, tone: 'text-emerald-500 bg-emerald-500/15' },
-          { label: 'មិនទាន់ទូទាត់ (ចាក់សោ)', value: lockedCount, icon: Lock, tone: 'text-rose-500 bg-rose-500/15' },
-          { label: 'ផុសសរុបទាំងអស់', value: totalPosts, icon: Activity, tone: 'text-violet-500 bg-violet-500/15' },
+          { label: tr("អ្នកប្រើសរុប", "Users"), value: users.length, icon: Users, tone: 'text-blue-500 bg-blue-500/15' },
+          { label: tr("បានទូទាត់ (បើកសិទ្ធិ)", "Paid users"), value: paidCount, icon: Unlock, tone: 'text-emerald-500 bg-emerald-500/15' },
+          { label: tr("មិនទាន់ទូទាត់ (ចាក់សោ)", "Unpaid users"), value: lockedCount, icon: Lock, tone: 'text-rose-500 bg-rose-500/15' },
+          { label: tr("ផុសសរុបទាំងអស់", "Total posts"), value: totalPosts, icon: Activity, tone: 'text-violet-500 bg-violet-500/15' },
           { label: 'ផុសថ្ងៃនេះ (គ្រប់ User)', value: postsTodayTotal, icon: Activity, tone: 'text-amber-500 bg-amber-500/15' },
           { label: 'User ថ្មីខែនេះ', value: newThisMonth, icon: Users, tone: 'text-sky-500 bg-sky-500/15' },
           { label: 'User ប្រើប្រាស់ខែនេះ', value: activeThisMonth, icon: Users, tone: 'text-teal-500 bg-teal-500/15' },
-          { label: 'ចំណូលខែនេះ', value: `$${revenueSummary.revenueThisMonthUsd.toFixed(2)}`, icon: DollarSign, tone: 'text-emerald-500 bg-emerald-500/15' },
-          { label: 'ចំណូលសរុប', value: `$${revenueSummary.totalRevenueUsd.toFixed(2)}`, icon: DollarSign, tone: 'text-pink-500 bg-pink-500/15' },
+          { label: tr("ចំណូលខែនេះ", "Revenue this month"), value: `$${revenueSummary.revenueThisMonthUsd.toFixed(2)}`, icon: DollarSign, tone: 'text-emerald-500 bg-emerald-500/15' },
+          { label: tr("ចំណូលសរុប", "Total revenue"), value: `$${revenueSummary.totalRevenueUsd.toFixed(2)}`, icon: DollarSign, tone: 'text-pink-500 bg-pink-500/15' },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -448,7 +453,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ស្វែងរកតាមអ៊ីមែល ឬឈ្មោះ..."
+              placeholder={tr("ស្វែងរកតាមអ៊ីមែល ឬឈ្មោះ...", "Find by email or name")}
               className="w-full rounded-xl border border-slate-900/10 bg-slate-100 py-2 pr-3 pl-9 text-xs outline-none focus:border-blue-500 dark:border-white/10 dark:bg-[#070913]"
             />
           </div>
@@ -492,29 +497,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
                   <button
                     type="button"
                     disabled={busyId === u.id}
-                    onClick={() => handleSetAccess(u, true, 30, 'Standard ($3/ខែ)')}
+                    onClick={() => handleSetAccess(u, true, 30, 'Standard ('+PLAN_TIERS[0].priceLabel+')')}
                     className="inline-flex items-center gap-1 rounded-xl bg-slate-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-500"
                   >
                     <Unlock className="h-3 w-3" />
-                    <span>Standard $3</span>
+                    <span>Standard ${PLAN_TIERS[0].priceMonthly}</span>
                   </button>
                   <button
                     type="button"
                     disabled={busyId === u.id}
-                    onClick={() => handleSetAccess(u, true, 30, 'Advance ($4/ខែ)')}
+                    onClick={() => handleSetAccess(u, true, 30, 'Advance ('+PLAN_TIERS[1].priceLabel+')')}
                     className="inline-flex items-center gap-1 rounded-xl bg-[#58b917] px-2.5 py-1.5 text-[11px] font-bold text-white hover:brightness-110"
                   >
                     <Unlock className="h-3 w-3" />
-                    <span>Advance $4</span>
+                    <span>Advance ${PLAN_TIERS[1].priceMonthly}</span>
                   </button>
                   <button
                     type="button"
                     disabled={busyId === u.id}
-                    onClick={() => handleSetAccess(u, true, 30, 'Professional ($5/ខែ)')}
+                    onClick={() => handleSetAccess(u, true, 30, 'Professional ('+PLAN_TIERS[2].priceLabel+')')}
                     className="inline-flex items-center gap-1 rounded-xl bg-[#00a6d6] px-2.5 py-1.5 text-[11px] font-bold text-white hover:brightness-110"
                   >
                     <Unlock className="h-3 w-3" />
-                    <span>Pro $5</span>
+                    <span>Pro ${PLAN_TIERS[2].priceMonthly}</span>
                   </button>
                   {u.paid && (
                     <button
@@ -548,7 +553,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
       {/* Recent Activity Log */}
       <section className="rounded-2xl border border-slate-900/[0.08] bg-white/90 p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#0d1221]/90">
         <h2 className="font-display mb-3 text-base font-extrabold">
-          ប្រវត្តិសកម្មភាពថ្មីៗ ({activities.length})
+          {tr("ប្រវត្តិសកម្មភាពថ្មីៗ (", "Recent activity (")}{activities.length})
         </h2>
         <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
           {activities.map((a) => (

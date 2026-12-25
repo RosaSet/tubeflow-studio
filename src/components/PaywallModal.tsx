@@ -1,3 +1,4 @@
+import {tr} from '../lib/language';
 import React, { useState } from 'react';
 import {
   Check,
@@ -85,7 +86,7 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
 
   const tierStyle = {
     standard: {
-      badge: 'ចាប់ផ្ដើម',
+      badge: tr("ចាប់ផ្ដើម", "Starter"),
       badgeCls: 'bg-slate-500/15 text-slate-600 dark:bg-white/10 dark:text-slate-300',
       glow: 'from-blue-500/15 via-transparent to-transparent',
       cardCls:
@@ -95,7 +96,7 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
         'border border-slate-900/15 bg-slate-900 text-white hover:bg-blue-600 dark:border-white/15 dark:bg-white/10 dark:hover:bg-blue-600',
     },
     advance: {
-      badge: 'ពេញនិយមបំផុត',
+      badge: tr("ពេញនិយមបំផុត", "Most popular"),
       badgeCls: 'bg-gradient-to-r from-[#2563eb] to-[#f43f5e] text-white shadow-md shadow-rose-500/25',
       glow: 'from-[#2563eb]/25 via-[#4f46e5]/12 to-[#f43f5e]/15',
       cardCls:
@@ -105,7 +106,7 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
         'bg-gradient-to-r from-[#2563eb] via-[#4f46e5] to-[#f43f5e] text-white shadow-lg shadow-blue-600/30 hover:brightness-110',
     },
     professional: {
-      badge: 'កម្រិតអាជីព',
+      badge: tr("កម្រិតអាជីព", "Professional tier"),
       badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:bg-cyan-400/15 dark:text-cyan-300',
       glow: 'from-cyan-500/20 via-blue-500/10 to-transparent',
       cardCls:
@@ -171,7 +172,7 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
                 <span className={`font-display text-4xl font-extrabold tracking-tight ${st.priceCls}`}>
                   ${plan.priceMonthly}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">/ ខែ (30 ថ្ងៃ)</span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{tr("/ ខែ (30 ថ្ងៃ)", "/ month (30 days)")}</span>
               </div>
               {plan.includesPrevLabel ? (
                 <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.08] px-3 py-1.5 text-[11px] font-bold text-blue-600 dark:text-blue-300">
@@ -180,7 +181,7 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
                 </div>
               ) : (
                 <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-                  គ្រប់មុខងារមូលដ្ឋានសម្រាប់ផុស Post PE និងគ្រប់គ្រងផេកប្រចាំថ្ងៃ
+                  {tr("គ្រប់មុខងារមូលដ្ឋានសម្រាប់ផុស Post PE និងគ្រប់គ្រងផេកប្រចាំថ្ងៃ", "Core posting and Page management tools")}
                 </p>
               )}
             </div>
@@ -238,10 +239,10 @@ export const PlanTierCards: React.FC<PlanTierCardsProps> = ({
               {isCurrent ? (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>កំពុងប្រើកញ្ចប់នេះ</span>
+                  <span>{tr("កំពុងប្រើកញ្ចប់នេះ", "Current plan")}</span>
                 </>
               ) : (
-                <span>ជ្រើសរើសកញ្ចប់ {plan.name} →</span>
+                <span>{tr("ជ្រើសរើសកញ្ចប់", "Choose")} {plan.name} →</span>
               )}
             </button>
           </div>
@@ -275,7 +276,13 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   onNotify,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTierDef | null>(initialPlan || null);
-  const [qrImgFailed, setQrImgFailed] = useState(false);
+  const [promo, inputPromo] = useState('');
+  const [codeApplied, apply] = useState('');
+  const [amount, quote] = useState<number>();
+  const [quoteError, failure] = useState('');
+  const total = (amount ?? selectedPlan?.priceMonthly ?? 0).toFixed(2);
+  const callbacks = React.useRef({onUserUpdated, onNotify});
+  callbacks.current = {onUserUpdated, onNotify};
   const [refCode, setRefCode] = useState('');
   const [dynamicQrDataUrl, setDynamicQrDataUrl] = useState('');
   const [khqrMerchantName, setKhqrMerchantName] = useState('SET ROSA');
@@ -287,6 +294,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   React.useEffect(() => {
     if (open) {
+      apply(''); inputPromo(''); quote(undefined);
       setSelectedPlan(initialPlan || null);
       setAutoUnlocked(false);
       setRefCode('');
@@ -310,22 +318,25 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     let cancelled = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
+    setDynamicQrDataUrl(''); setRefCode(''); failure(''); quote(undefined);
     fetch('/api/payment/create-intent', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${user.token}`,
       },
-      body: JSON.stringify({ planId: selectedPlan.id }),
+      body: JSON.stringify({ planId: selectedPlan.id, promo:codeApplied }),
     })
       .then((r) => r.json())
       .then(
         (data: {
           ok?: boolean;
-          intent?: { refCode: string };
+          error?:string; intent?: { refCode: string; expectedAmount:number };
           khqr?: { qrDataUrl: string; accountId: string; merchantName?: string };
         }) => {
-          if (cancelled || !data.ok || !data.intent?.refCode) return;
+          if(cancelled) return;
+          if(!data.ok || !data.intent?.refCode || !data.khqr?.qrDataUrl){failure(data.error || 'QR unavailable');return;}
+          quote(data.intent.expectedAmount);
           const code = data.intent.refCode;
           setRefCode(code);
           if (data.khqr?.qrDataUrl) {
@@ -344,20 +355,20 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               if (!cancelled && st?.ok && st.status === 'approved' && st.user) {
                 if (pollTimer) clearInterval(pollTimer);
                 setAutoUnlocked(true);
-                onUserUpdated(st.user);
+                callbacks.current.onUserUpdated(st.user);
                 onNotify(`🎉 ទូទាត់ជោគជ័យ! បានដោះសោគ្រប់មុខងារកញ្ចប់ ${selectedPlan.name} រួចរាល់!`);
               }
             })
             .catch(() => {});
         }, 4000);
       })
-      .catch(() => {});
+      .catch(() => { if(!cancelled) failure('QR unavailable'); });
 
     return () => {
       cancelled = true;
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [open, selectedPlan, user?.token, autoUnlocked, onUserUpdated, onNotify, qrRefreshNonce]);
+  }, [open, selectedPlan, user?.token, autoUnlocked, codeApplied, qrRefreshNonce]);
 
   if (!open) return null;
 
@@ -393,19 +404,15 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <div>
               <h2 className="font-display text-base font-extrabold text-white sm:text-lg">
                 {selectedPlan
-                  ? `ទូទាត់តាម Bakong KHQR — ${selectedPlan.name} (${selectedPlan.priceLabel})`
-                  : 'ជ្រើសរើសកញ្ចប់សេវាកម្ម ដើម្បីបើកមុខងារ'}
+                  ? `ទូទាត់តាម Bakong KHQR — ${selectedPlan.name} ($${total})`
+                  : tr("ជ្រើសរើសកញ្ចប់សេវាកម្ម ដើម្បីបើកមុខងារ", "Choose a plan")}
               </h2>
               <p className="text-xs text-slate-400">
                 {selectedPlan
-                  ? 'ស្កេន Bakong KHQR បាញ់លុយ — ប្រព័ន្ធនឹងដោះសោជូនដោយស្វ័យប្រវត្តិភ្លាមៗ ⚡'
+                  ? tr("ស្កេន Bakong KHQR បាញ់លុយ — ប្រព័ន្ធនឹងដោះសោជូនដោយស្វ័យប្រវត្តិភ្លាមៗ ⚡", "Scan with Bakong to activate your plan")
                   : lockedFeatureName
                   ? `មុខងារ "${lockedFeatureName}" តម្រូវឱ្យមានកញ្ចប់ ${
-                      requiredTier === 'professional'
-                        ? 'Professional ($5/ខែ)'
-                        : requiredTier === 'advance'
-                        ? 'Advance ($4/ខែ)'
-                        : 'Standard ($3/ខែ)'
+                      PLAN_TIERS.find(p=>p.id===requiredTier)?.priceLabel || PLAN_TIERS[0].priceLabel
                     } ឡើងទៅ`
                   : 'មុខងារត្រូវបានបើកដោយស្វ័យប្រវត្តិតាមកញ្ចប់តម្លៃដែលអ្នកបានជ្រើស'}
               </p>
@@ -439,23 +446,23 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               onSelectPlan={handleSelectPlan}
             />
           ) : autoUnlocked ? (
-            <div className="space-y-4 py-8 text-center">
+            <div className="tf-success space-y-4 py-8 text-center">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400 shadow-lg shadow-emerald-500/20">
                 <CheckCircle2 className="h-9 w-9" />
               </div>
               <h3 className="font-display text-2xl font-extrabold text-white">
-                🎉 ទូទាត់ជោគជ័យ &amp; ដោះសោរួចរាល់!
+                {tr("🎉 ទូទាត់ជោគជ័យ & ដោះសោរួចរាល់!", "Payment confirmed")}
               </h3>
               <p className="mx-auto max-w-md text-xs text-slate-300">
                 ប្រព័ន្ធបានផ្ទៀងផ្ទាត់ការទូទាត់កញ្ចប់ <strong className="text-white">{selectedPlan.name}</strong> (
-                ${selectedPlan.priceMonthly}.00) ដោយស្វ័យប្រវត្តិ និងបានដោះសោមុខងារទាំងអស់ជូនអ្នកភ្លាមៗ!
+                ${total}) ដោយស្វ័យប្រវត្តិ និងបានដោះសោមុខងារទាំងអស់ជូនអ្នកភ្លាមៗ!
               </p>
               <button
                 type="button"
                 onClick={onClose}
                 className="rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-8 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/30"
               >
-                ចាប់ផ្ដើមផុសឥឡូវ →
+                {tr("ចាប់ផ្ដើមផុសឥឡូវ →", "Start posting →")}
               </button>
             </div>
           ) : (
@@ -467,7 +474,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   onClick={() => setSelectedPlan(null)}
                   className="text-xs font-bold text-sky-400 hover:underline"
                 >
-                  ← ប្ដូរកញ្ចប់ផ្សេង
+                  {tr("← ប្ដូរកញ្ចប់ផ្សេង", "← Change plan")}
                 </button>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {refCode && (
@@ -489,11 +496,20 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     </button>
                   )}
                   <span className="rounded-full bg-gradient-to-r from-[#2563eb] to-[#f43f5e] px-3 py-0.5 font-extrabold text-white">
-                    {selectedPlan.name} • ${selectedPlan.priceMonthly}.00 / 30 ថ្ងៃ
+                    {selectedPlan.name} • ${total} / 30 ថ្ងៃ
                   </span>
                 </div>
               </div>
 
+              <form className="mx-auto mb-3 flex max-w-[352px] gap-2" onSubmit={e=>{
+                e.preventDefault();
+                if(verifyingBakong)return;
+                apply(promo.trim().toUpperCase());setQrRefreshNonce(n=>n+1);
+              }}>
+                <input aria-label={tr("កូដបញ្ចុះតម្លៃ", "Promo code")} placeholder={tr("កូដបញ្ចុះតម្លៃ", "Promo code")} maxLength={24} value={promo} onChange={e=>inputPromo(e.target.value.toUpperCase())} className="min-w-0 flex-1 border border-white/20 bg-white/10 px-3 text-sm text-white"/>
+                <button disabled={verifyingBakong} className="tf-primary rounded-xl px-3 py-2 text-xs font-bold">{tr("អនុវត្ត", "Apply")}</button>
+                {codeApplied && <button type="button" disabled={verifyingBakong} onClick={()=>{inputPromo('');apply('')}}>{tr("កំណត់ឡើងវិញ", "Reset")}</button>}
+              </form>
               {/* Centered Bakong KHQR Checkout Card (Auto-Unlock Mode) */}
               <div className="mx-auto max-w-md">
                   <div className="mx-auto w-full max-w-[352px] overflow-hidden rounded-[28px] bg-white text-slate-950 shadow-2xl shadow-black/30 [--ink:#ad1530]">
@@ -503,10 +519,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       <span aria-hidden="true" className="absolute right-0 bottom-0 size-0 border-b-[16px] border-l-[16px] border-b-white border-l-transparent" />
                     </div>
                     <div className="mx-5 border-b border-dashed border-slate-300 py-3 text-center">
-                      <div className="text-xs font-medium text-slate-500">ឈ្មោះគណនីទទួលប្រាក់</div>
+                      <div className="text-xs font-medium text-slate-500">{tr("ឈ្មោះគណនីទទួលប្រាក់", "Payee")}</div>
                       <div className="mt-1 text-sm font-bold tracking-wide">{khqrMerchantName}</div>
                       <div className="mt-1 flex items-baseline justify-center gap-2 text-[var(--ink)]">
-                        <span className="text-3xl font-black tabular-nums">{selectedPlan.priceMonthly.toFixed(2)}</span>
+                        <span className="text-3xl font-black tabular-nums">{total}</span>
                         <span className="text-sm font-bold">USD</span>
                       </div>
                     </div>
@@ -516,7 +532,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                         <div className="relative w-full max-w-[288px] rounded-2xl bg-white ring-1 ring-slate-100">
                           <img
                             src={dynamicQrDataUrl}
-                            alt={`Bakong KHQR $${selectedPlan.priceMonthly}`}
+                            alt={`Bakong KHQR $${total}`}
                             className={`block aspect-square w-full object-contain ${
                               qrSecondsLeft <= 0 ? 'opacity-25 blur-[2px]' : ''
                             }`}
@@ -524,7 +540,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                           {qrSecondsLeft <= 0 && (
                             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/80 p-3 text-center">
                               <span className="text-xs font-extrabold text-rose-600">
-                                QR Code ផុតកំណត់ហើយ!
+                                {tr("QR Code ផុតកំណត់ហើយ!", "QR code expired")}
                               </span>
                               <button
                                 type="button"
@@ -536,23 +552,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ink)] px-3.5 py-2 text-[11px] font-extrabold text-white shadow hover:brightness-110"
                               >
                                 <RefreshCw className="h-3.5 w-3.5" />
-                                <span>បង្កើត QR ថ្មី</span>
+                                <span>{tr("បង្កើត QR ថ្មី", "Refresh QR")}</span>
                               </button>
                             </div>
                           )}
                         </div>
-                      ) : !qrImgFailed && selectedPlan.khqrImage ? (
-                        <img
-                          src={selectedPlan.khqrImage}
-                          alt={`KHQR Bakong SET ROSA $${selectedPlan.priceMonthly}`}
-                          onError={() => setQrImgFailed(true)}
-                          className="h-44 w-44 rounded-xl object-contain"
-                        />
-                      ) : (
+                      ) : quoteError ? (<span role="alert" className="text-sm text-rose-700">{quoteError}</span>) : (
                         <div className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/70 p-4 text-center">
                           <Loader2 className="h-8 w-8 animate-spin text-[var(--ink)]" />
                           <span className="text-xs font-extrabold text-slate-800">
-                            កំពុងបង្កើត Bakong KHQR...
+                            {tr("កំពុងបង្កើត Bakong KHQR...", "Generating Bakong KHQR…")}
                           </span>
                         </div>
                       )}
@@ -615,7 +624,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                           ) : (
                             <CheckCircle2 className="h-3.5 w-3.5" />
                           )}
-                          <span>ខ្ញុំបានស្កេនទូទាត់រួច (ពិនិត្យភ្លាម)</span>
+                          <span>{tr("ខ្ញុំបានស្កេនទូទាត់រួច (ពិនិត្យភ្លាម)", "Check my payment")}</span>
                         </button>
                       )}
                       <div className="mt-2.5 flex flex-wrap justify-center gap-1 text-[9.5px] font-bold text-slate-500">
@@ -632,7 +641,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-4 py-3 text-center text-xs font-semibold text-emerald-300">
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-400" />
                 <span>
-                  កំពុងរង់ចាំការទូទាត់តាម Bakong KHQR... ពេលបាញ់លុយរួច ប្រព័ន្ធនឹងដោះសោអូតូភ្លាម ⚡
+                  {tr("កំពុងរង់ចាំការទូទាត់តាម Bakong KHQR... ពេលបាញ់លុយរួច ប្រព័ន្ធនឹងដោះសោអូតូភ្លាម ⚡", "Waiting for payment confirmation")}
                 </span>
               </div>
             </div>

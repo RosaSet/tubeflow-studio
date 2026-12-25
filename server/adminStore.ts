@@ -45,6 +45,7 @@ async function initPostgres() {
         payments: parsed.payments || [],
         intents: parsed.intents || [],
         activities: parsed.activities || [],
+        consoleConfig: parsed.consoleConfig,
         autoReplyRules: parsed.autoReplyRules || [],
         postHistory: parsed.postHistory || [],
         savedCardImages: parsed.savedCardImages || [],
@@ -65,6 +66,7 @@ async function initPostgres() {
 export type PlanTierKey = 'free' | 'standard' | 'advance' | 'professional';
 
 export interface StoredUser {
+  avatar?: string;
   id: string;
   name: string;
   email: string;
@@ -94,6 +96,7 @@ export interface StoredUser {
 }
 
 export interface StoredPaymentRequest {
+  approvedAt?: string;
   id: string;
   userId: string;
   userEmail: string;
@@ -156,6 +159,7 @@ export interface StoredCardImage {
 }
 
 interface TubeFlowDb {
+  consoleConfig?: ConsoleConfig;
   users: StoredUser[];
   payments: StoredPaymentRequest[];
   intents: StoredPaymentIntent[];
@@ -235,6 +239,7 @@ function ensureDb(): TubeFlowDb {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       const parsed = JSON.parse(raw) as Partial<TubeFlowDb>;
       db = {
+        ...parsed,
         users: Array.isArray(parsed.users) ? parsed.users : [],
         payments: Array.isArray(parsed.payments) ? parsed.payments : [],
         intents: Array.isArray(parsed.intents) ? parsed.intents : [],
@@ -319,6 +324,8 @@ function normalizeUserAccess(u: StoredUser): boolean {
 
 function inferTierFromPlanName(planName?: string): PlanTierKey {
   const lower = (planName || '').toLowerCase();
+  if(lower.startsWith('standard'))return 'standard';
+  if(lower.startsWith('advance'))return 'advance';
   if (lower.includes('professional') || lower.includes('$5')) return 'professional';
   if (lower.includes('advance') || lower.includes('$4')) return 'advance';
   if (lower.includes('standard') || lower.includes('$3')) return 'standard';
@@ -370,6 +377,7 @@ export function toPublicUser(u: StoredUser, token?: string) {
     name: u.name,
     email: u.email,
     initials: deriveInitials(u.name),
+    avatar: u.avatar,
     plan: u.plan,
     planTier: u.role === 'admin' ? 'professional' : u.paid ? u.planTier || inferTierFromPlanName(u.plan) : 'free',
     role: u.role,
@@ -782,7 +790,7 @@ let autoReplyBusy = false;
 export function startAutoReplyWorker() {
   if (autoReplyTimer) return;
   autoReplyTimer = setInterval(async () => {
-    if (autoReplyBusy) return;
+    if (autoReplyBusy || publicConfig().maintenance) return;
     autoReplyBusy = true;
     try {
       const db = ensureDb();
@@ -1062,7 +1070,7 @@ export function adminUpdateUserSubscription(
     const tier = inferTierFromPlanName(opts.plan);
     target.paid = true;
     target.planTier = tier;
-    target.plan = opts.plan || `Standard ($3/ខែ)`;
+    target.plan = opts.plan || `Standard ($${config(db).prices.standard}/ខែ)`;
     target.paidUntil = until;
     target.paymentStatus = 'approved';
     pushActivity(db, adminUser.email, adminUser.name, 'Admin បើកសិទ្ធិប្រើប្រាស់', `${target.email} → ${target.plan}`);
@@ -1092,6 +1100,7 @@ export function adminReviewPaymentRequest(
   if (!payment) return { ok: false as const, error: 'រកមិនឃើញសំណើទូទាត់នេះទេ។' };
 
   payment.status = decision;
+  if (decision === 'approved') payment.approvedAt ??= new Date().toISOString();
   const target = db.users.find((u) => u.id === payment.userId || u.email === payment.userEmail);
   if (target && target.role !== 'admin') {
     if (decision === 'approved') {
@@ -1145,9 +1154,60 @@ const PLAN_PRICES: Record<'standard' | 'advance' | 'professional', { name: strin
   professional: { name: 'Professional', price: 5 },
 };
 
+type ConsoleConfig = {
+  prices: Record<StoredPaymentIntent['planId'], number>;
+  promos: {code: string; percent: number}[];
+  message: string;
+  maintenance: boolean;
+};
+
+function config(db: TubeFlowDb): ConsoleConfig {
+  return db.consoleConfig ?? { prices: {standard:3,advance:4,professional:5}, promos:[], message:'', maintenance:false };
+}
+
+export function publicConfig() {
+  const {prices,message,maintenance} = config(ensureDb());
+  return {prices,message,maintenance};
+}
+
+export function updateAvatar(token: string, value: unknown) {
+  const auth = getAuthenticatedUser(token);
+  if (!auth || typeof value !== 'string' || value.length > 120000 ||
+      (value !== '' && !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(value))) return {ok:false};
+  auth.user.avatar = value;
+  saveDb(auth.db);
+  return {ok:true, user:toPublicUser(auth.user,token)};
+}
+
+export function adminConsole(token: string, body?: Record<string,unknown>) {
+  const auth = getAuthenticatedUser(token);
+  if (auth?.user.role !== 'admin') return {ok:false,error:'Admin access required'};
+  const db=auth.db;
+  if (body) {
+    const {prices,promos,message,maintenance}=body as Partial<ConsoleConfig>;
+    const validPrice=(v:number)=> Number.isFinite(v) && v>=1 && v<=9999 && Number(v.toFixed(2))===v;
+    if (!prices || ![prices.standard,prices.advance,prices.professional].every(validPrice) ||
+        !Array.isArray(promos) || promos.length>50 ||
+        promos.some(p=>!p || typeof p.code!=='string' || !/^[A-Z0-9_-]{3,24}$/.test(p.code) ||
+          !Number.isInteger(p.percent) || p.percent<1 || p.percent>95) ||
+        new Set(promos.map(p=>p.code)).size!==promos.length ||
+        typeof message!=='string' || message.length>500 || typeof maintenance!=='boolean')
+      return {ok:false,error:'Check prices, promo codes and announcement.'};
+    db.consoleConfig={prices:{standard:prices.standard,advance:prices.advance,professional:prices.professional},
+      promos:promos.map(({code,percent})=>({code,percent})),message:message.trim(),maintenance};
+    saveDb(db);
+  }
+  const revenue=[
+    ...db.intents.filter(i=>i.status==='approved').map(i=>({date:i.approvedAt||i.createdAt,usd:i.expectedAmount})),
+    ...db.payments.filter(i=>i.status==='approved').map(i=>({date:i.approvedAt||i.createdAt,usd:Number(i.amount.replace(/[^0-9.]/g,''))||0})),
+  ];
+  return {ok:true,settings:config(db),revenue};
+}
+
 export function createPaymentIntent(
   token: string,
-  planIdRaw: string
+  planIdRaw: string,
+  promo = ''
 ) {
   const auth = getAuthenticatedUser(token);
   if (!auth) return { ok: false as const, error: 'សូមចូលគណនីជាមុនសិន។' };
@@ -1156,6 +1216,11 @@ export function createPaymentIntent(
   const planId: 'standard' | 'advance' | 'professional' =
     planIdRaw === 'professional' ? 'professional' : planIdRaw === 'advance' ? 'advance' : 'standard';
   const planMeta = PLAN_PRICES[planId];
+  const settings = config(db);
+  const code = promo.trim().toUpperCase();
+  const discount = settings.promos.find(p=>p.code===code);
+  if (code && !discount) return {ok:false as const,error:'Invalid promo code'};
+  const price = Math.round(Math.round(settings.prices[planId]*100)*(100-(discount?.percent||0))/100)/100;
 
   // Expire stale intents for this user
   const nowMs = Date.now();
@@ -1169,7 +1234,7 @@ export function createPaymentIntent(
   const existing = db.intents.find(
     (it) =>
       it.userId === user.id &&
-      it.planId === planId &&
+      it.planId === planId && it.expectedAmount === price &&
       it.status === 'waiting' &&
       new Date(it.expiresAt).getTime() > nowMs + 10 * 60 * 1000
   );
@@ -1177,7 +1242,8 @@ export function createPaymentIntent(
     return { ok: true as const, intent: existing };
   }
 
-  const refCode = `TF${Math.floor(1000 + Math.random() * 9000)}`;
+  let refCode: string;
+  do { refCode = `TF${crypto.randomInt(100000,1000000)}`; } while (db.intents.some(i=>i.refCode===refCode));
   const intent: StoredPaymentIntent = {
     refCode,
     userId: user.id,
@@ -1185,7 +1251,7 @@ export function createPaymentIntent(
     userName: user.name,
     planId,
     planName: planMeta.name,
-    expectedAmount: planMeta.price,
+    expectedAmount: price,
     durationDays: 30,
     status: 'waiting',
     createdAt: new Date(nowMs).toISOString(),
@@ -1193,7 +1259,7 @@ export function createPaymentIntent(
   };
 
   db.intents.unshift(intent);
-  if (db.intents.length > 200) db.intents = db.intents.slice(0, 200);
+  db.intents = db.intents.filter((it,i)=>i<200 || it.status!=='expired');
   saveDb(db);
   return { ok: true as const, intent };
 }
@@ -1231,10 +1297,11 @@ export function approveIntentFromBakong(token: string, refCode: string, paidAmou
     (it) => it.refCode.toUpperCase() === refCode.trim().toUpperCase() && it.userId === user.id
   );
   if (!intent) return { ok: false as const, error: 'Intent not found' };
-  if (paidAmount < intent.expectedAmount) {
+  if (intent.status !== 'waiting' || Date.parse(intent.expiresAt) <= Date.now()) return {ok:false as const,error:'Payment closed'};
+  if (!Number.isFinite(paidAmount) || paidAmount < intent.expectedAmount) {
     return {
       ok: false as const,
-      error: `ទូទាត់មិនគ្រប់ចំនួន ($${paidAmount.toFixed(2)} / $${intent.expectedAmount}.00)`,
+      error: `ទូទាត់មិនគ្រប់ចំនួន ($${paidAmount.toFixed(2)} / $${intent.expectedAmount.toFixed(2)})`,
     };
   }
   const nowMs = Date.now();
@@ -1333,7 +1400,7 @@ export function processTelegramAbaMessage(rawText: string) {
           byCode.userEmail,
           byCode.userName,
           'ទូទាត់មិនគ្រប់ចំនួន (មិនដោះសោ)',
-          `បាញ់ $${amount.toFixed(2)} / ត្រូវការ $${byCode.expectedAmount}.00 (ខ្វះ $${missing})`
+          `បាញ់ $${amount.toFixed(2)} / ត្រូវការ $${byCode.expectedAmount.toFixed(2)} (ខ្វះ $${missing})`
         );
         saveDb(db);
         return {
@@ -1361,7 +1428,7 @@ export function processTelegramAbaMessage(rawText: string) {
         Math.abs(amount - it.expectedAmount) < 0.01 &&
         nowMs - new Date(it.createdAt).getTime() <= 15 * 60 * 1000
     );
-    if (recentMatches.length >= 1) {
+    if (!refMatch && recentMatches.length === 1) {
       targetIntent = recentMatches[0];
     }
   }

@@ -155,6 +155,8 @@ function renderBrandLogo(id: 'youtube' | 'tiktok' | 'instagram' | 'x') {
   );
 }
 
+import {useConfig} from './components/Console';
+import {tr} from './lib/language';
 const SESSION_KEY = 'pulsepost-session';
 const FB_CONN_KEY = 'pulsepost-fb-connection';
 
@@ -257,6 +259,17 @@ export default function App() {
     return s ? loadFbConnection(s.email) : null;
   });
   const [fbModalOpen, setFbModalOpen] = useState(false);
+  const config = useConfig();
+  useEffect(()=>{
+    const change=(e:Event)=>{
+      const updated=(e as CustomEvent<AuthUser>).detail;
+      if(updated.id!==user?.id || updated.token!==user?.token) return;
+      localStorage.setItem(SESSION_KEY,JSON.stringify(updated));
+      setUser(updated);
+    };
+    window.addEventListener('studio-avatar',change);
+    return ()=>window.removeEventListener('studio-avatar',change);
+  },[user]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [peStudioOpen, setPeStudioOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -373,7 +386,7 @@ export default function App() {
                 Authorization: `Bearer ${activeUser.token}`,
               },
               body: JSON.stringify({
-                action: 'ភ្ជាប់គណនី Facebook',
+                action: tr("ភ្ជាប់គណនី Facebook", "Connect Facebook"),
                 detail: `${conn.profileName} (${conn.pages.length} ផេក)`,
                 connectedPagesCount: merged.pages.length,
               }),
@@ -500,6 +513,18 @@ export default function App() {
     return PAGE_TOOLS.filter((t) => ['live', 'instant', 'stories'].includes(t.iconKey));
   }, [toolFilter]);
 
+  if (config?.maintenance && user?.role!=='admin') return (
+    <main className="grid min-h-screen place-items-center bg-[#01062f] p-6 text-center text-white">
+      <div className="max-w-lg space-y-5">
+        <img className="mx-auto size-20" src="/tubeflow-post.svg" alt="TubeFlow Post" />
+        <h1 className="text-2xl font-bold">{tr('កំពុងថែទាំប្រព័ន្ធ','Maintenance in progress')}</h1>
+        <p>{config.message}</p>
+        <button className="tf-primary rounded-xl p-3" onClick={()=>setAuthModalOpen(true)}>Admin login</button>
+      </div>
+      {authModalOpen && <AuthScreen onClose={()=>setAuthModalOpen(false)} onAuthSuccess={handleAuthSuccess}/>}
+    </main>
+  );
+
   return (
     <div className="relative min-h-screen bg-[#f3f6ff] text-slate-900 transition-colors duration-300 dark:bg-[#040922] dark:text-slate-100">
       {/* Subtle Clean Ambient Backdrop */}
@@ -525,8 +550,8 @@ export default function App() {
           notify(`Switched to ${isDark ? 'Light' : 'Dark'} mode`);
         }}
         onOpenCmd={() => setCmdOpen(true)}
-        onOpenPostPE={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
-        onQuickCreate={() => openComposer('អត្ថបទ & លីង', 'Facebook Pages')}
+        onOpenPostPE={() => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true))}
+        onQuickCreate={() => openComposer(tr("អត្ថបទ & លីង", "Text & links"), 'Facebook Pages')}
         onOpenHistory={() => {
           if (!user) {
             setAuthModalOpen(true);
@@ -542,6 +567,7 @@ export default function App() {
         onLogout={handleLogout}
       >
         <main className="tf-workspace mx-auto max-w-[1260px] px-3.5 py-4 sm:px-7 sm:py-7">
+          {config?.message && <aside role="status" className="mb-4 whitespace-pre-wrap rounded-2xl border border-blue-400/30 bg-blue-500/10 p-4 text-sm font-semibold">{config.message}</aside>}
           {/* Subscription expiry reminder */}
           {(() => {
             if (!user || user.role === 'admin' || !user.paidUntil) return null;
@@ -591,10 +617,10 @@ export default function App() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-extrabold text-white">
-                          {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : 'សួស្ដី! TubeFlow Post'}
+                          {user ? `សួស្ដី ${user.name.split(' ')[0]} 👋` : tr("សួស្ដី! TubeFlow Post", "Welcome to TubeFlow Post")}
                         </p>
                         <p className="text-[11px] text-blue-50">
-                          ផុសវីដេអូ Carousel (Post PE) &amp; Auto Reply
+                          {tr("ផុសវីដេអូ Carousel (Post PE) & Auto Reply", "Video carousel and auto reply")}
                         </p>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
@@ -606,11 +632,11 @@ export default function App() {
                     <div className="grid grid-cols-1 gap-2">
                       <button
                         type="button"
-                        onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+                        onClick={() => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true))}
                         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-xs font-extrabold text-[#1877F2] shadow-lg transition active:scale-[0.98]"
                       >
                         {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
-                        <span>បង្កើតផុស Post PE ថ្មី</span>
+                        <span>{tr("បង្កើតផុស Post PE ថ្មី", "Create Post PE")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
 
@@ -650,7 +676,7 @@ export default function App() {
                           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 py-2.5 text-xs font-bold text-white backdrop-blur-md transition active:scale-[0.98]"
                         >
                           <Facebook className="h-4 w-4" />
-                          <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី / បង្កើតគណនីថ្មី'}</span>
+                          <span>{user ? tr("ភ្ជាប់គណនី Facebook", "Connect Facebook") : tr("ចូលគណនី / បង្កើតគណនីថ្មី", "Sign in / Register")}</span>
                         </button>
                       )}
                     </div>
@@ -665,7 +691,7 @@ export default function App() {
                       icon: Layers,
                       primary: true,
                       tint: 'bg-[#1877F2] text-white shadow-md shadow-blue-600/25',
-                      action: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)),
+                      action: () => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true)),
                     },
                     {
                       label: 'Auto Reply',
@@ -675,14 +701,14 @@ export default function App() {
                       action: () => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
                     },
                     {
-                      label: 'ទាញវីដេអូ',
+                      label: tr("ទាញវីដេអូ", "Download"),
                       icon: Download,
                       primary: false,
                       tint: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/20',
                       action: () => setDownloaderOpen(true),
                     },
                     {
-                      label: 'ប្រវត្តិផុស',
+                      label: tr("ប្រវត្តិផុស", "History"),
                       icon: History,
                       primary: false,
                       tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/20',
@@ -721,9 +747,9 @@ export default function App() {
                     className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-left shadow-sm active:scale-95 dark:border-slate-700/60 dark:bg-[#0c1633]"
                   >
                     <div>
-                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ផេក Facebook</div>
+                      <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">{tr('ផេក Facebook','Facebook Pages')}</div>
                       <div className="font-display text-base font-extrabold text-[#1877F2] tabular-nums">
-                        {selectedFbPageCount} ផេក
+                        {selectedFbPageCount} {tr("ផេក", "Pages")}
                       </div>
                     </div>
                     <Facebook className="h-5 w-5 text-[#1877F2]" />
@@ -736,7 +762,7 @@ export default function App() {
                     <div>
                       <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Auto Reply</div>
                       <div className="font-display text-base font-extrabold text-emerald-500 tabular-nums">
-                        {activeRuleCount} កំពុងបើក
+                        {activeRuleCount} {tr("កំពុងបើក", "active")}
                       </div>
                     </div>
                     <MessageCircleReply className="h-5 w-5 text-emerald-500" />
@@ -762,20 +788,20 @@ export default function App() {
                         <span>TubeFlow Post • Meta Official API</span>
                       </div>
                       <h1 className="font-display text-2xl xl:text-3xl leading-snug font-extrabold tracking-tight">
-                        ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
+                        {tr("ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច", "Publish video carousels to Facebook")}
                       </h1>
                       <p className="mt-3 text-sm leading-relaxed text-blue-50">
-                        បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ទាញវីដេអូ HD + Caption អូតូ • Card 1 វីដេអូ &amp; Card 2 រូបភាព + ប៊ូតុង Follow
+                        {tr("បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ទាញវីដេអូ HD + Caption អូតូ • Card 1 វីដេអូ & Card 2 រូបភាព + ប៊ូតុង Follow", "Paste a video link or upload an MP4. Add a cover image, a caption and a Follow button.")}
                       </p>
 
                       <div className="mt-4 flex flex-wrap items-center gap-2.5">
                         <button
                           type="button"
-                          onClick={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+                          onClick={() => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true))}
                           className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-extrabold text-[#1877F2] shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50"
                         >
                           {isLocked ? <Lock className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
-                          <span>បើកផ្ទាំងផុស Post PE</span>
+                          <span>{tr("បើកផ្ទាំងផុស Post PE", "Open Post PE")}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </button>
 
@@ -796,7 +822,7 @@ export default function App() {
                           <span>
                             {fbConnection
                               ? `${fbConnection.profileName} (${selectedFbPageCount} ផេក)`
-                              : 'ភ្ជាប់គណនី Facebook'}
+                              : tr("ភ្ជាប់គណនី Facebook", "Connect Facebook")}
                           </span>
                         </button>
                       </div>
@@ -805,9 +831,9 @@ export default function App() {
                     {/* Right: Sleek 3-Step Workflow Glass Card */}
                     <div className="hidden min-w-[270px] rounded-2xl border border-white/25 bg-[#01062f]/45 p-4 backdrop-blur-md xl:block">
                       <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold text-blue-50">
-                        <span>របៀបប្រើលឿនបំផុត</span>
+                        <span>{tr("របៀបប្រើលឿនបំផុត", "Quick start")}</span>
                         <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] text-emerald-200">
-                          3 ជំហាន
+                          {tr("3 ជំហាន", "3 steps")}
                         </span>
                       </div>
                       <div className="space-y-2 text-xs">
@@ -815,19 +841,19 @@ export default function App() {
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-extrabold text-[#1877F2]">
                             1
                           </span>
-                          <span className="font-semibold text-white">Paste លីង ឬ Upload MP4</span>
+                          <span className="font-semibold text-white">{tr("Paste លីង ឬ Upload MP4", "Paste a link or upload an MP4")}</span>
                         </div>
                         <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2">
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-extrabold text-[#1877F2]">
                             2
                           </span>
-                          <span className="font-semibold text-white">ទាញរូបភាព Card 2 &amp; Caption អូតូ</span>
+                          <span className="font-semibold text-white">{tr("ទាញរូបភាព Card 2 & Caption អូតូ", "Generate a cover and caption")}</span>
                         </div>
                         <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2">
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-extrabold text-[#1877F2]">
                             3
                           </span>
-                          <span className="font-semibold text-white">ជ្រើសផេក &amp; ចុចផុសឥឡូវ</span>
+                          <span className="font-semibold text-white">{tr("ជ្រើសផេក & ចុចផុសឥឡូវ", "Select Pages and publish")}</span>
                         </div>
                       </div>
                     </div>
@@ -842,7 +868,7 @@ export default function App() {
                       sub: `${selectedFbPageCount} ផេកភ្ជាប់`,
                       icon: Layers,
                       iconCls: 'bg-[#1877F2]/12 text-[#0046cf] dark:text-blue-300',
-                      onClick: () => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true)),
+                      onClick: () => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true)),
                     },
                     {
                       title: 'Auto Reply & Love ❤️',
@@ -852,15 +878,15 @@ export default function App() {
                       onClick: () => requirePaidAccess('ឆ្លើយតបស្វ័យប្រវត្តិ', () => setModal({ kind: 'auto-reply' })),
                     },
                     {
-                      title: 'ដោនឡូតវីដេអូ HD',
+                      title: tr("ដោនឡូតវីដេអូ HD", "Download HD video"),
                       sub: 'FB • TikTok • IG',
                       icon: Download,
                       iconCls: 'bg-sky-500/12 text-sky-600 dark:text-sky-300',
                       onClick: () => setDownloaderOpen(true),
                     },
                     {
-                      title: 'ប្រវត្តិផុស & ស្ថិតិ',
-                      sub: 'មើលផុសលើ Facebook',
+                      title: tr("ប្រវត្តិផុស & ស្ថិតិ", "History and insights"),
+                      sub: tr("មើលផុសលើ Facebook", "View posts on Facebook"),
                       icon: History,
                       iconCls: 'bg-blue-500/12 text-blue-600 dark:text-blue-300',
                       onClick: () => {
@@ -907,7 +933,7 @@ export default function App() {
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >
-                    ឧបករណ៍ផុសផេក Facebook (10)
+                    {tr("ឧបករណ៍ផុសផេក Facebook (10)", "Facebook tools (10)")}
                   </button>
                   <button
                     type="button"
@@ -918,7 +944,7 @@ export default function App() {
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >
-                    បណ្ដាញសង្គម &amp; ឧបករណ៍ជំនួយ
+                    {tr("បណ្ដាញសង្គម & ឧបករណ៍ជំនួយ", "Social and utilities")}
                   </button>
                 </div>
 
@@ -926,9 +952,9 @@ export default function App() {
                   <div className="no-scrollbar flex w-full flex-nowrap gap-1.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm sm:inline-flex sm:w-auto dark:border-white/10 dark:bg-[#0d121f]">
                     {(
                       [
-                        { id: 'all', label: 'ទាំងអស់ (10)' },
-                        { id: 'video', label: 'វីដេអូ & Reels' },
-                        { id: 'photo', label: 'រូបភាព & អត្ថបទ' },
+                        { id: 'all', label: tr("ទាំងអស់ (10)", "All (10)") },
+                        { id: 'video', label: tr("វីដេអូ & Reels", "Video & Reels") },
+                        { id: 'photo', label: tr("រូបភាព & អត្ថបទ", "Photos & text") },
                         { id: 'live', label: 'Live & Stories' },
                       ] as const
                     ).map((cat) => (
@@ -1244,10 +1270,10 @@ export default function App() {
                 របៀបប្រើ
               </button>
               <button type="button" onClick={() => setActiveTab('pricing')} className="transition hover:text-[#1877F2]">
-                តម្លៃកញ្ចប់
+                {tr("តម្លៃកញ្ចប់", "Pricing")}
               </button>
               <button type="button" onClick={() => setActiveTab('contact')} className="transition hover:text-[#1877F2]">
-                ទំនាក់ទំនង
+                {tr("ទំនាក់ទំនង", "Contact")}
               </button>
               <button
                 type="button"
@@ -1331,7 +1357,7 @@ export default function App() {
         onNotify={notify}
       />
 
-      <VideoCarouselPEStudio
+      <VideoCarouselPEStudio key={user?.id} owner={user?.id || ""}
         open={peStudioOpen}
         onClose={() => setPeStudioOpen(false)}
         fbConnection={fbConnection}
@@ -1373,7 +1399,7 @@ export default function App() {
       <UserGuideModal
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-        onStartPostPE={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+        onStartPostPE={() => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true))}
         onConnectFb={handleRequestConnectFb}
         onOpenPricing={() => setActiveTab('pricing')}
       />
@@ -1382,7 +1408,7 @@ export default function App() {
         open={downloaderOpen}
         onClose={() => setDownloaderOpen(false)}
         fbConnection={fbConnection}
-        onOpenPostPEWithUrl={() => requirePaidAccess('វីដេអូ Carousel (Post PE)', () => setPeStudioOpen(true))}
+        onOpenPostPEWithUrl={() => requirePaidAccess(tr("វីដេអូ Carousel (Post PE)", "Video carousel (Post PE)"), () => setPeStudioOpen(true))}
         onNotify={notify}
       />
 

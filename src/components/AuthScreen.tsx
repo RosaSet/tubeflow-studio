@@ -1,3 +1,4 @@
+import {tr} from '../lib/language';
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -262,7 +263,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div className="animate-fade-up">
               <div className="mb-5">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  {mode === 'forgot' ? 'ភ្លេចពាក្យសម្ងាត់?' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}
+                  {mode === 'forgot' ? tr("ភ្លេចពាក្យសម្ងាត់?", "Forgot password?") : tr("កំណត់ពាក្យសម្ងាត់ថ្មី", "Reset password")}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {mode === 'forgot'
@@ -342,7 +343,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl tf-primary py-3 text-sm font-bold text-white disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  <span>{mode === 'forgot' ? 'ផ្ញើកូដ OTP ទៅអ៊ីមែល' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}</span>
+                  <span>{mode === 'forgot' ? 'ផ្ញើកូដ OTP ទៅអ៊ីមែល' : tr("កំណត់ពាក្យសម្ងាត់ថ្មី", "Reset password")}</span>
                 </button>
                 {mode === 'forgot' && (
                   <button type="button" onClick={() => switchMode('reset')} className="w-full text-center text-xs font-semibold text-indigo-500">
@@ -359,10 +360,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div className="animate-fade-up">
               <div className="mb-6">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  ចូលគណនីរបស់អ្នក
+                  {tr("ចូលគណនីរបស់អ្នក", "Sign in to your account")}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  បញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់ ដើម្បីចូលប្រើផ្ទាំងគ្រប់គ្រងផេក។
+                  {tr("បញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់ ដើម្បីចូលប្រើផ្ទាំងគ្រប់គ្រងផេក។", "Enter your email and password to manage your Pages.")}
                 </p>
               </div>
 
@@ -386,7 +387,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     htmlFor="signin-email"
                     className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
-                    អាសយដ្ឋានអ៊ីមែល
+                    {tr("អាសយដ្ឋានអ៊ីមែល", "Email address")}
                   </label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -409,14 +410,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       htmlFor="signin-password"
                       className="text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                      ពាក្យសម្ងាត់
+                      {tr("ពាក្យសម្ងាត់", "Password")}
                     </label>
                     <button
                       type="button"
                       onClick={() => switchMode('forgot')}
                       className="text-xs font-semibold text-indigo-500 hover:text-indigo-400"
                     >
-                      ភ្លេចពាក្យសម្ងាត់?
+                      {tr("ភ្លេចពាក្យសម្ងាត់?", "Forgot password?")}
                     </button>
                   </div>
                   <div className="relative">
@@ -450,7 +451,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="rounded accent-indigo-500"
                     />
-                    <span>ចងចាំការចូលគណនី</span>
+                    <span>{tr("ចងចាំការចូលគណនី", "Remember me")}</span>
                   </label>
                 </div>
 
@@ -477,7 +478,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl tf-primary py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  <span>ចូលគណនី</span>
+                  <span>{tr("ចូលគណនី", "Sign in")}</span>
                   {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
 
@@ -488,7 +489,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   </div>
                   <div className="relative flex justify-center text-xs">
                     <span className="bg-white px-3 text-slate-400 dark:bg-[#0d1424]">
-                      មិនទាន់មានគណនី TubeFlow?
+                      {tr("មិនទាន់មានគណនី TubeFlow?", "New to TubeFlow?")}
                     </span>
                   </div>
                 </div>
@@ -500,7 +501,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-900/15 bg-slate-900/[0.03] py-2.5 text-sm font-semibold text-slate-800 transition hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-600 dark:border-slate-400/20 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:text-indigo-300"
                 >
                   <UserPlus className="h-4 w-4" />
-                  <span>បង្កើតគណនីថ្មី</span>
+                  <span>{tr("បង្កើតគណនីថ្មី", "Create account")}</span>
                 </button>
               </form>
             </div>
@@ -513,12 +514,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-indigo-500 dark:text-slate-400"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>ត្រឡប់ទៅចូលគណនី</span>
+                <span>{tr("ត្រឡប់ទៅចូលគណនី", "Back to sign in")}</span>
               </button>
 
               <div className="mb-6">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  បង្កើតគណនីថ្មី
+                  {tr("បង្កើតគណនីថ្មី", "Create account")}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   ចាប់ផ្ដើមផុស Post PE និងគ្រប់គ្រងផេក Facebook របស់អ្នកភ្លាមៗ។
@@ -538,7 +539,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     htmlFor="signup-email"
                     className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
-                    អាសយដ្ឋានអ៊ីមែល
+                    {tr("អាសយដ្ឋានអ៊ីមែល", "Email address")}
                   </label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -560,7 +561,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     htmlFor="signup-password"
                     className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
-                    Password
+                    {tr("ពាក្យសម្ងាត់", "Password")}
                   </label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -611,7 +612,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     htmlFor="signup-confirm"
                     className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
-                    បញ្ជាក់ពាក្យសម្ងាត់
+                    {tr("បញ្ជាក់ពាក្យសម្ងាត់", "Confirm password")}
                   </label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -667,17 +668,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl tf-primary py-3 text-sm font-bold text-white hover:brightness-110"
                 >
                   <UserPlus className="h-4 w-4" />
-                  <span>បង្កើតគណនី</span>
+                  <span>{tr("បង្កើតគណនី", "Register")}</span>
                 </button>
 
                 <p className="pt-1 text-center text-xs text-slate-500 dark:text-slate-400">
-                  មានគណនីរួចហើយ?{' '}
+                  {tr("មានគណនីរួចហើយ?", "Already registered?")}{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('signin')}
                     className="font-semibold text-indigo-500 hover:text-indigo-400"
                   >
-                    ចូលគណនី
+                    {tr("ចូលគណនី", "Sign in")}
                   </button>
                 </p>
               </form>

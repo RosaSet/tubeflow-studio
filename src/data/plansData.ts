@@ -1,3 +1,4 @@
+import {tr} from '../lib/language';
 import type { AuthUser } from '../types';
 
 export type PlanTierId = 'free' | 'standard' | 'advance' | 'professional' | 'admin';
@@ -43,15 +44,15 @@ export const PLAN_TIERS: PlanTierDef[] = [
     headerText: 'text-white drop-shadow-sm',
     maxAutoReplyRules: 3,
     features: [
-      { icon: 'fb', highlight: '20', text: 'គណនី Facebook (20 Accounts)' },
-      { icon: 'page', highlight: 'គ្មានដែនកំណត់', text: 'ផេក Facebook (Unlimited Pages)' },
-      { icon: 'link', text: 'ចែករំលែក', highlight: 'Link' },
-      { icon: 'text', text: 'ផុស', highlight: 'អត្ថបទ (Text)' },
-      { icon: 'photo', text: 'ផុស', highlight: 'រូបភាព (Photo)' },
-      { icon: 'video', text: 'ផុស', highlight: 'វីដេអូ (Video)' },
-      { icon: 'carousel', text: 'ផុស', highlight: 'Video Carousel (Post PE)' },
-      { icon: 'carousel', text: 'ផុស', highlight: 'Photo Carousel' },
-      { icon: 'reply', text: 'Auto Reply Comments', highlight: '(អតិបរមា 3 ច្បាប់)' },
+      { icon: 'fb', highlight: '20', text: tr("គណនី Facebook (20 Accounts)", "Facebook accounts") },
+      { icon: 'page', highlight: tr("គ្មានដែនកំណត់", "Unlimited"), text: tr("ផេក Facebook (Unlimited Pages)", "Facebook Pages") },
+      { icon: 'link', text: tr("ចែករំលែក", "Share"), highlight: 'Link' },
+      { icon: 'text', text: tr("ផុស", "Post"), highlight: tr("អត្ថបទ (Text)", "Text") },
+      { icon: 'photo', text: tr("ផុស", "Post"), highlight: tr("រូបភាព (Photo)", "Photo") },
+      { icon: 'video', text: tr("ផុស", "Post"), highlight: tr("វីដេអូ (Video)", "Video") },
+      { icon: 'carousel', text: tr("ផុស", "Post"), highlight: 'Video Carousel (Post PE)' },
+      { icon: 'carousel', text: tr("ផុស", "Post"), highlight: 'Photo Carousel' },
+      { icon: 'reply', text: 'Auto Reply Comments', highlight: tr("(អតិបរមា 3 ច្បាប់)", "(up to 3 rules)") },
     ],
   },
   {
@@ -63,19 +64,19 @@ export const PLAN_TIERS: PlanTierDef[] = [
     khqrImage: '/khqr-4.png',
     headerBg: 'bg-[#66d11d]',
     headerText: 'text-white',
-    includesPrevLabel: 'រួមបញ្ចូលគ្រប់មុខងារក្នុងកញ្ចប់ Standard',
+    includesPrevLabel: tr("រួមបញ្ចូលគ្រប់មុខងារក្នុងកញ្ចប់ Standard", "Everything in Standard"),
     maxAutoReplyRules: 4,
     features: [
-      { icon: 'fb', highlight: '40', text: 'គណនី Facebook (40 Accounts)' },
-      { icon: 'clone', text: 'ទាញវីដេអូពីលីង', highlight: '(Clone Videos)' },
-      { icon: 'trash', text: 'លុបផុសចាស់ៗ', highlight: '(Delete Posts)' },
-      { icon: 'reels', text: 'ផុស', highlight: 'Reels' },
-      { icon: 'cta', text: 'ផុស', highlight: 'Video CTA' },
-      { icon: 'cta', text: 'ផុស', highlight: 'Photo CTA' },
-      { icon: 'bolt', text: 'ផុស', highlight: 'Instant Experience' },
-      { icon: 'photo', text: 'ផុសរូបភាពច្រើន', highlight: '(Photos in Bulk)' },
-      { icon: 'stories', text: 'ផុស', highlight: 'Stories' },
-      { icon: 'reply', text: 'Auto Reply Comments', highlight: '(អតិបរមា 4 ច្បាប់)' },
+      { icon: 'fb', highlight: '40', text: tr("គណនី Facebook (40 Accounts)", "Facebook accounts") },
+      { icon: 'clone', text: tr("ទាញវីដេអូពីលីង", "Video downloads"), highlight: '(Clone Videos)' },
+      { icon: 'trash', text: tr("លុបផុសចាស់ៗ", "Remove old posts"), highlight: '(Delete Posts)' },
+      { icon: 'reels', text: tr("ផុស", "Post"), highlight: 'Reels' },
+      { icon: 'cta', text: tr("ផុស", "Post"), highlight: 'Video CTA' },
+      { icon: 'cta', text: tr("ផុស", "Post"), highlight: 'Photo CTA' },
+      { icon: 'bolt', text: tr("ផុស", "Post"), highlight: 'Instant Experience' },
+      { icon: 'photo', text: tr("ផុសរូបភាពច្រើន", "Bulk photos"), highlight: '(Photos in Bulk)' },
+      { icon: 'stories', text: tr("ផុស", "Post"), highlight: 'Stories' },
+      { icon: 'reply', text: 'Auto Reply Comments', highlight: tr("(អតិបរមា 4 ច្បាប់)", "(up to 4 rules)") },
     ],
   },
   {
@@ -87,21 +88,21 @@ export const PLAN_TIERS: PlanTierDef[] = [
     khqrImage: '/khqr-5.png',
     headerBg: 'bg-[#00b5e5]',
     headerText: 'text-white',
-    includesPrevLabel: 'រួមបញ្ចូលគ្រប់មុខងារក្នុងកញ្ចប់ Advance',
+    includesPrevLabel: tr("រួមបញ្ចូលគ្រប់មុខងារក្នុងកញ្ចប់ Advance", "Everything in Advance"),
     maxAutoReplyRules: 5,
     features: [
-      { icon: 'fb', highlight: '60', text: 'គណនី Facebook (60 Accounts)' },
+      { icon: 'fb', highlight: '60', text: tr("គណនី Facebook (60 Accounts)", "Facebook accounts") },
       {
         icon: 'live',
-        text: 'ផ្សាយផ្ទាល់',
+        text: tr("ផ្សាយផ្ទាល់", "Live streaming"),
         highlight: 'Live Stream',
         subItems: [
-          '10 Live Streams ក្នុង ១ ថ្ងៃ',
-          '1 Live Stream ក្នុងពេលតែមួយ',
-          '2 ផេក ក្នុង ១ Live Stream',
-          'រយៈពេលអតិបរមា 2 ម៉ោង',
-          'គុណភាពអតិបរមា 480p',
-          'Custom Watermark (ដាក់ Logo ផ្ទាល់ខ្លួន)',
+          tr("10 Live Streams ក្នុង ១ ថ្ងៃ", "10 streams per day"),
+          tr("1 Live Stream ក្នុងពេលតែមួយ", "1 stream at a time"),
+          tr("2 ផេក ក្នុង ១ Live Stream", "2 Pages per stream"),
+          tr("រយៈពេលអតិបរមា 2 ម៉ោង", "Up to 2 hours"),
+          tr("គុណភាពអតិបរមា 480p", "Up to 480p"),
+          tr("Custom Watermark (ដាក់ Logo ផ្ទាល់ខ្លួន)", "Custom watermark"),
         ],
       },
       { icon: 'edit', text: 'កែសម្រួលរូបភាព', highlight: '(Edit Photo)' },
@@ -157,7 +158,6 @@ export function canUserAccessTier(
 }
 
 export function getTierBadgeLabel(tier: 'standard' | 'advance' | 'professional'): string {
-  if (tier === 'professional') return 'Pro $5';
-  if (tier === 'advance') return 'Advance $4';
-  return 'Standard $3';
+  const plan = PLAN_TIERS.find(p=>p.id===tier)!;
+  return plan.name+' $'+plan.priceMonthly;
 }

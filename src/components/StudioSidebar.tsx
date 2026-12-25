@@ -1,3 +1,6 @@
+import {tr} from '../lib/language';
+import {AvatarEditor} from './Console';
+import {switchLanguage,english} from '../lib/language';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -49,20 +52,20 @@ interface StudioShellProps {
 
 const TAB_TITLES: Record<TabId, { title: string; subtitle: string }> = {
   dashboard: {
-    title: 'ផ្ទាំងគ្រប់គ្រង TubeFlow',
-    subtitle: 'ផុសវីដេអូ Carousel (Post PE), កំណត់ម៉ោងផុស និងគ្រប់គ្រងផេក Facebook គ្រប់មុខងារ',
+    title: tr("ផ្ទាំងគ្រប់គ្រង TubeFlow", "TubeFlow dashboard"),
+    subtitle: tr("ផុសវីដេអូ Carousel (Post PE), កំណត់ម៉ោងផុស និងគ្រប់គ្រងផេក Facebook គ្រប់មុខងារ", "Publish carousels, schedule posts and manage Facebook Pages"),
   },
   pricing: {
-    title: 'កញ្ចប់សេវាកម្ម និងតម្លៃ',
-    subtitle: 'តម្លៃសមរម្យសម្រាប់អ្នកបង្កើតមាតិកា និងក្រុមហ៊ុនផ្សព្វផ្សាយ',
+    title: tr("កញ្ចប់សេវាកម្ម និងតម្លៃ", "Plans and pricing"),
+    subtitle: tr("តម្លៃសមរម្យសម្រាប់អ្នកបង្កើតមាតិកា និងក្រុមហ៊ុនផ្សព្វផ្សាយ", "Plans for creators and agencies"),
   },
   contact: {
-    title: 'ទំនាក់ទំនងជំនួយបច្ចេកទេស',
-    subtitle: 'ទាក់ទងក្រុមការងារ TubeFlow តាម Telegram ឬ Email ដោយផ្ទាល់',
+    title: tr("ទំនាក់ទំនងជំនួយបច្ចេកទេស", "Support"),
+    subtitle: tr("ទាក់ទងក្រុមការងារ TubeFlow តាម Telegram ឬ Email ដោយផ្ទាល់", "Contact TubeFlow via Telegram or email"),
   },
   admin: {
-    title: 'ផ្ទាំងគ្រប់គ្រង Admin',
-    subtitle: 'តាមដានគណនីអ្នកប្រើប្រាស់ វិក្កយបត្រ KHQR និងបើក/បិទសិទ្ធិប្រើប្រាស់',
+    title: tr("ផ្ទាំងគ្រប់គ្រង Admin", "Admin dashboard"),
+    subtitle: tr("តាមដានគណនីអ្នកប្រើប្រាស់ វិក្កយបត្រ KHQR និងបើក/បិទសិទ្ធិប្រើប្រាស់", "Manage accounts, payments and access"),
   },
 };
 
@@ -118,19 +121,19 @@ export const StudioShell: React.FC<StudioShellProps> = ({
     }[];
   }[] = [
     {
-      section: 'ម៉ឺនុយមេ',
+      section: tr("ម៉ឺនុយមេ", "Main menu"),
       items: [
-        { id: 'dashboard', label: 'ទំព័រដើម', icon: LayoutDashboard },
+        { id: 'dashboard', label: tr("ទំព័រដើម", "Home"), icon: LayoutDashboard },
         ...(user?.role === 'admin'
-          ? [{ id: 'admin' as TabId, label: 'ផ្ទាំង Admin', icon: ShieldCheck, badge: 'ADMIN', badgeTone: 'green' as const }]
+          ? [{ id: 'admin' as TabId, label: tr("ផ្ទាំង Admin", "Admin"), icon: ShieldCheck, badge: 'ADMIN', badgeTone: 'green' as const }]
           : []),
       ],
     },
     {
-      section: 'ព័ត៌មានបន្ថែម',
+      section: tr("ព័ត៌មានបន្ថែម", "More"),
       items: [
-        { id: 'pricing', label: 'តម្លៃកញ្ចប់', icon: Tag },
-        { id: 'contact', label: 'ទំនាក់ទំនង', icon: MessageSquare },
+        { id: 'pricing', label: tr("តម្លៃកញ្ចប់", "Pricing"), icon: Tag },
+        { id: 'contact', label: tr("ទំនាក់ទំនង", "Contact"), icon: MessageSquare },
       ],
     },
   ];
@@ -181,10 +184,11 @@ export const StudioShell: React.FC<StudioShellProps> = ({
           className="btn-3d mb-6 flex w-full items-center justify-center gap-2 rounded-2xl tf-create px-4 py-3 text-xs font-extrabold text-white hover:brightness-110"
         >
           <Layers className="h-4 w-4" />
-          <span>បង្កើតផុស Post PE ថ្មី</span>
+          <span>{tr("បង្កើតផុស Post PE ថ្មី", "Create Post PE")}</span>
           {isLocked && <Lock className="h-3.5 w-3.5 opacity-90" />}
         </button>
 
+        <button type="button" className="mb-4 w-full rounded-xl border border-blue-400/25 py-2 text-xs font-bold" onClick={switchLanguage}>{english?'ភាសាខ្មែរ':'English'} ⇄</button>
         {/* Grouped Navigation */}
         <nav className="space-y-5">
           {navItems.map((group) => (
@@ -229,7 +233,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     </button>
                   );
                 })}
-                {group.section === 'ម៉ឺនុយមេ' && onOpenHistory && (
+                {group.section === tr("ម៉ឺនុយមេ", "Main menu") && onOpenHistory && (
                   <button
                     type="button"
                     onClick={() => {
@@ -239,10 +243,10 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
                   >
                     <History className="h-4 w-4 shrink-0 text-blue-500" />
-                    <span className="flex-1">ប្រវត្តិផុស</span>
+                    <span className="flex-1">{tr("ប្រវត្តិផុស", "History")}</span>
                   </button>
                 )}
-                {group.section === 'ម៉ឺនុយមេ' && onOpenDownloader && (
+                {group.section === tr("ម៉ឺនុយមេ", "Main menu") && onOpenDownloader && (
                   <button
                     type="button"
                     onClick={() => {
@@ -252,10 +256,10 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
                   >
                     <Download className="h-4 w-4 shrink-0 text-blue-500" />
-                    <span className="flex-1">ដោនឡូតវីដេអូ</span>
+                    <span className="flex-1">{tr("ដោនឡូតវីដេអូ", "Download video")}</span>
                   </button>
                 )}
-                {group.section === 'ព័ត៌មានបន្ថែម' && onOpenGuide && (
+                {group.section === tr("ព័ត៌មានបន្ថែម", "More") && onOpenGuide && (
                   <button
                     type="button"
                     onClick={() => {
@@ -265,7 +269,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
                   >
                     <BookOpen className="h-4 w-4 shrink-0 text-blue-500" />
-                    <span className="flex-1">ណែនាំរបៀបប្រើ</span>
+                    <span className="flex-1">{tr("ណែនាំរបៀបប្រើ", "User guide")}</span>
                   </button>
                 )}
               </div>
@@ -288,7 +292,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 : 'bg-slate-500/15 text-slate-500'
             }`}
           >
-            {fbConnection ? `${selectedFbPageCount} ផេក` : 'មិនទាន់ភ្ជាប់'}
+            {fbConnection ? `${selectedFbPageCount} ផេក` : tr("មិនទាន់ភ្ជាប់", "Not connected")}
           </span>
         </div>
 
@@ -311,7 +315,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                   {fbConnection.profileName}
                 </div>
                 <div className="text-[10.5px] text-emerald-600 dark:text-emerald-400">
-                  បានភ្ជាប់ Facebook រួចរាល់
+                  {tr("បានភ្ជាប់ Facebook រួចរាល់", "Facebook connected")}
                 </div>
               </div>
             </div>
@@ -323,7 +327,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               }}
               className="w-full rounded-xl border border-slate-900/10 bg-white py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-500/40 hover:text-blue-600 dark:border-slate-400/15 dark:bg-white/[0.05] dark:text-slate-200"
             >
-              ជ្រើសរើស / គ្រប់គ្រងផេក
+              {tr("ជ្រើសរើស / គ្រប់គ្រងផេក", "Manage Pages")}
             </button>
           </div>
         ) : (
@@ -336,7 +340,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             className="flex w-full items-center justify-center gap-1.5 rounded-xl tf-primary py-2 text-xs font-bold text-white shadow-md shadow-blue-600/25 transition hover:bg-[#166fe5]"
           >
             <Facebook className="h-3.5 w-3.5" />
-            <span>{user ? 'ភ្ជាប់គណនី Facebook' : 'ចូលគណនី និងភ្ជាប់ FB'}</span>
+            <span>{user ? tr("ភ្ជាប់គណនី Facebook", "Connect Facebook") : tr("ចូលគណនី និងភ្ជាប់ FB", "Sign in to connect")}</span>
           </button>
         )}
       </div>
@@ -416,7 +420,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 className="hidden items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-blue-500/40 hover:text-slate-900 sm:inline-flex dark:border-slate-400/15 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:text-white"
               >
                 <Search className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">ស្វែងរកមុខងារ...</span>
+                <span className="hidden sm:inline">{tr("ស្វែងរកមុខងារ...", "Search tools…")}</span>
                 <kbd className="hidden rounded border border-slate-400/25 bg-slate-500/10 px-1.5 py-0.5 font-mono text-[10px] md:inline">
                   Ctrl K
                 </kbd>
@@ -428,7 +432,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl tf-primary whitespace-nowrap px-2.5 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#166fe5] sm:px-3.5"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-                <span className="hidden sm:inline">ផុសរហ័ស</span>
+                <span className="hidden sm:inline">{tr("ផុសរហ័ស", "Quick post")}</span>
                 {isLocked && <Lock className="h-3 w-3 opacity-80" />}
               </button>
 
@@ -448,7 +452,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl tf-primary whitespace-nowrap px-2 sm:px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#1d4ed8]"
                 >
                   <LogIn className="h-3.5 w-3.5" />
-                  <span>ចូលគណនី</span>
+                  <span>{tr("ចូលគណនី", "Sign in")}</span>
                 </button>
               ) : (
                 <div className="relative" ref={accountWrapRef}>
@@ -459,7 +463,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-100/80 py-1 pr-2.5 pl-1.5 transition hover:border-blue-500/40 dark:border-white/10 dark:bg-white/[0.04]"
                   >
                     <span className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#4f46e5] text-[11px] font-bold text-white">
-                      {user.initials}
+                      {user.avatar?<img className="size-full rounded-lg object-cover" alt="" src={user.avatar}/>:user.initials}
                       <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border border-white bg-emerald-500 dark:border-[#0a0f1d]" />
                     </span>
                     <span className="hidden text-xs font-bold text-slate-800 sm:inline dark:text-slate-100">
@@ -474,7 +478,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                     <div className="animate-fade-up absolute right-0 mt-2.5 w-64 rounded-2xl border border-slate-900/15 bg-white/95 p-2 shadow-2xl shadow-black/25 backdrop-blur-2xl dark:border-slate-400/20 dark:bg-[#111829]/95 dark:shadow-black/60">
                       <div className="flex items-center gap-3 p-2.5">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0a2a9c] to-[#dc0e28] text-sm font-bold text-white">
-                          {user.initials}
+                          {user.avatar?<img className="size-full rounded-lg object-cover" alt="" src={user.avatar}/>:user.initials}
                         </div>
                         <div className="min-w-0">
                           <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -489,13 +493,14 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                         </div>
                       </div>
 
+                      <AvatarEditor user={user}/>
                       <div className="my-1.5 h-px bg-slate-200 dark:bg-slate-700/60" />
 
                       {user.role === 'admin' && (
                         <AccountMenuItem
                           icon={ShieldCheck}
                           iconColor="text-emerald-500"
-                          label="ផ្ទាំងគ្រប់គ្រង Admin"
+                          label={tr("ផ្ទាំងគ្រប់គ្រង Admin", "Admin dashboard")}
                           badge="ADMIN"
                           badgeTone="green"
                           onClick={() => handleNav('admin')}
@@ -504,7 +509,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       <AccountMenuItem
                         icon={User}
                         iconColor="text-cyan-400"
-                        label="គណនីរបស់ខ្ញុំ"
+                        label={tr("គណនីរបស់ខ្ញុំ", "My account")}
                         onClick={() => {
                           setAccountOpen(false);
                           onOpenModal({ kind: 'account' });
@@ -513,13 +518,13 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       <AccountMenuItem
                         icon={CreditCard}
                         iconColor="text-blue-400"
-                        label="កញ្ចប់សេវាកម្ម"
+                        label={tr("កញ្ចប់សេវាកម្ម", "Subscription")}
                         onClick={() => handleNav('pricing')}
                       />
                       <AccountMenuItem
                         icon={Facebook}
                         iconColor="text-[#1877F2]"
-                        label="គណនី Facebook"
+                        label={tr("គណនី Facebook", "Facebook account")}
                         badge={selectedFbPageCount > 0 ? `${selectedFbPageCount} ផេក` : 'ភ្ជាប់'}
                         badgeTone="blue"
                         onClick={() => {
@@ -530,7 +535,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       <AccountMenuItem
                         icon={Settings}
                         iconColor="text-sky-400"
-                        label="ការកំណត់"
+                        label={tr("ការកំណត់", "Settings")}
                         onClick={() => {
                           setAccountOpen(false);
                           onOpenModal({ kind: 'configurations' });
@@ -548,7 +553,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                         className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13.5px] font-medium text-rose-500 transition hover:bg-rose-500/10"
                       >
                         <LogOut className="h-4 w-4" />
-                        <span>ចាកចេញពីគណនី</span>
+                        <span>{tr("ចាកចេញពីគណនី", "Sign out")}</span>
                       </button>
                     </div>
                   )}
@@ -570,7 +575,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
         <div className="mx-auto grid max-w-md grid-cols-4 items-end gap-1">
           <MobileTab
             icon={LayoutDashboard}
-            label="ទំព័រដើម"
+            label={tr("ទំព័រដើម", "Home")}
             active={activeTab === 'dashboard'}
             onClick={() => handleNav('dashboard')}
           />
@@ -579,7 +584,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             <button
               type="button"
               onClick={onOpenPostPE}
-              aria-label="បង្កើតផុស Post PE ថ្មី"
+              aria-label={tr("បង្កើតផុស Post PE ថ្មី", "Create Post PE")}
               className="btn-3d relative -mt-4 flex h-11 w-12 items-center justify-center rounded-2xl tf-create text-white ring-4 ring-white dark:ring-[#0d1424]"
             >
               <Layers className="h-5 w-5" />
@@ -596,7 +601,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
 
           <MobileTab
             icon={History}
-            label="ប្រវត្តិផុស"
+            label={tr("ប្រវត្តិផុស", "History")}
             active={false}
             onClick={() => {
               if (onOpenHistory) onOpenHistory();
@@ -606,7 +611,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
 
           <MobileTab
             icon={Tag}
-            label="តម្លៃ"
+            label={tr("តម្លៃ", "Pricing")}
             active={activeTab === 'pricing'}
             onClick={() => handleNav('pricing')}
           />

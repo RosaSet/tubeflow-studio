@@ -3,6 +3,7 @@ export type TabId = 'dashboard' | 'pricing' | 'contact' | 'admin';
 export type UserRole = 'admin' | 'user';
 
 export interface AuthUser {
+  avatar?: string;
   id: string;
   name: string;
   email: string;
