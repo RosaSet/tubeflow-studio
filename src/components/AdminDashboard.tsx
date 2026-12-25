@@ -341,11 +341,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
                   : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
               }`}
             >
-              {telegramConfigured ? 'មាន Bot Token ✓' : 'មិនទាន់ដាក់ TELEGRAM_BOT_TOKEN'}
+              {telegramConfigured ? 'Bot Token + Chat ID ✓' : 'ត្រូវការ TELEGRAM_BOT_TOKEN និង TELEGRAM_CHAT_ID'}
             </span>
           </div>
           <p className="text-slate-500 dark:text-slate-300">
-            ដាក់ <code className="rounded bg-black/10 px-1 py-0.5 dark:bg-white/10">TELEGRAM_BOT_TOKEN</code> ក្នុង Render → Environment រួចចុចប៊ូតុងខាងស្ដាំ ដើម្បីដោះសោ User អូតូក្នុង ២ វិនាទីពេល ABA ផ្ញើសារចូល Telegram Group!
+            កំណត់ TELEGRAM_BOT_TOKEN និង TELEGRAM_CHAT_ID របស់ក្រុមឯកជនក្នុង Render។ សម្រាប់ការដោះសោតាម ABA ត្រូវកំណត់ TELEGRAM_ABA_SENDER_ID របស់អ្នកផ្ញើដែលទុកចិត្ត រួចភ្ជាប់ Webhook ឡើងវិញ។ Bot នឹងបង្ហាញការចុះឈ្មោះ ការទូទាត់ ការបន្តកញ្ចប់ សារមុន និងក្រោយផុតសិទ្ធិ និងរបាយការណ៍ម៉ោង ០០:០០។
           </p>
         </div>
         <button
@@ -359,9 +359,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
                 method: 'POST',
                 headers: { Authorization: `Bearer ${user.token}` },
               });
-              const d = (await res.json()) as { ok?: boolean; webhookUrl?: string; error?: string; description?: string };
+              const d = (await res.json()) as { ok?: boolean; webhookUrl?: string; descriptionUpdated?: boolean; error?: string; description?: string };
               if (res.ok && d.ok) {
-                onNotify(`✅ ភ្ជាប់ Telegram Webhook ជោគជ័យ! (${d.webhookUrl})`);
+                if(!d.descriptionUpdated) onNotify("Webhook connected · Bot description unchanged");
+                else onNotify(`✅ ភ្ជាប់ Telegram Webhook ជោគជ័យ! (${d.webhookUrl})`);
               } else {
                 onNotify(d.error || d.description || 'មិនអាចភ្ជាប់ Webhook បានទេ។');
               }

@@ -1,3 +1,4 @@
+import {collect, deliver, receipt, registration, type AlertState} from './telegramAlerts';
 import { active, expiresAfter } from '../src/lib/subscription';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,7 +52,7 @@ async function initPostgres() {
         postHistory: parsed.postHistory || [],
         savedCardImages: parsed.savedCardImages || [],
         protectedLinks: parsed.protectedLinks || [],
-        telegramChatId: parsed.telegramChatId,
+        telegramAlerts: parsed.telegramAlerts,
       };
       console.log('[TubeFlow DB] Loaded from Postgres:', dbCache.users.length, 'users');
     } else {
@@ -121,6 +122,8 @@ export interface StoredActivityLog {
 }
 
 export interface StoredPaymentIntent {
+  promoCode?: string;
+  paidAmount?: number;
   refCode: string;
   userId: string;
   userEmail: string;
@@ -169,7 +172,7 @@ interface TubeFlowDb {
   postHistory?: StoredPostHistoryItem[];
   savedCardImages?: StoredCardImage[];
   protectedLinks?: string[];
-  telegramChatId?: string;
+  telegramAlerts?: AlertState;
 }
 
 function hashPassword(password: string, salt?: string): { salt: string; hash: string } {
@@ -483,6 +486,7 @@ export function registerAccount(
   };
 
   db.users.unshift(newUser);
+  if(alertsEnabled() && !isAdmin) registration(db,newUser);
   pushActivity(db, newUser.email, newUser.name, 'ចុះឈ្មោះគណនីថ្មី', `Role: ${newUser.role}`);
   saveDb(db);
 
@@ -1019,7 +1023,7 @@ export function getAdminDashboardData(token: string) {
 
   for (const it of db.intents) {
     if (it.status !== 'approved') continue;
-    const amt = Number(it.expectedAmount || 0);
+    const amt = Number(it.paidAmount ?? it.expectedAmount ?? 0);
     totalRevenueUsd += amt;
     approvedOrdersCount += 1;
     const dt = new Date(it.approvedAt || it.createdAt);
@@ -1041,7 +1045,7 @@ export function getAdminDashboardData(token: string) {
     users: db.users.map(toAdminUserRow),
     payments: db.payments,
     activities: db.activities.slice(0, 50),
-    telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
+    telegramConfigured: alertsEnabled(),
     revenueSummary: {
       totalRevenueUsd,
       revenueThisMonthUsd,
@@ -1108,6 +1112,10 @@ export function adminReviewPaymentRequest(
   if (target && target.role !== 'admin') {
     if (decision === 'approved') {
       const until = expiresAfter(target, inferTierFromPlanName(payment.planName), payment.durationDays);
+      if(alertsEnabled())receipt(db,target,{
+        previous:target.paidUntil,until,plan:payment.planName,days:payment.durationDays,
+        ref:payment.id,amount:Number(payment.amount.replace(/[^0-9.]/g,''))||0,method:'Admin',
+      },Date.parse(payment.approvedAt!));
       target.paid = true;
       target.planTier = inferTierFromPlanName(payment.planName);
       target.plan = `${payment.planName} (${payment.amount})`;
@@ -1201,7 +1209,7 @@ export function adminConsole(token: string, body?: Record<string,unknown>) {
     saveDb(db);
   }
   const revenue=[
-    ...db.intents.filter(i=>i.status==='approved').map(i=>({date:i.approvedAt||i.createdAt,usd:i.expectedAmount})),
+    ...db.intents.filter(i=>i.status==='approved').map(i=>({date:i.approvedAt||i.createdAt,usd:i.paidAmount??i.expectedAmount})),
     ...db.payments.filter(i=>i.status==='approved').map(i=>({date:i.approvedAt||i.createdAt,usd:Number(i.amount.replace(/[^0-9.]/g,''))||0})),
   ];
   return {ok:true,settings:config(db),revenue};
@@ -1237,7 +1245,7 @@ export function createPaymentIntent(
   const existing = db.intents.find(
     (it) =>
       it.userId === user.id &&
-      it.planId === planId && it.expectedAmount === price &&
+      it.planId === planId && it.expectedAmount === price && (it.promoCode || '') === code &&
       it.status === 'waiting' &&
       new Date(it.expiresAt).getTime() > nowMs + 10 * 60 * 1000
   );
@@ -1255,6 +1263,7 @@ export function createPaymentIntent(
     planId,
     planName: planMeta.name,
     expectedAmount: price,
+    promoCode: code,
     durationDays: 30,
     status: 'waiting',
     createdAt: new Date(nowMs).toISOString(),
@@ -1275,21 +1284,38 @@ export function attachIntentKhqrMd5(refCode: string, md5: string) {
   saveDb(db);
 }
 
-export function saveTelegramAlertChatId(chatId: string | number) {
-  const idStr = String(chatId || '').trim();
-  if (!idStr) return;
-  const db = ensureDb();
-  if (db.telegramChatId !== idStr) {
-    db.telegramChatId = idStr;
-    saveDb(db);
-  }
+export function getTelegramAlertChatId(): string | null {
+  const id=process.env.TELEGRAM_CHAT_ID?.trim();
+  return id && /^-?\d+$/.test(id) ? id : null;
 }
 
-export function getTelegramAlertChatId(): string | null {
-  const envId = process.env.TELEGRAM_CHAT_ID?.trim();
-  if (envId) return envId;
-  const db = ensureDb();
-  return db.telegramChatId || null;
+function alertsEnabled(){
+  return Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim() && getTelegramAlertChatId());
+}
+
+let alertTimer: ReturnType<typeof setInterval> | undefined;
+export function startTelegramAlerts(){
+  const token=process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const chat=getTelegramAlertChatId();
+  if(alertTimer || !token || !chat)return;
+  let busy=false, nextScan=0;
+  const tick=async()=>{
+    if(busy)return;
+    busy=true;
+    try{
+      const db=ensureDb();
+      const now=Date.now();
+      if(now>=nextScan || db.telegramAlerts?.queue.length){
+        if(collect(db,now)) saveDb(db);
+        nextScan=now+30000;
+      }
+      if(db.telegramAlerts && await deliver(db.telegramAlerts,token,chat,now)) saveDb(db);
+    }catch{console.warn('[Telegram] Alert worker failed');}
+    finally{busy=false;}
+  };
+  alertTimer=setInterval(tick,3500);
+  alertTimer.unref();
+  void tick();
 }
 
 export function approveIntentFromBakong(token: string, refCode: string, paidAmount: number) {
@@ -1312,6 +1338,11 @@ export function approveIntentFromBakong(token: string, refCode: string, paidAmou
   const until = expiresAfter(user, intent.planId, intent.durationDays, nowMs);
   intent.status = 'approved';
   intent.approvedAt = paidAtIso;
+  intent.paidAmount = paidAmount;
+  if(alertsEnabled())receipt(db,user,{
+    previous:user.paidUntil,until,plan:intent.planName,days:intent.durationDays,amount:paidAmount,
+    method:'Bakong KHQR',ref:intent.refCode,promo:intent.promoCode,
+  },nowMs);
   if (user.role !== 'admin') {
     user.paid = true;
     user.planTier = intent.planId;
@@ -1453,6 +1484,11 @@ export function processTelegramAbaMessage(rawText: string) {
   targetIntent.status = 'approved';
   targetIntent.approvedAt = new Date(nowMs).toISOString();
   targetIntent.matchedMessage = text.slice(0, 240);
+  targetIntent.paidAmount = amount;
+  if(alertsEnabled())receipt(db,user,{
+    previous:user.paidUntil,until,plan:targetIntent.planName,days:targetIntent.durationDays,amount,
+    method:'ABA Pay',ref:targetIntent.refCode,promo:targetIntent.promoCode,
+  },nowMs);
 
   if (user.role !== 'admin') {
     user.paid = true;

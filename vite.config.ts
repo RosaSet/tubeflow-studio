@@ -7,6 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { active } from './src/lib/subscription';
+import {clean, description} from './server/telegramAlerts';
+function webhookSecret(token:string) {
+  return crypto.createHmac('sha256',token).update('tubeflow-telegram-v1').digest('hex');
+}
 import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
@@ -38,7 +42,7 @@ import {
   requestPasswordReset,
   resetPasswordWithCode,
   runUserAutoReplyRuleNow,
-  saveTelegramAlertChatId,
+  startTelegramAlerts,
   saveUserFbConnection,
   startAutoReplyWorker,
   submitPaymentRequest,
@@ -530,19 +534,13 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               if (!sent.ok) console.log('[TubeFlow Mail] OTP email failed:', sent.error);
             }
             const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-            const chatId = getTelegramAlertChatId();
-            if (botToken && chatId) {
-              // When the OTP was emailed, never leak the code to the group; only notify.
-              const lines = emailed
-                ? [
+            // Password recovery must never publish codes to a payment group.
+            const chatId = process.env.TELEGRAM_OTP_ADMIN_ID?.trim();
+            if (!emailed && botToken && chatId && /^[1-9]\d*$/.test(chatId) && chatId!==getTelegramAlertChatId()) {
+              const lines = [
                     '🔐 <b>សំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ — TubeFlow</b>',
-                    `📧 <code>${r.userEmail}</code>`,
-                    '✅ បានផ្ញើកូដ OTP ទៅអ៊ីមែលរបស់អតិថិជនហើយ។',
-                  ]
-                : [
-                    '🔐 <b>សំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ — TubeFlow</b>',
-                    `👤 ${r.userName}`,
-                    `📧 <code>${r.userEmail}</code>`,
+                    `👤 ${clean(r.userName)}`,
+                    `📧 <code>${clean(r.userEmail)}</code>`,
                     `🔑 កូដ៖ <code>${r.code}</code> (ផុតកំណត់ក្នុង ៣០ នាទី)`,
                     'សូមផ្ញើកូដនេះទៅអតិថិជន បន្ទាប់ពីបញ្ជាក់អត្តសញ្ញាណ។',
                   ];
@@ -630,46 +628,6 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           const unlocked = approveIntentFromBakong(token, refCode, check.amount || 0);
           if (!unlocked.ok) return sendJson(res, 400, unlocked);
 
-          // Send formatted Khmer receipt alert to Telegram Group/Channel if configured
-          const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-          const alertChatId = getTelegramAlertChatId();
-          if (botToken && alertChatId && unlocked.receipt) {
-            const rc = unlocked.receipt;
-            const fmtDate = (iso: string) => {
-              const d = new Date(iso);
-              const pad = (n: number) => String(n).padStart(2, '0');
-              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-            };
-            const fmtDayOnly = (iso: string) => {
-              const d = new Date(iso);
-              const pad = (n: number) => String(n).padStart(2, '0');
-              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-            };
-            const alertText = [
-              `🎉 <b>ទទួលបានការទូទាត់ជោគជ័យ — TubeFlow Studio</b>`,
-              `━━━━━━━━━━━━━━━━━━`,
-              `👤 <b>អតិថិជន៖</b> ${rc.userName}`,
-              `📧 <b>គណនី៖</b> <code>${rc.userEmail}</code>`,
-              `📦 <b>កញ្ចប់៖</b> <b>${rc.planName}</b> (${rc.durationDays} ថ្ងៃ)`,
-              `💵 <b>ទឹកប្រាក់៖</b> <b>$${rc.amount} USD</b> (Bakong KHQR)`,
-              `🔑 <b>កូដបញ្ជាក់៖</b> <code>${rc.refCode}</code>`,
-              `━━━━━━━━━━━━━━━━━━`,
-              `📅 <b>ថ្ងៃបើកសិទ្ធិ៖</b> ${fmtDate(rc.paidAt)}`,
-              `⏳ <b>ថ្ងៃផុតកំណត់៖</b> <b>${fmtDayOnly(rc.paidUntil)}</b>`,
-              `🔓 <b>ស្ថានភាព៖</b> បានដោះសោមុខងារស្វ័យប្រវត្តិ 100% ✅`,
-            ].join('\n');
-
-            fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                chat_id: alertChatId,
-                text: alertText,
-                parse_mode: 'HTML',
-              }),
-            }).catch(() => {});
-          }
-
           if (unlocked.receipt && isEmailConfigured()) {
             const mail = buildReceiptEmail({
               userName: unlocked.receipt.userName,
@@ -705,30 +663,31 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
       middlewares.use('/api/telegram/aba-webhook', async (req, res, next) => {
         if (req.method !== 'POST') return next();
         try {
-          const update = await readJsonBody(req);
-          const msgObj = (update.message || update.channel_post || update.edited_message) as
-            | { text?: string; caption?: string; chat?: { id?: number | string } }
-            | undefined;
-          const text = msgObj?.text || msgObj?.caption || '';
-          const chatId = msgObj?.chat?.id;
-          if (chatId) {
-            saveTelegramAlertChatId(chatId);
-          }
-          const result = processTelegramAbaMessage(text);
-          console.log('[TubeFlow ABA Webhook]', result.matched ? 'UNLOCKED' : result.reason, text.slice(0, 100));
-
           const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+          const chatId = getTelegramAlertChatId();
+          if(!chatId || !botToken || req.headers['x-telegram-bot-api-secret-token'] !== webhookSecret(botToken))
+            return sendJson(res,403,{ok:false});
+          const update=await readJsonBody(req);
+          const msg=(update.message || update.channel_post) as
+            {text?:string; caption?:string; chat?:{id?:number}; from?:{id?:number}; sender_chat?:{id?:number}}|undefined;
+          if(!msg || String(msg.chat?.id)!==chatId)return sendJson(res,200,{ok:true});
+          const text=msg.text||msg.caption||'';
+          const sender = process.env.TELEGRAM_ABA_SENDER_ID?.trim();
+
           if (botToken && chatId && /^\/(start|connect)/i.test(text.trim())) {
             fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 chat_id: chatId,
-                text: `✅ <b>ភ្ជាប់គ្រុបទទួលសារ TubeFlow Studio ជោគជ័យ!</b>\nរាល់ការទូទាត់តាម <b>Bakong KHQR</b> និង <b>ABA Pay</b> នឹងលោតសាររាយការណ៍ចូលទីនេះដោយស្វ័យប្រវត្តិ។\n<code>Chat ID: ${chatId}</code>`,
+                text: `✅ <b>ភ្ជាប់គ្រុបទទួលសារ TubeFlow Post ជោគជ័យ!</b>\nរាល់ការទូទាត់តាម <b>Bakong KHQR</b> និង <b>ABA Pay</b> នឹងលោតសាររាយការណ៍ចូលទីនេះដោយស្វ័យប្រវត្តិ។\n<code>Chat ID: ${chatId}</code>`,
                 parse_mode: 'HTML',
               }),
             }).catch(() => {});
           }
+          if(!sender || String(msg.sender_chat?.id ?? msg.from?.id)!==sender || text.startsWith('/'))
+            return sendJson(res,200,{ok:true});
+          const result=processTelegramAbaMessage(text);
           if (result.matched && isEmailConfigured()) {
             const mail = buildReceiptEmail({
               userName: result.userName,
@@ -740,47 +699,13 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
             });
             sendEmail({ to: result.userEmail, ...mail }).catch(() => {});
           }
-          if (result.matched && botToken && chatId) {
-            const fmtDate = (iso: string) => {
-              const d = new Date(iso);
-              const pad = (n: number) => String(n).padStart(2, '0');
-              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-            };
-            const fmtDayOnly = (iso: string) => {
-              const d = new Date(iso);
-              const pad = (n: number) => String(n).padStart(2, '0');
-              return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-            };
-            const alertText = [
-              `🎉 <b>ទទួលបានការទូទាត់ជោគជ័យ — TubeFlow Studio</b>`,
-              `━━━━━━━━━━━━━━━━━━`,
-              `👤 <b>អតិថិជន៖</b> ${result.userName}`,
-              `📧 <b>គណនី៖</b> <code>${result.userEmail}</code>`,
-              `📦 <b>កញ្ចប់៖</b> <b>${result.planName}</b> (${result.durationDays} ថ្ងៃ)`,
-              `💵 <b>ទឹកប្រាក់៖</b> <b>$${result.amount} USD</b> (ABA Pay)`,
-              `🔑 <b>កូដបញ្ជាក់៖</b> <code>${result.refCode}</code>`,
-              `━━━━━━━━━━━━━━━━━━`,
-              `📅 <b>ថ្ងៃបើកសិទ្ធិ៖</b> ${fmtDate(result.paidAt)}`,
-              `⏳ <b>ថ្ងៃផុតកំណត់៖</b> <b>${fmtDayOnly(result.paidUntil)}</b>`,
-              `🔓 <b>ស្ថានភាព៖</b> បានដោះសោមុខងារស្វ័យប្រវត្តិ 100% ✅`,
-            ].join('\n');
-
-            fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                chat_id: chatId,
-                text: alertText,
-                parse_mode: 'HTML',
-              }),
-            }).catch(() => {});
-          } else if (!result.matched && 'underpaid' in result && result.underpaid && botToken && chatId) {
+          if (!result.matched && 'underpaid' in result && result.underpaid && botToken && chatId) {
             const warnText = [
               `⚠️ <b>ទូទាត់មិនគ្រប់ចំនួន — មិនបានដោះសោទេ 🔒</b>`,
               `━━━━━━━━━━━━━━━━━━`,
-              `👤 <b>អតិថិជន៖</b> ${result.userName}`,
-              `📧 <b>គណនី៖</b> <code>${result.userEmail}</code>`,
-              `📦 <b>កញ្ចប់៖</b> ${result.planName} ($${result.expectedAmount})`,
+              `👤 <b>អតិថិជន៖</b> ${clean(result.userName)}`,
+              `📧 <b>គណនី៖</b> <code>${clean(result.userEmail)}</code>`,
+              `📦 <b>កញ្ចប់៖</b> ${clean(result.planName)} ($${result.expectedAmount})`,
               `💵 <b>ទឹកប្រាក់បានបាញ់៖</b> $${result.paidAmount} USD`,
               `❌ <b>នៅខ្វះ៖</b> <b>$${result.missingAmount} USD</b>`,
               `🔑 <b>កូដ៖</b> <code>${result.refCode}</code>`,
@@ -796,7 +721,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
               }),
             }).catch(() => {});
           }
-          return sendJson(res, 200, { ok: true, ...result });
+          return sendJson(res, 200, { ok: true });
         } catch {
           return sendJson(res, 200, { ok: true });
         }
@@ -819,14 +744,25 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
           }
           const host = req.headers.host || 'tubeflow.space';
           const proto = host.includes('localhost') ? 'http' : 'https';
+          if(!getTelegramAlertChatId())return sendJson(res,400,{ok:false,error:"Set TELEGRAM_CHAT_ID first."});
           const webhookUrl = `${proto}://${host}/api/telegram/aba-webhook`;
           const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: webhookUrl }),
+            body: JSON.stringify({ url: webhookUrl,secret_token:webhookSecret(botToken) }),
           });
           const tgData = (await tgRes.json()) as { ok?: boolean; description?: string };
+          let descriptionUpdated=false;
+          if(tgData.ok){
+            try{
+              const resp=await fetch('https://api.telegram.org/bot'+botToken+'/setMyDescription',{
+                method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({description}),signal:AbortSignal.timeout(10000)
+              });
+              descriptionUpdated=!!(await resp.json() as {ok?:boolean}).ok;
+            }catch{ /* Webhook is already registered. */ }
+          }
           return sendJson(res, tgData.ok ? 200 : 400, {
+            descriptionUpdated,
             ok: Boolean(tgData.ok),
             webhookUrl,
             description: tgData.description || '',
@@ -931,6 +867,7 @@ function registerTubeFlowMiddlewares(middlewares: Connect.Server) {
       });
 
       startAutoReplyWorker();
+      startTelegramAlerts();
 
       middlewares.use('/api/fb/page-posts', async (req, res, next) => {
         if (req.method !== 'POST') return next();
