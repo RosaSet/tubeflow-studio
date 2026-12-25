@@ -70,7 +70,7 @@
   --tf-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html { color-scheme: light dark; }
+html { color-scheme: light; }
 html.dark { color-scheme: dark; }
 
 body {
@@ -122,17 +122,6 @@ a[class*="bg-gradient"]:hover {
 }
 button:disabled { cursor: not-allowed; }
 
-/* Cards: gentle lift on hover */
-[class*="rounded-2xl"][class*="shadow-sm"],
-[class*="rounded-[22px]"][class*="shadow"] {
-  transition: transform 0.25s var(--tf-ease), box-shadow 0.25s var(--tf-ease), border-color 0.25s ease;
-}
-[class*="rounded-2xl"][class*="shadow-sm"]:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45);
-  border-color: rgba(59, 107, 255, 0.35);
-}
-
 /* Modals & overlays: fade + scale in with blurred backdrop */
 @keyframes tfFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tfPopIn {
@@ -152,15 +141,6 @@ button:disabled { cursor: not-allowed; }
 @media (max-width: 640px) {
   [class*="fixed"][class*="inset-0"] > [class*="rounded"] { animation: tfSheetUp 0.35s var(--tf-ease); }
 }
-
-/* Staggered entrance for grids/lists */
-@keyframes tfRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.grid > *, ul > li { animation: tfRise 0.45s var(--tf-ease) backwards; }
-.grid > *:nth-child(2), ul > li:nth-child(2) { animation-delay: 0.04s; }
-.grid > *:nth-child(3), ul > li:nth-child(3) { animation-delay: 0.08s; }
-.grid > *:nth-child(4), ul > li:nth-child(4) { animation-delay: 0.12s; }
-.grid > *:nth-child(5), ul > li:nth-child(5) { animation-delay: 0.16s; }
-.grid > *:nth-child(6), ul > li:nth-child(6) { animation-delay: 0.20s; }
 
 /* Clean brand text helper */
 .text-gradient-brand {
@@ -214,4 +194,94 @@ img { -webkit-user-drag: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* Shared surfaces and feature colors */
+:root {
+  --surface: #fff;
+  --field: #f8faff;
+  --edge: #dce3f0;
+  --accent: #4338ca;
+  --panel-shadow: 0 6px 22px -12px #17255430;
+}
+html.dark {
+  --surface: #10192b;
+  --field: #0b1324;
+  --edge: #29364e;
+  --accent: #a5b4fc;
+  --panel-shadow: 0 8px 24px -12px #020617aa;
+}
+.tf-workspace, .tf-dialog { overflow-wrap: anywhere; }
+:is(.tf-workspace, .tf-dialog) :is(h1,h2,h3) {
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+:is(.tf-dialog, .tf-workspace) p.text-xs { font-size: .8125rem; line-height: 1.7; }
+.tf-workspace .card-3d, .tf-metrics > div, .tf-page > section {
+  box-shadow: var(--panel-shadow);
+}
+.tf-page > div:first-child {
+  background: radial-gradient(ellipse at 0 0, #6366f11a, transparent 70%), var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 1.5rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  box-shadow: var(--panel-shadow);
+}
+.tf-metrics > div { min-width: 0; font-variant-numeric: tabular-nums; }
+.tf-page section h2 { padding-inline-start: .75rem; border-inline-start: 3px solid var(--accent); }
+.studio-shell header { box-shadow: 0 4px 24px -16px #17255445; }
+.studio-shell aside button[aria-current="page"] { min-height: 46px; }
+
+.tf-overlay {
+  background-image: radial-gradient(ellipse at 50% 0%, #4338ca33, transparent 70%);
+}
+.tf-dialog {
+  --tone: #4f46e5;
+  border-color: var(--edge);
+  box-shadow: 0 32px 96px -20px #02061799, 0 0 0 1px #ffffff0a;
+}
+.tf-facebook { --tone: #1877f2; }
+.tf-reply { --tone: #059669; }
+.tf-history { --tone: #7c3aed; }
+.tf-download { --tone: #0284c7; }
+.tf-guide { --tone: #0d9488; }
+.tf-billing { --tone: #818cf8; border-color: #ffffff26; }
+.tf-dialog:not(.tf-billing) { background-color: var(--surface); }
+.tf-toolbar {
+  flex-shrink: 0;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tone) 12%, transparent), transparent 88%);
+  border-bottom-color: var(--edge);
+}
+.tf-toolbar > div:first-child { min-width: 0; }
+.tf-toolbar > button { flex-shrink: 0; min-height: 40px; min-width: 40px; }
+.tf-toolbar > button:hover { background-color: #94a3b826; }
+.tf-dialog > .overflow-y-auto { overscroll-behavior: contain; min-height: 0; }
+.tf-account, .tf-facebook, .tf-settings {
+  max-height: 94dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background-image: radial-gradient(ellipse 95% 210px at 50% 0%, color-mix(in srgb, var(--tone) 12%, transparent), transparent);
+}
+.tf-account h1 { font-size: clamp(1.3rem, 4vw, 1.7rem); }
+.tf-account .btn-3d { min-height: 48px; box-shadow: 0 6px 16px -6px #4338ca88; }
+.tf-dialog:not(.tf-billing) :is(input:not([type]), input:is([type=text],[type=url],[type=email],[type=password],[type=number],[type=search],[type=tel]), textarea, select):not(.bg-transparent),
+.tf-page :is(input[type=search],select) {
+  background-color: var(--field);
+  border: 1px solid var(--edge);
+  min-height: 44px;
+  color: inherit;
+  line-height: 1.6;
+}
+.tf-dialog :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tf-dialog :is(input[type=checkbox],input[type=radio]) { accent-color: var(--tone); }
+@media (max-width: 639px) {
+  .tf-dialog > .tf-toolbar { padding: .875rem 1rem; }
+  .tf-dialog > .flex-1.overflow-y-auto { padding-inline: 1rem; }
+  .tf-dialog :is(input:not([type=checkbox],[type=radio],[type=file]), textarea, select) { font-size: 1rem; }
+  .tf-dialog > .tf-toolbar h2 { font-size: 1rem; }
+  .tf-page > section { padding-inline: 1rem; }
 }

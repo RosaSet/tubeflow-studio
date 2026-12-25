@@ -92,16 +92,16 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="tf-overlay fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
+      <div className="tf-dialog tf-guide animate-fade-up relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-900/10 px-5 py-4 dark:border-white/10">
+        <div className="tf-toolbar flex items-center justify-between gap-3 border-b border-slate-900/10 px-5 py-4 dark:border-white/10">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-rose-500 text-white shadow-md">
               <BookOpen className="h-5 w-5" />

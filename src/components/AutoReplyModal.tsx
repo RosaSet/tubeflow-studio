@@ -319,18 +319,18 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="tf-overlay fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
+      <div className="tf-dialog tf-reply animate-fade-up relative flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-900/10 px-5 py-4 dark:border-white/10">
+        <div className="tf-toolbar flex items-center justify-between gap-3 border-b border-slate-900/10 px-5 py-4 dark:border-white/10">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-white shadow-md">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-700 text-white shadow-md">
               <MessageCircleReply className="h-5 w-5" />
             </span>
             <div>
@@ -352,13 +352,13 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
         </div>
 
         {/* Clean 2-Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-900/10 bg-slate-50/70 px-5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-900/10 bg-slate-50/70 px-5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
           <button
             type="button"
             onClick={() => setActiveTab('create')}
             className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition ${
               activeTab === 'create'
-                ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-white shadow-sm'
+                ? 'bg-gradient-to-r from-emerald-700 to-teal-700 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/5'
             }`}
           >
@@ -493,7 +493,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
                         : 'border-slate-900/10 bg-white hover:border-emerald-500/50 dark:border-white/10 dark:bg-[#090d19]'
                     }`}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-[10px] font-extrabold text-white">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-700 to-teal-700 text-[10px] font-extrabold text-white">
                       ALL
                     </span>
                     <div className="min-w-0 flex-1">
@@ -756,7 +756,7 @@ export const AutoReplyModal: React.FC<AutoReplyModalProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/25 hover:brightness-110 disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-700 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/25 hover:brightness-110 disabled:opacity-60"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 <span>

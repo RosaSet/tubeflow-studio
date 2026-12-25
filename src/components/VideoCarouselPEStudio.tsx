@@ -680,18 +680,18 @@ export const VideoCarouselPEStudio: React.FC<VideoCarouselPEStudioProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/80 p-0 backdrop-blur-md sm:items-center sm:p-5"
+      className="tf-overlay fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/80 p-0 backdrop-blur-md sm:items-center sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up flex h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
+      <div className="tf-dialog tf-publish animate-fade-up flex h-[95dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0e1526]">
         {/* Mobile Drag Handle Pill */}
         <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
           <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
         </div>
         {/* Top Studio Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-gradient-to-r from-[#1877F2]/[0.05] via-white to-white px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15 dark:from-[#1877F2]/10 dark:via-[#0e1526] dark:to-[#0e1526]">
+        <div className="tf-toolbar flex items-center justify-between gap-3 border-b border-slate-200/80 bg-gradient-to-r from-[#1877F2]/[0.05] via-white to-white px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-400/15 dark:from-[#1877F2]/10 dark:via-[#0e1526] dark:to-[#0e1526]">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white shadow-md shadow-blue-600/25">
               <Layers className="h-5 w-5" />

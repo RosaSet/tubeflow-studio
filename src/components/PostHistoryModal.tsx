@@ -136,15 +136,15 @@ export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="tf-overlay fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
+      <div className="tf-dialog tf-history animate-fade-up relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
 
-        <div className="flex items-center justify-between border-b border-slate-200/80 bg-gradient-to-r from-[#1877F2]/[0.05] via-white to-white px-5 py-4 dark:border-white/10 dark:from-[#1877F2]/10 dark:via-[#0d1424] dark:to-[#0d1424]">
+        <div className="tf-toolbar flex items-center justify-between gap-3 border-b border-slate-200/80 bg-gradient-to-r from-[#1877F2]/[0.05] via-white to-white px-5 py-4 dark:border-white/10 dark:from-[#1877F2]/10 dark:via-[#0d1424] dark:to-[#0d1424]">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1877F2] to-[#0b5ed7] text-white shadow-md shadow-blue-600/25">
               <History className="h-5 w-5" />
@@ -180,7 +180,7 @@ export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({
 
         {/* Post Insights Summary Strip */}
         {items.length > 0 && (
-          <div className="grid grid-cols-4 gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3 dark:border-white/10 dark:bg-white/[0.02]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3 dark:border-white/10 dark:bg-white/[0.02]">
             <div className="rounded-xl border border-slate-200/70 bg-white px-3 py-2 text-center dark:border-white/10 dark:bg-[#111829]">
               <div className="text-[10px] font-bold text-slate-400">ផុសសរុប</div>
               <div className="font-display text-sm font-extrabold text-slate-900 dark:text-white">

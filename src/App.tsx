@@ -541,7 +541,7 @@ export default function App() {
         onOpenLogin={() => setAuthModalOpen(true)}
         onLogout={handleLogout}
       >
-        <main className="mx-auto max-w-[1260px] px-3.5 py-4 sm:px-7 sm:py-7">
+        <main className="tf-workspace mx-auto max-w-[1260px] px-3.5 py-4 sm:px-7 sm:py-7">
           {/* Subscription expiry reminder */}
           {(() => {
             if (!user || user.role === 'admin' || !user.paidUntil) return null;
@@ -699,7 +699,7 @@ export default function App() {
                       key={q.label}
                       type="button"
                       onClick={q.action}
-                      className={`card-3d flex flex-col items-center gap-2 rounded-2xl border py-3 text-[11px] font-bold active:scale-95 ${
+                      className={`card-3d flex flex-col items-center gap-2 rounded-2xl border py-3 text-xs font-bold active:scale-95 ${
                         q.primary
                           ? 'border-blue-500/35 bg-blue-500/[0.08] dark:border-blue-400/30 dark:bg-[#1877F2]/20'
                           : 'border-slate-200/80 bg-white hover:border-blue-500/35 dark:border-slate-700/60 dark:bg-[#111827]'

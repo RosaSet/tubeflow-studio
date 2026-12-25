@@ -375,18 +375,18 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/85 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="tf-overlay fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/85 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up flex max-h-[95dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[28px] border border-white/15 bg-[#0b1020] text-white shadow-2xl sm:rounded-[26px]">
+      <div className="tf-dialog tf-billing animate-fade-up flex max-h-[95dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[28px] border border-white/15 bg-[#0b1020] text-white shadow-2xl sm:rounded-[26px]">
         <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
           <div className="h-1 w-10 rounded-full bg-slate-600" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <div className="tf-toolbar flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#f43f5e] text-white shadow-md">
               {selectedPlan ? <QrCode className="h-5 w-5" /> : <Lock className="h-5 w-5" />}

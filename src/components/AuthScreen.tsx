@@ -223,13 +223,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="tf-overlay fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       {/* Clean Single-Card Auth Modal (Bottom Sheet on Phone) */}
-      <div className="animate-fade-up relative mx-auto w-full max-w-[430px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/40 sm:my-auto sm:rounded-[26px] sm:p-8 dark:border-slate-700/70 dark:bg-[#111827]">
+      <div className="tf-dialog tf-account animate-fade-up relative mx-auto w-full max-w-[460px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-2xl shadow-black/40 sm:my-auto sm:rounded-[26px] sm:p-8 dark:border-slate-700/70 dark:bg-[#111827]">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
         {/* Close Button */}
         <button
@@ -343,7 +343,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] py-3 text-sm font-bold text-white disabled:opacity-60"
+                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 py-3 text-sm font-bold text-white disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   <span>{mode === 'forgot' ? 'ផ្ញើកូដ OTP ទៅអ៊ីមែល' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}</span>
@@ -478,7 +478,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
+                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 py-3 text-sm font-bold text-white hover:brightness-110 disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   <span>ចូលគណនី</span>
@@ -668,7 +668,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
                 <button
                   type="submit"
-                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] py-3 text-sm font-bold text-white hover:brightness-110"
+                  className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-700 to-indigo-700 py-3 text-sm font-bold text-white hover:brightness-110"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>បង្កើតគណនី</span>

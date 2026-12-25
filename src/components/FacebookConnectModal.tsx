@@ -205,12 +205,12 @@ export const FacebookConnectModal: React.FC<FacebookConnectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="tf-overlay fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative w-full max-w-[500px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-6 dark:border-slate-700/70 dark:bg-[#111827]">
+      <div className="tf-dialog tf-facebook animate-fade-up relative w-full max-w-[500px] overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-6 dark:border-slate-700/70 dark:bg-[#111827]">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
         <button
           type="button"

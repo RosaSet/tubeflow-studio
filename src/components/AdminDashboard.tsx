@@ -243,7 +243,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
   }).length;
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="tf-page animate-fade-up space-y-6">
       {/* Top Admin Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -278,7 +278,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onNotify }
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="tf-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: 'អ្នកប្រើសរុប', value: users.length, icon: Users, tone: 'text-blue-500 bg-blue-500/15' },
           { label: 'បានទូទាត់ (បើកសិទ្ធិ)', value: paidCount, icon: Unlock, tone: 'text-emerald-500 bg-emerald-500/15' },

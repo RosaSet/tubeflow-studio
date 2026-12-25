@@ -11,7 +11,7 @@ interface PricingViewProps {
 
 export const PricingView: React.FC<PricingViewProps> = ({ user, onSelectPlan }) => {
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="tf-page animate-fade-up space-y-6">
       <div className="text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1877F2]/25 bg-[#1877F2]/10 px-3.5 py-1 text-xs font-bold text-[#1877F2] dark:text-blue-300">
           តម្លៃសមរម្យ • បើកមុខងារតាមកញ្ចប់
@@ -39,19 +39,19 @@ export const PricingView: React.FC<PricingViewProps> = ({ user, onSelectPlan }) 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
             <div className="text-xs font-extrabold text-[#1877F2]">តើបង់ប្រាក់ហើយបើកសិទ្ធិភ្លាមទេ?</div>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               បាទ/ចាស! ស្កេន Bakong KHQR រួចប្រព័ន្ធនឹងបើកសិទ្ធិប្រើប្រាស់កញ្ចប់របស់អ្នកដោយស្វ័យប្រវត្តិភ្លាមៗ។
             </p>
           </div>
           <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
             <div className="text-xs font-extrabold text-[#1877F2]">តើអាចប្រើលើទូរស័ព្ទបានទេ?</div>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               ប្រើបាន ១០០% ទាំងលើទូរស័ព្ទ (iPhone / Android) និងកុំព្យូទ័រ ដោយមិនចាំបាច់ដំឡើងកម្មវិធីបន្ថែម។
             </p>
           </div>
           <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
             <div className="text-xs font-extrabold text-[#1877F2]">តើមានប្រព័ន្ធណែនាំមិត្តភក្ដិទេ?</div>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               មាន! ចែករំលែកកូដណែនាំរបស់អ្នក — ពេលមិត្តភក្ដិទិញកញ្ចប់ អ្នកទទួលបានថ្ងៃប្រើបន្ថែម +7 ថ្ងៃ Free ភ្លាមៗ។
             </p>
           </div>
@@ -71,7 +71,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNotify }) => {
   const [message, setMessage] = useState('');
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="tf-page animate-fade-up space-y-6">
       <div>
         <span className="inline-block rounded-full border border-[#1877F2]/25 bg-[#1877F2]/10 px-3 py-1 text-xs font-bold text-[#1877F2] dark:text-blue-300">
           ជំនួយបច្ចេកទេស 24/7

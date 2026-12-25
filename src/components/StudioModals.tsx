@@ -902,12 +902,12 @@ export const StudioModals: React.FC<StudioModalsProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      className="tf-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-900/15 bg-white p-6 shadow-2xl dark:border-slate-400/20 dark:bg-[#101728]">
+      <div className="tf-dialog tf-settings animate-fade-up max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-900/15 bg-white p-6 shadow-2xl dark:border-slate-400/20 dark:bg-[#101728]">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <span className="text-[11px] font-bold tracking-widest text-indigo-500">{eyebrow}</span>
@@ -977,12 +977,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      className="tf-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up w-full max-w-lg overflow-hidden rounded-2xl border border-slate-900/15 bg-white shadow-2xl dark:border-slate-400/20 dark:bg-[#101728]">
+      <div className="tf-dialog tf-settings animate-fade-up w-full max-w-lg overflow-hidden rounded-2xl border border-slate-900/15 bg-white shadow-2xl dark:border-slate-400/20 dark:bg-[#101728]">
         <div className="flex items-center gap-3 border-b border-slate-900/10 px-4 py-3.5 dark:border-slate-400/15">
           <Search className="h-4 w-4 text-slate-400" />
           <input
