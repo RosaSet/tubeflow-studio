@@ -114,7 +114,7 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-fade-up relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] border border-slate-900/15 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-400/20 dark:bg-[#0d1424]">
+      <div className="animate-fade-up relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white shadow-2xl sm:rounded-[26px] dark:border-slate-700/70 dark:bg-[#111827]">
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-slate-600" />
 
         {/* Header */}
@@ -184,7 +184,7 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
               type="button"
               disabled={loading}
               onClick={() => handleResolve()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:bg-[#1d4ed8] disabled:opacity-60"
+              className="btn-3d inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1877F2] to-[#0b5ed7] px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               <span>{loading ? 'កំពុងទាញ...' : 'ទាញវីដេអូ'}</span>
@@ -198,14 +198,24 @@ export const VideoDownloaderModal: React.FC<VideoDownloaderModalProps> = ({
           )}
 
           {loading && (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-900/10 bg-slate-50 py-10 text-xs text-slate-500 dark:border-white/10 dark:bg-white/[0.03]">
-              <Loader2 className="h-7 w-7 animate-spin text-[#2563eb]" />
-              <span className="font-bold">កំពុងដំណើរការទាញវីដេអូ HD + សម្លេង...</span>
+            <div className="animate-pulse space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-700/60 dark:bg-white/[0.03]">
+              <div className="h-44 w-full rounded-xl bg-slate-200/80 dark:bg-slate-700/50" />
+              <div className="space-y-2">
+                <div className="h-3 w-3/4 rounded-full bg-slate-200 dark:bg-slate-700/60" />
+                <div className="h-3 w-1/2 rounded-full bg-slate-200 dark:bg-slate-700/60" />
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="h-9 rounded-xl bg-slate-200 dark:bg-slate-700/60" />
+                <div className="h-9 rounded-xl bg-slate-200 dark:bg-slate-700/60" />
+              </div>
+              <div className="text-center text-[11px] font-bold text-[#1877F2]">
+                កំពុងដំណើរការទាញវីដេអូ HD + សម្លេង...
+              </div>
             </div>
           )}
 
           {result && (
-            <div className="animate-fade-up space-y-4 rounded-2xl border border-slate-900/10 bg-slate-50/90 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="card-3d animate-fade-up space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-4 dark:border-slate-700/60 dark:bg-white/[0.03]">
               {/* Preview */}
               {result.mediaKind === 'video' && result.streamProxyUrl ? (
                 <div className="overflow-hidden rounded-xl bg-black">

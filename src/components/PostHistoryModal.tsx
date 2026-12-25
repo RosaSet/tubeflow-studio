@@ -7,7 +7,6 @@ import {
   Flame,
   Heart,
   History,
-  Loader2,
   Lock,
   MessageCircle,
   RefreshCw,
@@ -211,9 +210,24 @@ export const PostHistoryModal: React.FC<PostHistoryModalProps> = ({
 
         <div className="flex-1 space-y-2.5 overflow-y-auto p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-xs text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin text-[#1877F2]" />
-              <span>កំពុងទាញប្រវត្តិផុស និងស្ថិតិ...</span>
+            <div className="space-y-2.5">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="animate-pulse rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-700/60 dark:bg-[#111827]"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="h-3 w-24 rounded-full bg-slate-200 dark:bg-slate-700" />
+                    <div className="h-4 w-16 rounded-full bg-slate-200 dark:bg-slate-700" />
+                  </div>
+                  <div className="mt-2.5 h-3 w-4/5 rounded-full bg-slate-200 dark:bg-slate-700/70" />
+                  <div className="mt-2 flex gap-2">
+                    <div className="h-5 w-16 rounded-lg bg-slate-200 dark:bg-slate-700/60" />
+                    <div className="h-5 w-12 rounded-lg bg-slate-200 dark:bg-slate-700/60" />
+                    <div className="h-5 w-12 rounded-lg bg-slate-200 dark:bg-slate-700/60" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 py-10 text-center text-xs text-slate-400 dark:border-white/15">
