@@ -275,6 +275,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   onNotify,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PlanTierDef | null>(initialPlan || null);
+  const [qrColor, setQrColor] = useState('#b91c1c');
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [refCode, setRefCode] = useState('');
   const [dynamicQrDataUrl, setDynamicQrDataUrl] = useState('');
@@ -497,7 +498,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               {/* Centered Bakong KHQR Checkout Card (Auto-Unlock Mode) */}
               <div className="mx-auto max-w-md">
                   {/* Authentic Vertical Bakong KHQR Card (Red Theme) */}
-                  <div className="mx-auto flex w-full max-w-[272px] flex-col overflow-hidden rounded-[26px] border border-rose-500/25 bg-white text-slate-900 shadow-[0_20px_50px_rgba(225,35,46,0.24)]">
+                  <div className="mx-auto flex w-full max-w-[316px] flex-col overflow-hidden rounded-[26px] border border-slate-200 bg-white text-slate-900 shadow-xl shadow-slate-950/10">
                     {/* Official KHQR Red Header with angled corner */}
                     <div className="relative flex items-center justify-between bg-gradient-to-r from-[#d91c27] to-[#ef2b37] px-5 py-3.5 text-white">
                       <div className="flex items-center gap-2">
@@ -540,19 +541,15 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     {/* Vertical QR Body + Expiration Countdown */}
                     <div className="flex flex-col items-center justify-center px-5 pt-4 pb-5">
                       {dynamicQrDataUrl ? (
-                        <div className="relative rounded-2xl border-2 border-rose-500/20 bg-white p-2.5 shadow-inner">
+                        <div className="relative isolate w-full max-w-[244px] overflow-hidden rounded-xl border border-slate-100" style={{ backgroundColor: qrColor }}>
                           <img
                             src={dynamicQrDataUrl}
                             alt={`Dynamic Bakong KHQR $${selectedPlan.priceMonthly}`}
-                            className={`h-48 w-48 rounded-xl object-contain transition ${
+                            className={`aspect-square w-full object-contain mix-blend-screen [image-rendering:pixelated] ${
                               qrSecondsLeft <= 0 ? 'opacity-25 blur-[2px]' : ''
                             }`}
                           />
-                          {qrSecondsLeft > 0 ? (
-                            <span className="pointer-events-none absolute top-1/2 left-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#e1232e] text-xs font-black text-white shadow-md">
-                              $
-                            </span>
-                          ) : (
+                          {qrSecondsLeft <= 0 && (
                             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/80 p-3 text-center">
                               <span className="text-xs font-extrabold text-rose-600">
                                 QR Code ផុតកំណត់ហើយ!
@@ -586,6 +583,38 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                             កំពុងបង្កើត Bakong KHQR...
                           </span>
                         </div>
+                      )}
+
+                      {dynamicQrDataUrl && qrSecondsLeft > 0 && (
+                        <fieldset className="mt-3 rounded-2xl bg-slate-50 px-3 pb-2">
+                          <legend className="mx-auto text-xs font-bold text-slate-600">ពណ៌ QR</legend>
+                          <div className="flex justify-center gap-1">
+                            {[
+                              ['#b91c1c', 'ក្រហម'],
+                              ['#111827', 'ខ្មៅ'],
+                              ['#1e40af', 'ខៀវ'],
+                              ['#065f46', 'បៃតង'],
+                              ['#5b21b6', 'ស្វាយ'],
+                            ].map(([color, label]) => (
+                              <button
+                                type="button"
+                                key={color}
+                                title={label}
+                                aria-label={label}
+                                aria-pressed={qrColor === color}
+                                onClick={() => setQrColor(color)}
+                                className="grid size-10 place-items-center rounded-full"
+                              >
+                                <span
+                                  style={{ backgroundColor: color }}
+                                  className="grid size-7 place-items-center rounded-full font-bold text-white ring-offset-2 ring-offset-slate-50 in-aria-pressed:ring-2 in-aria-pressed:ring-slate-500"
+                                >
+                                  {qrColor === color && '✓'}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
                       )}
 
                       {/* QR Expiration Countdown Pill */}

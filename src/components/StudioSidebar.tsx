@@ -204,7 +204,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                       onClick={() => handleNav(id)}
                       className={`relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-bold transition ${
                         isActive
-                          ? 'bg-[#1877F2] text-white shadow-md shadow-blue-600/20'
+                          ? 'bg-linear-to-r from-blue-700 to-indigo-600 text-white shadow-lg shadow-indigo-600/20'
                           : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'
                       }`}
                     >
@@ -345,7 +345,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   );
 
   return (
-    <div className="flex min-h-screen">
+    <div className="studio-shell flex min-h-screen">
       {/* Desktop Fixed Left Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[252px] shrink-0 border-r border-slate-900/[0.08] bg-white/85 backdrop-blur-2xl lg:block dark:border-white/[0.07] dark:bg-[#090d1a]/90">
         {SidebarContent}
@@ -399,7 +399,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
               </button>
 
               {/* Desktop Page Title */}
-              <div className="hidden min-w-0 lg:block">
+              <div className="hidden min-w-0 border-l-4 border-indigo-500 pl-3 lg:block">
                 <h2 className="font-display truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                   {TAB_TITLES[activeTab].title}
                 </h2>

@@ -582,7 +582,7 @@ export default function App() {
               {/* ================= MOBILE-ONLY HOME (phone UI) ================= */}
               <section className="space-y-4 lg:hidden">
                 {/* Clean Modern SaaS Mobile Hero Card (Facebook/Canva Blue) */}
-                <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1877F2] via-[#2563eb] to-[#1d4ed8] p-4.5 text-white shadow-[0_18px_38px_-10px_rgba(24,119,242,0.48)] ring-1 ring-inset ring-white/25 dark:border dark:border-blue-400/25 dark:from-[#0f295c] dark:via-[#153e8a] dark:to-[#0c2352]">
+                <div className="studio-hero relative overflow-hidden rounded-3xl p-5 text-white">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-14 -right-14 h-40 w-40 rounded-full bg-white/15 blur-2xl"
@@ -746,7 +746,7 @@ export default function App() {
 
               {/* ROW 1: COMPACT SAAS HERO + 3-COL KPI STRIP (desktop) */}
               <section className="hidden space-y-4 lg:block">
-                <div className="relative overflow-hidden rounded-3xl border border-blue-500/25 bg-gradient-to-br from-[#1877F2] via-[#1b6ef3] to-[#0b5ed7] px-7 py-6 text-white shadow-[0_22px_50px_-12px_rgba(24,119,242,0.45)] ring-1 ring-inset ring-white/25 dark:border-blue-400/25 dark:from-[#0f295c] dark:via-[#153e8a] dark:to-[#0c2352]">
+                <div className="studio-hero relative overflow-hidden rounded-3xl px-8 py-8 text-white">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-white/15 blur-3xl"
@@ -761,10 +761,10 @@ export default function App() {
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
                         <span>TubeFlow Studio • Meta Official API</span>
                       </div>
-                      <h1 className="font-display text-2xl leading-snug font-extrabold tracking-tight">
+                      <h1 className="font-display text-2xl xl:text-3xl leading-snug font-extrabold tracking-tight">
                         ផុសវីដេអូ Carousel (Post PE) ចូលផេក Facebook ក្នុងតែ ១ ចុច
                       </h1>
-                      <p className="mt-1.5 text-xs leading-relaxed text-blue-50/90">
+                      <p className="mt-3 text-sm leading-relaxed text-blue-50">
                         បិទភ្ជាប់លីងវីដេអូ ឬ Upload MP4 — ទាញវីដេអូ HD + Caption អូតូ • Card 1 វីដេអូ &amp; Card 2 រូបភាព + ប៊ូតុង Follow
                       </p>
 

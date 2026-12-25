@@ -73,10 +73,10 @@ export async function generateDynamicBakongKhqr(params: {
 
   const qrDataUrl = await QRCode.toDataURL(khqrString, {
     width: 340,
-    margin: 2,
+    margin: 4,
     errorCorrectionLevel: 'M',
     color: {
-      dark: '#c81e28',
+      dark: '#000000',
       light: '#ffffff',
     },
   });
